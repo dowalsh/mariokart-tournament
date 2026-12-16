@@ -1,0 +1,211 @@
+"use client";
+import QRCode from "qrcode";
+import { useEffect, useState } from "react";
+import { Bracket } from "@/components/Bracket";
+import { Avatar } from "@/components/ui";
+import { useBoard } from "@/lib/client";
+import { euro, LINE_LABEL } from "@/lib/format";
+import type { PublicState } from "@/lib/state";
+
+// TV board (spec 7.2): fixed URL, no sign-in, read-only, 16:9. Cycles every 15 s.
+const SCREENS = ["WII1", "WII2", "BOARD"] as const;
+const rankColor = ["text-gold [text-shadow:3px_3px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:3px_3px_0_#3DE0FF]", "text-orange", "text-muted"];
+
+export default function TvPage() {
+  const { data: board } = useBoard();
+  const [i, setI] = useState(0);
+  const [qr, setQr] = useState<string | null>(null);
+  const [scale, setScale] = useState(1);
+  const url = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "");
+
+  useEffect(() => {
+    const t = setInterval(() => setI((x) => x + 1), 15000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    QRCode.toDataURL(`${url}/join`, { margin: 1, width: 240, color: { dark: "#0B0B1A", light: "#F4F3FF" } }).then(setQr);
+  }, [url]);
+  useEffect(() => {
+    const fit = () => setScale(Math.min(window.innerWidth / 1280, window.innerHeight / 720));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  if (!board) return <div className="h-screen bg-bg" />;
+  // Skip Wii screens that have nothing on them.
+  const avail = SCREENS.filter((s) => s === "BOARD" || board.heats.some((h) => h.wiiSlot === s));
+  const screen = avail[i % avail.length];
+  const heat = screen !== "BOARD" ? board.heats.find((h) => h.wiiSlot === screen) : undefined;
+  const pct = Math.min(100, (board.event.charityCents / Math.max(1, board.event.targetCents)) * 100);
+  const shortUrl = url.replace(/^https?:\/\//, "");
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-bg">
+      <div style={{ width: 1280, height: 720, transform: `scale(${scale})`, transformOrigin: "top left" }} className="flex flex-col">
+        <div className="checker h-4 shrink-0" style={{ backgroundSize: "16px 16px", backgroundPosition: "0 0, 8px 8px" }} />
+        <header className="flex items-center justify-between bg-panel px-9 py-3.5">
+          <div className="flex items-center gap-5">
+            {heat ? (
+              <>
+                <TvState state={heat.state} lockedBy={heat.lockedBy} />
+                <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
+                  {screen === "WII1" ? "WII 1" : "WII 2"} · {heat.roundLabel.toUpperCase()} · HEAT {heat.number}
+                </span>
+              </>
+            ) : (
+              <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">KART NIGHT</span>
+            )}
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="rounded bg-bg px-2 py-1 font-display text-lg italic text-gold">FOR CHARITY</span>
+            <span className="font-display text-3xl">{euro(board.event.charityCents)}</span>
+            <div className="h-4 w-40 rounded-full bg-bg p-[3px]" role="img" aria-label={`${Math.round(pct)}% of target`}>
+              <div className="h-full rounded-full bg-pink" style={{ width: `${pct}%` }} />
+            </div>
+            <span className="text-lg font-extrabold">of {euro(board.event.targetCents, { whole: true })}</span>
+          </div>
+        </header>
+
+        <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-6 px-9 py-4">
+          <section className="min-w-0">
+            {heat ? <TvHeat heat={heat} board={board} /> : <TvBoard board={board} />}
+          </section>
+          <aside className="flex min-h-0 flex-col gap-3">
+            <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">LIVE BETS</h2>
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
+              {board.ticker.filter((t) => t.kind === "bet").slice(0, 6).map((t) => (
+                <div key={t.id} className="rounded-xl bg-card px-3 py-2 text-[15px] font-bold">{t.text}</div>
+              ))}
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl bg-ink p-3 text-bg">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {qr && <img src={qr} alt="QR code to join" width={96} height={96} />}
+              <div className="flex flex-col">
+                <span className="font-display text-xl italic">SCAN TO JOIN</span>
+                <span className="text-sm font-bold">{shortUrl}</span>
+                <span className="text-xs text-[#4A4870]">€25: €15 to charity, €10 to bet</span>
+              </div>
+            </div>
+          </aside>
+        </main>
+
+        <footer className="flex h-14 shrink-0 items-center overflow-hidden bg-gold text-bg">
+          <span className="z-10 h-full shrink-0 bg-bg px-4 py-3 font-display text-lg italic text-gold">LIVE</span>
+          <div className="relative flex-1 overflow-hidden">
+            <div className="flex w-max animate-ticker gap-10 whitespace-nowrap text-xl font-extrabold">
+              {[0, 1].map((k) => (
+                <div key={k} className="flex gap-10 pr-10">
+                  {(board.ticker.length ? board.ticker : [{ id: "x", text: "Scan the code to join the betting!", kind: "info" }]).map((t) => (
+                    <span key={t.id + k}>{t.text}</span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function TvState({ state, lockedBy }: { state: string; lockedBy: string | null }) {
+  const m: Record<string, [string, string]> = {
+    OPEN: ["BETS OPEN", "text-go"],
+    LOCKED: [`🔒 LOCKED${lockedBy ? ` BY ${lockedBy.toUpperCase()}` : ""}`, "text-orange"],
+    TENTATIVE: ["TENTATIVE RESULT", "text-gold"],
+    APPROVED: ["FINAL RESULT", "text-cyan"],
+  };
+  const [l, c] = m[state] ?? [state, "text-muted"];
+  return <span className={`text-xl font-extrabold tracking-wider ${c}`}>{l}</span>;
+}
+
+function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
+  const user = (id: string) => board.users.find((u) => u.id === id);
+  if (heat.result) {
+    const r = heat.result;
+    return (
+      <div className="flex h-full gap-6">
+        <div className="flex flex-1 flex-col gap-2">
+          {!r.approved && <div className="rounded-lg bg-gold py-1 text-center font-display text-xl italic tracking-widest text-bg">TENTATIVE</div>}
+          {r.order.map((id, i) => (
+            <div key={id} className="grid grid-cols-[60px_52px_1fr] items-center gap-3 rounded-2xl bg-card px-3 py-2">
+              <span className={`text-center font-display text-4xl italic ${rankColor[i]}`}>{i + 1}</span>
+              <Avatar user={user(id)} size={52} />
+              <span className="text-3xl font-extrabold">{user(id)?.name}</span>
+            </div>
+          ))}
+          <p className="text-base text-muted">Submitted by {r.submittedBy}{r.approvedBy ? ` · approved by ${r.approvedBy}` : ""}</p>
+        </div>
+        <div className="flex w-[340px] flex-col gap-2 rounded-2xl border-2 border-line bg-panel p-4">
+          <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">{r.approved ? "WINNERS" : "TENTATIVE PAYOUTS"}</h2>
+          {r.payouts.slice(0, 8).map((p) => (
+            <div key={p.betId} className="flex justify-between text-lg">
+              <span className="truncate font-bold">{p.userName} · {LINE_LABEL[p.line as "WIN"]} {p.racerName}</span>
+              <span className="font-display text-go">{euro(p.payoutCents)}</span>
+            </div>
+          ))}
+          {r.payouts.length === 0 && <p className="text-muted">No winning bets. The house keeps it for charity!</p>}
+          <p className="mt-auto text-sm text-muted">House result to charity: {euro(r.houseCents)}</p>
+        </div>
+      </div>
+    );
+  }
+  const sorted = heat.racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px_90px] gap-3 px-3 text-xs font-extrabold tracking-wider text-muted">
+        <span /><span /><span className="text-cyan">THE FIELD</span><span className="text-right">MONEY ON</span>
+        <span className="text-center">WIN</span><span className="text-center">PROGRESS</span><span className="text-center">ELIM.</span>
+      </div>
+      {sorted.map((r, i) => (
+        <div key={r.id}>
+          {i === 2 && (
+            <div className="mb-2 flex items-center gap-3 px-1">
+              <div className="flex-1 border-t-4 border-dashed border-gold" />
+              <span className="text-sm font-extrabold tracking-[0.14em] text-gold">TOP 2 PROGRESS</span>
+              <div className="flex-1 border-t-4 border-dashed border-gold" />
+            </div>
+          )}
+          <div className="grid grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px_90px] items-center gap-3 rounded-2xl bg-card px-3 py-2">
+            <span className={`text-center font-display text-4xl italic ${rankColor[i]}`}>{i + 1}</span>
+            <Avatar user={user(r.id)} size={52} />
+            <span className="truncate text-3xl font-extrabold">{user(r.id)?.name}</span>
+            <span className="text-right text-xl font-extrabold">
+              <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span> <span className="text-dim">·</span>{" "}
+              <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>
+            </span>
+            <span className="text-center font-display text-2xl text-gold">{r.lines.WIN.odds}</span>
+            <span className="text-center font-display text-2xl text-go">{r.lines.PROGRESS.odds}</span>
+            <span className="text-center font-display text-2xl">{r.lines.ELIMINATED.odds}</span>
+          </div>
+        </div>
+      ))}
+      <p className="text-sm text-muted">Money on: staked to Win or Progress (+) and to Eliminated (−). Odds for a €5 bet, after the 5% charity fee.</p>
+    </div>
+  );
+}
+
+function TvBoard({ board }: { board: PublicState }) {
+  const top = board.users.filter((u) => u.status === "APPROVED").sort((a, b) => b.balanceCents - a.balanceCents).slice(0, 8);
+  const champ = board.champion && board.users.find((u) => u.id === board.champion);
+  return (
+    <div className="grid h-full grid-cols-[minmax(0,1fr)_320px] gap-6">
+      <div className="min-w-0 overflow-hidden rounded-2xl bg-panel">
+        {champ && <div className="bg-gold p-3 text-center font-display text-3xl italic text-bg">🏆 CHAMPION: {champ.name}</div>}
+        {board.rounds.length ? <Bracket board={board} big /> : <p className="p-6 text-2xl text-muted">The bracket appears once Round 1 is published.</p>}
+      </div>
+      <div className="flex flex-col gap-2 rounded-2xl border-2 border-line bg-panel p-4">
+        <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">TOP BALANCES</h2>
+        {top.map((u, i) => (
+          <div key={u.id} className="grid grid-cols-[28px_32px_1fr_auto] items-center gap-2 text-lg">
+            <span className="font-display text-muted">{i + 1}</span>
+            <Avatar user={u} size={32} />
+            <span className="truncate font-bold">{u.name}</span>
+            <span className="font-display">{euro(u.balanceCents)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

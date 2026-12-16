@@ -1,0 +1,744 @@
+"use client";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import useSWR from "swr";
+import { toast } from "@/components/Toast";
+import { Avatar, Confirm, Empty, StateBadge } from "@/components/ui";
+import { act, ApiError, useBoard, useMe } from "@/lib/client";
+import { euro, LINE_LABEL, timeIE } from "@/lib/format";
+import type { getAdminState, PublicState } from "@/lib/state";
+
+type Admin = Awaited<ReturnType<typeof getAdminState>>;
+const TABS = ["Queue", "Rounds", "Wiis", "Results", "Money", "People", "Racer list", "Timeline", "Settings", "Night"] as const;
+type Tab = (typeof TABS)[number];
+
+async function run<T = unknown>(type: string, payload: Record<string, unknown> = {}, ok?: string): Promise<T> {
+  try {
+    const r = await act<T>(type, payload);
+    if (ok) toast.ok(ok);
+    return r;
+  } catch (e) {
+    toast.err(e instanceof ApiError ? e.message : "Something went wrong.");
+    throw e;
+  }
+}
+const quiet = (p: Promise<unknown>) => p.catch(() => {});
+const toCents = (s: string) => Math.round(parseFloat(s.replace(",", ".")) * 100);
+
+export default function AdminPage() {
+  const { data: me } = useMe();
+  const { data, error } = useSWR<Admin>(me?.me?.user.role === "ADMIN" ? "/api/admin" : null, { refreshInterval: 2500 });
+  const { data: board } = useBoard();
+  const [tab, setTab] = useState<Tab>("Queue");
+  if (me && me.me?.user.role !== "ADMIN")
+    return <p className="p-6 text-muted">Admins only. <Link className="text-cyan underline" href="/">Back</Link></p>;
+  if (error) return <p className="p-6 text-pink">Couldn&apos;t load the admin panel.</p>;
+  if (!data || !board) return <p className="p-6 text-muted">Loading…</p>;
+  const badge: Partial<Record<Tab, number>> = {
+    Queue: data.queue.length + data.topUps.length,
+    Results: board.heats.filter((h) => h.state === "TENTATIVE").length,
+    Money: data.users.filter((u) => u.balanceCents < 0).length,
+  };
+  return (
+    <div className="mx-auto max-w-3xl pb-20">
+      <div className="checker h-[14px]" />
+      <header className="flex items-center justify-between bg-panel px-4 py-3">
+        <Link href="/" className="text-sm font-bold text-muted">← App</Link>
+        <h1 className="hud-title text-2xl">ADMIN</h1>
+        <span className="font-display text-pink">{euro(board.event.charityCents)}</span>
+      </header>
+      {!data.invariants.balanced && (
+        <p className="bg-pink p-2 text-center text-sm font-bold text-bg">Ledger check failed: money in ≠ balances + charity + paid out + held. Investigate.</p>
+      )}
+      <nav className="flex gap-1 overflow-x-auto p-2">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`shrink-0 rounded-lg px-3 py-2 text-sm font-extrabold ${tab === t ? "bg-gold text-bg" : "bg-card text-muted"}`}
+          >
+            {t}
+            {badge[t] ? <span className="ml-1 rounded bg-pink px-1.5 text-bg">{badge[t]}</span> : null}
+          </button>
+        ))}
+      </nav>
+      <div className="p-3">
+        {tab === "Queue" && <QueueTab data={data} />}
+        {tab === "Rounds" && <RoundsTab data={data} />}
+        {tab === "Wiis" && <WiisTab data={data} board={board} />}
+        {tab === "Results" && <ResultsTab board={board} />}
+        {tab === "Money" && <MoneyTab data={data} />}
+        {tab === "People" && <PeopleTab data={data} />}
+        {tab === "Racer list" && <ListTab data={data} />}
+        {tab === "Timeline" && <TimelineTab data={data} board={board} />}
+        {tab === "Settings" && <SettingsTab data={data} />}
+        {tab === "Night" && <NightTab data={data} />}
+      </div>
+    </div>
+  );
+}
+
+function Card({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <section className="mb-3 rounded-2xl bg-card p-4">
+      {title && <h2 className="label mb-3">{title.toUpperCase()}</h2>}
+      {children}
+    </section>
+  );
+}
+
+// ---------- Queue ----------
+function QueueTab({ data }: { data: Admin }) {
+  const [ask, setAsk] = useState<Admin["queue"][number] | null>(null);
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  return (
+    <>
+      <Card title={`Sign-ups (${data.queue.length})`}>
+        {data.queue.length === 0 && <p className="text-sm text-muted">Nobody waiting.</p>}
+        {data.queue.map((q) => (
+          <div key={q.id} className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-bg p-3">
+            <div className="min-w-0 flex-1">
+              <div className="font-bold">{q.name}</div>
+              <div className="text-xs text-muted">
+                {q.isRacer ? "Racing" : "Betting only"} · ref <b className="text-cyan">{q.paymentRef}</b>
+                {q.listName && ` · list: ${q.listName}`}
+                {q.duplicateClaim && <b className="text-orange"> · NAME ALREADY CLAIMED</b>}
+              </div>
+            </div>
+            <button className="btn-gold h-9 text-sm" onClick={() => setAsk(q)}>Approve</button>
+            <button className="btn-ghost h-9 text-sm" onClick={() => quiet(run("rejectSignup", { userId: q.id }, "Rejected"))}>Reject</button>
+          </div>
+        ))}
+      </Card>
+      <Card title={`Top-up requests (${data.topUps.length})`}>
+        {data.topUps.length === 0 && <p className="text-sm text-muted">None.</p>}
+        {data.topUps.map((t) => (
+          <div key={t.id} className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-bg p-3">
+            <div className="flex-1">
+              <b>{t.name}</b> says they paid <b className="text-gold">{euro(t.amountCents)}</b>
+              <div className="text-xs text-muted">{timeIE(t.at)}</div>
+            </div>
+            <input
+              aria-label="Amount received"
+              className="input h-9 w-24 py-1"
+              value={amounts[t.id] ?? (t.amountCents / 100).toFixed(2)}
+              onChange={(e) => setAmounts({ ...amounts, [t.id]: e.target.value })}
+            />
+            <button
+              className="btn-gold h-9 text-sm"
+              onClick={() =>
+                quiet(run("topUp", { userId: t.userId, requestId: t.id, amountCents: toCents(amounts[t.id] ?? String(t.amountCents / 100)) }, "Credited"))
+              }
+            >
+              Credit
+            </button>
+            <button className="btn-ghost h-9 text-sm" onClick={() => quiet(run("dismissTopUp", { requestId: t.id }))}>Dismiss</button>
+          </div>
+        ))}
+      </Card>
+      <Confirm
+        open={!!ask}
+        title={`Have you received ${euro(data.event.signupCents)} from ${ask?.name}?`}
+        body={<>Reference <b className="text-cyan">{ask?.paymentRef}</b>. Approving credits {euro(data.event.signupBalanceCents)} to them and {euro(data.event.signupCents - data.event.signupBalanceCents)} to the charity.</>}
+        confirmLabel="Yes, approve"
+        onClose={() => setAsk(null)}
+        onConfirm={async () => {
+          if (ask) await quiet(run("approveSignup", { userId: ask.id }, `${ask.name} approved`));
+          setAsk(null);
+        }}
+      />
+    </>
+  );
+}
+
+// ---------- Rounds ----------
+function RoundsTab({ data }: { data: Admin }) {
+  const draft = data.rounds.find((r) => r.status === "DRAFT");
+  const published = data.rounds.filter((r) => r.status === "PUBLISHED");
+  return (
+    <>
+      {draft ? (
+        <DraftEditor key={draft.id + draft.heats.map((h) => h.id + h.racerIds.join()).join()} draft={draft} data={data} />
+      ) : (
+        <Card title="Next round">
+          <p className="mb-3 text-sm text-muted">
+            {published.length === 0
+              ? "Round 1 is a random draw of every approved racer. You can edit it before publishing."
+              : "The next round takes the top 2 from each heat (fixed bracket). Every heat in the last round must be Approved."}
+          </p>
+          <button className="btn-gold" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draft {published.length === 0 ? "Round 1" : "next round"}</button>
+        </Card>
+      )}
+      <Risk data={data} />
+      {published.map((r) => (
+        <Card key={r.id} title={`${r.label} (published)`}>
+          {r.heats.map((h) => (
+            <PublishedHeat key={h.id} heat={h} data={data} />
+          ))}
+        </Card>
+      ))}
+    </>
+  );
+}
+
+function Risk({ data }: { data: Admin }) {
+  const r = data.risk;
+  const total = r.draftCents + r.unsettledCents + r.projectedLaterCents;
+  const pct = Math.min(100, (total / Math.max(1, r.budgetCents)) * 100);
+  return (
+    <Card title="Risk meter (worst case)">
+      <dl className="grid grid-cols-2 gap-y-1 text-sm">
+        <dt className="text-muted">This draft round</dt><dd className="text-right font-bold">{euro(r.draftCents)}</dd>
+        <dt className="text-muted">Published heats still running</dt><dd className="text-right font-bold">{euro(r.unsettledCents)}</dd>
+        <dt className="text-muted">Later rounds (default b, estimate)</dt><dd className="text-right font-bold">{euro(r.projectedLaterCents)}</dd>
+        <dt className="text-muted">House result so far</dt><dd className={`text-right font-bold ${r.houseSoFarCents < 0 ? "text-orange" : "text-go"}`}>{euro(r.houseSoFarCents)}</dd>
+        <dt className="font-bold">Total vs budget</dt><dd className="text-right font-display">{euro(total)} / {euro(r.budgetCents)}</dd>
+      </dl>
+      <div className="mt-2 h-3 rounded-full bg-bg p-0.5" role="img" aria-label={`${Math.round(pct)}% of risk budget`}>
+        <div className={`h-full rounded-full ${total > r.budgetCents ? "bg-pink" : "bg-go"}`} style={{ width: `${pct}%` }} />
+      </div>
+    </Card>
+  );
+}
+
+function DraftEditor({ draft, data }: { draft: Admin["rounds"][number]; data: Admin }) {
+  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, number: h.number, racerIds: h.racerIds, b: h.b })));
+  const [roundB, setRoundB] = useState(draft.heats[0]?.b ?? 10);
+  const name = (id: string) => data.users.find((u) => u.id === id)?.name ?? "?";
+  const approvedRacers = data.users.filter((u) => u.isRacer && u.status === "APPROVED");
+  const placed = new Set(heats.flatMap((h) => h.racerIds));
+  const unplaced = draft.number === 1 ? approvedRacers.filter((u) => !placed.has(u.id)) : [];
+  const ratings = Object.fromEntries(data.users.map((u) => [u.id, u.rating]));
+  const wc = (h: { racerIds: string[]; b: number }) => {
+    if (h.racerIds.length < 2) return 0;
+    const w = h.racerIds.map((id) => ratings[id] ?? 5);
+    const W = w.reduce((s, x) => s + x, 0);
+    let min = 1;
+    w.forEach((wi, i) => w.forEach((wj, j) => i !== j && (min = Math.min(min, (wi / W) * (wj / (W - wi))))));
+    return h.b * Math.log(1 / min) * 100;
+  };
+  const roundRisk = heats.reduce((s, h) => s + wc(h), 0);
+
+  function move(racerId: string, toHeatId: string) {
+    setHeats((hs) =>
+      hs.map((h) => ({
+        ...h,
+        racerIds: h.id === toHeatId ? [...h.racerIds.filter((x) => x !== racerId), racerId] : h.racerIds.filter((x) => x !== racerId),
+      })),
+    );
+  }
+  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b }) => ({ id, racerIds, b })) });
+
+  return (
+    <Card title={`Draft: ${draft.label}`}>
+      <div className="mb-3">
+        <label className="label" htmlFor="roundb">LIQUIDITY b FOR THE ROUND: {roundB}</label>
+        <input
+          id="roundb"
+          type="range"
+          min={2}
+          max={40}
+          step={1}
+          value={roundB}
+          onChange={(e) => {
+            const b = Number(e.target.value);
+            setRoundB(b);
+            setHeats((hs) => hs.map((h) => ({ ...h, b })));
+          }}
+          className="w-full accent-[#FFD23D]"
+        />
+        <p className="text-sm text-muted">Worst case for this round: <b className="text-ink">{euro(Math.round(roundRisk))}</b> (budget {euro(data.risk.budgetCents)})</p>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {heats.map((h) => (
+          <div key={h.id} className={`rounded-xl bg-bg p-3 ${h.racerIds.length > 4 ? "ring-2 ring-pink" : ""}`}>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-display text-gold">HEAT {h.number}</span>
+              <label className="flex items-center gap-1 text-xs text-muted">
+                b
+                <input
+                  className="input h-8 w-16 py-0 text-sm"
+                  type="number"
+                  value={h.b}
+                  onChange={(e) => setHeats((hs) => hs.map((x) => (x.id === h.id ? { ...x, b: Number(e.target.value) } : x)))}
+                />
+              </label>
+            </div>
+            {h.racerIds.map((id) => (
+              <div key={id} className="mb-1 flex items-center gap-2 text-sm">
+                <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">★{ratings[id]}</span></span>
+                <select
+                  aria-label={`Move ${name(id)}`}
+                  className="rounded bg-panel px-1 py-1 text-xs"
+                  value={h.id}
+                  onChange={(e) => (e.target.value === "_out" ? setHeats((hs) => hs.map((x) => ({ ...x, racerIds: x.racerIds.filter((r) => r !== id) }))) : move(id, e.target.value))}
+                >
+                  {heats.map((x) => <option key={x.id} value={x.id}>Heat {x.number}</option>)}
+                  {draft.number === 1 && <option value="_out">Remove</option>}
+                </select>
+              </div>
+            ))}
+            <div className="mt-1 text-xs text-dim">{h.racerIds.length} racers · worst case {euro(Math.round(wc(h)))}</div>
+          </div>
+        ))}
+      </div>
+      {unplaced.length > 0 && (
+        <div className="mt-3 rounded-xl border-2 border-dashed border-orange p-3">
+          <div className="label mb-2 text-orange">APPROVED RACERS NOT IN A HEAT</div>
+          {unplaced.map((u) => (
+            <div key={u.id} className="mb-1 flex items-center gap-2 text-sm">
+              <span className="flex-1">{u.name}</span>
+              <select aria-label={`Place ${u.name}`} className="rounded bg-panel px-1 py-1 text-xs" defaultValue="" onChange={(e) => e.target.value && move(u.id, e.target.value)}>
+                <option value="">Add to…</option>
+                {heats.map((x) => <option key={x.id} value={x.id}>Heat {x.number}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button className="btn-ghost" onClick={() => quiet(save().then(() => toast.ok("Saved")))}>Save</button>
+        <button className="btn-ghost" onClick={() => quiet(save().then(() => run("addDraftHeat", { roundId: draft.id })))}>Add heat</button>
+        <button className="btn-ghost" onClick={() => quiet(run("draftRound", {}, "Redrawn"))}>Redraw</button>
+        <button
+          className="btn-gold"
+          onClick={() => quiet(save().then(() => run("publishRound", { roundId: draft.id }, "Published: all heats are open")))}
+        >
+          Publish round
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+function PublishedHeat({ heat, data }: { heat: Admin["rounds"][number]["heats"][number]; data: Admin }) {
+  const [editing, setEditing] = useState(false);
+  const [ids, setIds] = useState(heat.racerIds);
+  const racers = data.users.filter((u) => u.isRacer && u.status === "APPROVED");
+  const name = (id: string) => data.users.find((u) => u.id === id)?.name ?? "?";
+  const editable = heat.state === "OPEN" || heat.state === "LOCKED";
+  return (
+    <div className="mb-2 rounded-xl bg-bg p-3 text-sm">
+      <div className="flex items-center justify-between">
+        <span className="font-display text-gold">HEAT {heat.number}</span>
+        <StateBadge state={heat.state} />
+      </div>
+      {!editing ? (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-muted">{heat.racerIds.map(name).join(", ")} · b {heat.b}</span>
+          {editable && <button className="text-xs text-cyan underline" onClick={() => setEditing(true)}>Edit racers</button>}
+        </div>
+      ) : (
+        <div className="mt-2 flex flex-col gap-1">
+          {ids.map((id, i) => (
+            <select key={i} aria-label={`Racer ${i + 1}`} className="rounded bg-panel p-1" value={id} onChange={(e) => setIds(ids.map((x, j) => (j === i ? e.target.value : x)))}>
+              {racers.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+            </select>
+          ))}
+          <p className="text-xs text-orange">Saving refunds every bet on this heat in full, fee included.</p>
+          <div className="flex gap-2">
+            <button className="btn-ghost h-9 text-sm" onClick={() => setEditing(false)}>Cancel</button>
+            <button className="btn-gold h-9 text-sm" onClick={() => quiet(run("editHeat", { heatId: heat.id, racerIds: ids }, "Heat edited, bets refunded").then(() => setEditing(false)))}>Save</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- Wiis ----------
+function WiisTab({ data, board }: { data: Admin; board: PublicState }) {
+  const name = (id: string) => board.users.find((u) => u.id === id)?.name ?? "?";
+  const heats = board.heats.filter((h) => h.state !== "APPROVED" || h.wiiSlot === "WII1" || h.wiiSlot === "WII2");
+  const slotBtn = (heatId: string, slot: string, current: string, label: string) => (
+    <button
+      className={`h-9 rounded-lg px-2 text-xs font-extrabold ${current === slot ? "bg-gold text-bg" : "bg-panel text-muted"}`}
+      onClick={() => quiet(run("setWii", { heatId, slot }))}
+    >
+      {label}
+    </button>
+  );
+  void data;
+  return (
+    <>
+      <Card title="Now racing">
+        <div className="grid grid-cols-2 gap-2">
+          {(["WII1", "WII2"] as const).map((s) => {
+            const h = board.heats.find((x) => x.wiiSlot === s);
+            return (
+              <div key={s} className="rounded-xl bg-bg p-3">
+                <div className="font-display text-gold">{s === "WII1" ? "WII 1" : "WII 2"}</div>
+                <div className="font-bold">{h ? `Heat ${h.number}` : "—"}</div>
+                {h && <StateBadge state={h.state} lockedBy={h.lockedBy} />}
+              </div>
+            );
+          })}
+        </div>
+        <button className="btn-ghost mt-3 h-9 text-sm" onClick={() => quiet(run("swapWiis"))}>Swap Wii 1 ⇄ Wii 2</button>
+      </Card>
+      <Card title="Assign heats">
+        {heats.length === 0 && <p className="text-sm text-muted">No published heats.</p>}
+        {heats.map((h) => (
+          <div key={h.id} className="mb-2 rounded-xl bg-bg p-3">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="font-display text-gold">HEAT {h.number}</span>
+              <StateBadge state={h.state} lockedBy={h.lockedBy} />
+            </div>
+            <p className="mb-2 text-xs text-muted">{h.racers.map((r) => name(r.id)).join(", ")}</p>
+            <div className="flex flex-wrap gap-1">
+              {slotBtn(h.id, "WII1", h.wiiSlot, "Wii 1")}
+              {slotBtn(h.id, "WII2", h.wiiSlot, "Wii 2")}
+              {slotBtn(h.id, "UP_NEXT", h.wiiSlot, "Up next")}
+              {slotBtn(h.id, "DONE", h.wiiSlot, "Done")}
+              {slotBtn(h.id, "NONE", h.wiiSlot, "None")}
+            </div>
+          </div>
+        ))}
+      </Card>
+    </>
+  );
+}
+
+// ---------- Results ----------
+function ResultsTab({ board }: { board: PublicState }) {
+  const tentative = board.heats.filter((h) => h.state === "TENTATIVE");
+  const name = (id: string) => board.users.find((u) => u.id === id)?.name ?? "?";
+  if (!tentative.length) return <Empty>No results waiting for approval.</Empty>;
+  return (
+    <>
+      {tentative.map((h) => {
+        const r = h.result!;
+        const paid = r.payouts.reduce((s, p) => s + p.payoutCents, 0);
+        return (
+          <Card key={h.id} title={`Heat ${h.number}`}>
+            <ol className="mb-2 text-sm">
+              {r.order.map((id, i) => <li key={id}><b className="text-gold">{i + 1}.</b> {name(id)}</li>)}
+            </ol>
+            <p className="text-xs text-muted">Submitted by <b className="text-ink">{r.submittedBy}</b> at {timeIE(r.submittedAt)}</p>
+            <p className="text-xs"><span className="text-go">✓ {r.confirms.join(", ") || "no confirms"}</span> · <span className="text-orange">⚑ {r.contests.join(", ") || "no contests"}</span></p>
+            <p className="mt-2 text-sm">
+              Payouts {euro(paid)} to {r.payouts.length} bets · house result <b className={r.houseCents >= 0 ? "text-go" : "text-orange"}>{euro(r.houseCents)}</b>
+            </p>
+            <ul className="mt-1 text-xs text-muted">
+              {r.payouts.map((p) => <li key={p.betId}>{p.userName}: {LINE_LABEL[p.line as "WIN"]} {p.racerName} → {euro(p.payoutCents)}</li>)}
+            </ul>
+            <button className="btn-gold mt-3 w-full" onClick={() => quiet(run("approveResult", { heatId: h.id }, `Heat ${h.number} approved and settled`))}>Approve</button>
+          </Card>
+        );
+      })}
+    </>
+  );
+}
+
+// ---------- Money ----------
+function MoneyTab({ data }: { data: Admin }) {
+  const approved = data.users.filter((u) => u.status === "APPROVED");
+  const [who, setWho] = useState("");
+  const [amt, setAmt] = useState("");
+  const [adjWho, setAdjWho] = useState("CHARITY");
+  const [adjAmt, setAdjAmt] = useState("");
+  const [note, setNote] = useState("");
+  const [freeze, setFreeze] = useState(false);
+  const [refund, setRefund] = useState(false);
+  const negative = data.users.filter((u) => u.balanceCents < 0);
+  const inv = data.invariants;
+  return (
+    <>
+      {negative.length > 0 && (
+        <Card title="Negative balances (can't bet)">
+          {negative.map((u) => <p key={u.id} className="text-sm"><b>{u.name}</b> <span className="text-pink">{euro(u.balanceCents)}</span></p>)}
+        </Card>
+      )}
+      <Card title="Top up">
+        <div className="flex flex-col gap-2">
+          <select aria-label="Person" className="input" value={who} onChange={(e) => setWho(e.target.value)}>
+            <option value="">Pick a person</option>
+            {approved.map((u) => <option key={u.id} value={u.id}>{u.name} ({euro(u.balanceCents)})</option>)}
+          </select>
+          <input aria-label="Amount" className="input" inputMode="decimal" placeholder="€ amount received" value={amt} onChange={(e) => setAmt(e.target.value)} />
+          <button
+            className="btn-gold"
+            disabled={!who || !(toCents(amt) > 0)}
+            onClick={() => quiet(run("topUp", { userId: who, amountCents: toCents(amt) }, "Credited").then(() => setAmt("")))}
+          >
+            Credit {amt && toCents(amt) > 0 ? euro(toCents(amt)) : ""}
+          </button>
+        </div>
+      </Card>
+      <Card title="Adjustment (note required)">
+        <div className="flex flex-col gap-2">
+          <select aria-label="Account" className="input" value={adjWho} onChange={(e) => setAdjWho(e.target.value)}>
+            <option value="CHARITY">The charity total</option>
+            {data.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+          <input aria-label="Amount, negative to remove" className="input" inputMode="decimal" placeholder="€ amount (use − to remove)" value={adjAmt} onChange={(e) => setAdjAmt(e.target.value)} />
+          <input aria-label="Note" className="input" placeholder="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+          <button
+            className="btn-gold"
+            disabled={!note.trim() || !toCents(adjAmt)}
+            onClick={() =>
+              quiet(
+                run("adjust", { userId: adjWho === "CHARITY" ? null : adjWho, amountCents: toCents(adjAmt.replace("−", "-")), note }, "Adjusted").then(() => {
+                  setAdjAmt("");
+                  setNote("");
+                }),
+              )
+            }
+          >
+            Apply adjustment
+          </button>
+        </div>
+      </Card>
+      <Card title="Emergency">
+        <div className="grid grid-cols-2 gap-2">
+          <button className="btn-pink" onClick={() => setFreeze(true)}>Freeze all betting</button>
+          <button className="btn-ghost" onClick={() => setRefund(true)}>Refund all open bets ({data.openBetCount})</button>
+        </div>
+      </Card>
+      <Card title="Ledger check">
+        <dl className="grid grid-cols-2 gap-y-1 text-sm">
+          <dt className="text-muted">Money in (sign-ups, top-ups, adjustments)</dt><dd className="text-right">{euro(inv.moneyIn)}</dd>
+          <dt className="text-muted">All balances</dt><dd className="text-right">{euro(inv.balances)}</dd>
+          <dt className="text-muted">Charity total</dt><dd className="text-right">{euro(inv.charity)}</dd>
+          <dt className="text-muted">Paid out</dt><dd className="text-right">{euro(inv.paidOut)}</dd>
+          <dt className="text-muted">Held in open markets</dt><dd className="text-right">{euro(inv.held)}</dd>
+          <dt className="font-bold">Balanced</dt><dd className={`text-right font-bold ${inv.balanced && inv.ledgerMatchesBalances ? "text-go" : "text-pink"}`}>{inv.balanced && inv.ledgerMatchesBalances ? "Yes" : "NO"}</dd>
+        </dl>
+      </Card>
+      <Confirm open={freeze} title="Freeze all betting?" body="Locks every open heat at once." confirmLabel="Freeze" onClose={() => setFreeze(false)} onConfirm={() => quiet(run("freezeAll", {}, "All heats locked").then(() => setFreeze(false)))} />
+      <Confirm open={refund} title="Refund all open bets?" body={`Refunds ${data.openBetCount} unsettled bets in full, fee included.`} confirmLabel="Refund all" onClose={() => setRefund(false)} onConfirm={() => quiet(run("refundAll", {}, "Refunded").then(() => setRefund(false)))} />
+    </>
+  );
+}
+
+// ---------- People ----------
+function PeopleTab({ data }: { data: Admin }) {
+  const [q, setQ] = useState("");
+  const users = data.users.filter((u) => u.name.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <Card title={`People (${data.users.length})`}>
+      <input aria-label="Search" className="input mb-3" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+      {users.map((u) => (
+        <div key={u.id} className="mb-2 rounded-xl bg-bg p-3 text-sm">
+          <div className="flex items-center gap-2">
+            <Avatar user={{ id: u.id, name: u.name, photo: null }} size={24} />
+            <b className="flex-1">{u.name}</b>
+            <span className={u.balanceCents < 0 ? "text-pink" : ""}>{euro(u.balanceCents)}</span>
+          </div>
+          <div className="mt-1 text-xs text-muted">{u.status} · ref {u.paymentRef}{u.email ? ` · ${u.email}` : ""}</div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <select aria-label="Role" className="rounded bg-panel p-1 text-xs" value={u.role} onChange={(e) => quiet(run("setRole", { userId: u.id, role: e.target.value }, "Role updated"))}>
+              <option value="USER">User</option>
+              <option value="MARSHAL">Marshal</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+            <label className="flex items-center gap-1 text-xs">
+              <input type="checkbox" checked={u.isRacer} onChange={(e) => quiet(run("setRacer", { userId: u.id, isRacer: e.target.checked }))} /> Racer
+            </label>
+            <select aria-label="Racer list match" className="rounded bg-panel p-1 text-xs" value={u.listId ?? ""} onChange={(e) => quiet(run("matchRacer", { userId: u.id, entryId: e.target.value || null }, "Matched"))}>
+              <option value="">No list match</option>
+              {data.racerList.map((e) => <option key={e.id} value={e.id}>{e.name}{e.claimedBy.length && !e.claimedBy.includes(u.name) ? " (claimed)" : ""}</option>)}
+            </select>
+          </div>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+// ---------- Racer list ----------
+function ListTab({ data }: { data: Admin }) {
+  const [csv, setCsv] = useState("");
+  return (
+    <>
+      <Card title="Upload racer CSV (name, rating)">
+        <textarea aria-label="CSV" className="input mb-2 h-40 font-mono text-xs" placeholder={"name,rating\nNiamh,6\nPeter,4"} value={csv} onChange={(e) => setCsv(e.target.value)} />
+        <div className="flex gap-2">
+          <label className="btn-ghost cursor-pointer">
+            Choose file
+            <input type="file" accept=".csv,text/csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()); }} />
+          </label>
+          <button className="btn-gold" disabled={!csv.trim()} onClick={() => quiet(run<{ added: number; updated: number }>("racerList", { csv }).then((r) => { toast.ok(`Added ${r?.added}, updated ${r?.updated}`); setCsv(""); }))}>Upload</button>
+        </div>
+        <p className="mt-2 text-xs text-muted">Ratings must be above 0. Blank means the default (5). Ratings are dummy values for the beta.</p>
+      </Card>
+      <Card title={`List (${data.racerList.length})`}>
+        {data.racerList.map((e) => (
+          <div key={e.id} className="flex items-center justify-between border-b border-line py-1.5 text-sm">
+            <span><b>{e.name}</b> <span className="text-dim">★{e.rating}</span></span>
+            <span className="flex items-center gap-2 text-xs">
+              <span className={e.claimedBy.length > 1 ? "text-orange" : "text-muted"}>{e.claimedBy.join(", ") || "unclaimed"}</span>
+              <button className="text-pink underline" onClick={() => quiet(run("deleteRacerEntry", { id: e.id }))}>Delete</button>
+            </span>
+          </div>
+        ))}
+      </Card>
+    </>
+  );
+}
+
+// ---------- Timeline ----------
+function TimelineTab({ data, board }: { data: Admin; board: PublicState }) {
+  const [heat, setHeat] = useState("");
+  const name = (id: unknown) => board.users.find((u) => u.id === id)?.name ?? String(id ?? "");
+  const items = data.timeline.filter((t) => !heat || t.heatId === heat);
+  const describe = (t: Admin["timeline"][number]) => {
+    const p = (t.payload ?? {}) as Record<string, any>;
+    switch (t.type) {
+      case "bet": return `${p.user}: ${euro(p.stakeCents)} ${LINE_LABEL[p.line as "WIN"]} ${p.racer} @ ${p.odds}, pays ${euro(p.payoutCents)}`;
+      case "result_submitted": case "result_approved": case "result_edited":
+        return `${t.type.replace("result_", "Result ")}: ${(p.order ?? []).map(name).join(", ")}${p.house != null ? ` · house ${euro(p.house)}` : ""}`;
+      case "topup": return `Top-up ${euro(p.amountCents)} to ${name(p.userId)}`;
+      case "adjustment": return `Adjustment ${euro(p.amountCents)} to ${p.userId ? name(p.userId) : "charity"}: ${p.note}`;
+      case "approve_signup": case "reject_signup": case "set_role": case "match_racer": case "set_racer": case "paid":
+        return `${t.type.replace(/_/g, " ")}: ${name(p.userId)}${p.role ? ` → ${p.role}` : ""}${p.amountCents != null ? ` ${euro(p.amountCents)}` : ""}`;
+      default: return `${t.type.replace(/_/g, " ")} ${Object.keys(p).length ? JSON.stringify(p) : ""}`;
+    }
+  };
+  return (
+    <Card title="Timeline">
+      <select aria-label="Filter by heat" className="input mb-3" value={heat} onChange={(e) => setHeat(e.target.value)}>
+        <option value="">Everything</option>
+        {board.heats.map((h) => <option key={h.id} value={h.id}>Heat {h.number}</option>)}
+      </select>
+      <ul className="flex flex-col gap-1 text-sm">
+        {items.map((t) => {
+          const h = board.heats.find((x) => x.id === t.heatId);
+          return (
+            <li key={t.id} className="flex items-start justify-between gap-2 border-b border-line py-1.5">
+              <span>
+                <span className="text-xs text-dim">{timeIE(t.at)}{h ? ` · H${h.number}` : ""}{t.actor ? ` · ${t.actor}` : ""}</span>
+                <br />
+                {describe(t)}
+              </span>
+              {t.betOpen && (
+                <button className="shrink-0 text-xs font-bold text-pink underline" onClick={() => quiet(run("voidBet", { betId: (t.payload as any).betId }, "Bet voided and refunded"))}>
+                  Void
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+// ---------- Settings ----------
+function SettingsTab({ data }: { data: Admin }) {
+  const ev = data.event;
+  const [s, setS] = useState({
+    revolutUrl: ev.revolutUrl,
+    target: (ev.targetCents / 100).toString(),
+    budget: (ev.riskBudgetCents / 100).toString(),
+    stakes: ev.stakeButtonsCents.map((c) => (c / 100).toString()),
+  });
+  const field = (label: string, value: string, on: (v: string) => void, id: string) => (
+    <div>
+      <label className="label" htmlFor={id}>{label}</label>
+      <input id={id} className="input" value={value} onChange={(e) => on(e.target.value)} />
+    </div>
+  );
+  return (
+    <Card title="Settings">
+      <div className="flex flex-col gap-3">
+        {field("REVOLUT LINK", s.revolutUrl, (v) => setS({ ...s, revolutUrl: v }), "rev")}
+        {field("FUNDRAISING TARGET (€)", s.target, (v) => setS({ ...s, target: v }), "target")}
+        {field("RISK BUDGET (€)", s.budget, (v) => setS({ ...s, budget: v }), "budget")}
+        <div>
+          <span className="label">STAKE BUTTONS (€)</span>
+          <div className="grid grid-cols-3 gap-2">
+            {s.stakes.map((v, i) => (
+              <input key={i} aria-label={`Stake ${i + 1}`} className="input" value={v} onChange={(e) => setS({ ...s, stakes: s.stakes.map((x, j) => (j === i ? e.target.value : x)) })} />
+            ))}
+          </div>
+        </div>
+        <button
+          className="btn-gold"
+          onClick={() =>
+            quiet(
+              run(
+                "settings",
+                {
+                  settings: {
+                    revolutUrl: s.revolutUrl,
+                    targetCents: toCents(s.target),
+                    riskBudgetCents: toCents(s.budget),
+                    stakeButtonsCents: s.stakes.map(toCents),
+                  },
+                },
+                "Saved",
+              ),
+            )
+          }
+        >
+          Save settings
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+// ---------- Night over ----------
+function NightTab({ data }: { data: Admin }) {
+  const [confirm, setConfirm] = useState(false);
+  const over = data.event.status === "NIGHT_OVER";
+  const unpaid = useMemo(() => data.cashOuts.filter((c) => !c.paidAt), [data.cashOuts]);
+  return (
+    <>
+      <Card title="Night over">
+        {over ? (
+          <p className="text-go">The night is over. Everyone can cash out from My bets.</p>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-muted">Ends betting for good. Everything stays viewable, and everyone gets a Cash out button.</p>
+            <button className="btn-pink" onClick={() => setConfirm(true)}>Night over</button>
+          </>
+        )}
+      </Card>
+      <Card title={`Payout list (${unpaid.length} to pay)`}>
+        {data.cashOuts.length === 0 && <p className="text-sm text-muted">Nobody has cashed out yet.</p>}
+        {data.cashOuts.map((c) => (
+          <div key={c.id} className="mb-2 flex items-center justify-between rounded-xl bg-bg p-3 text-sm">
+            <span>
+              <b>{c.name}</b> · donated {euro(c.donateCents)}
+            </span>
+            {c.paidAt ? (
+              <span className="text-go">Paid {euro(c.payoutCents)}</span>
+            ) : (
+              <button className="btn-gold h-9 text-sm" onClick={() => quiet(run("markPaid", { cashOutId: c.id }, "Marked paid"))}>
+                Paid {euro(c.payoutCents)}
+              </button>
+            )}
+          </div>
+        ))}
+      </Card>
+      <Card title="Shout-outs on the TV">
+        {data.shouts.length === 0 && <p className="text-sm text-muted">None yet.</p>}
+        {data.shouts.map((s) => (
+          <div key={s.id} className="flex items-center justify-between border-b border-line py-1.5 text-sm">
+            <span><b>{s.name}:</b> {s.text}</span>
+            <button className="text-xs text-pink underline" onClick={() => quiet(run("deleteShout", { id: s.id }, "Removed"))}>Delete</button>
+          </div>
+        ))}
+      </Card>
+      <Confirm
+        open={confirm}
+        title="End the night?"
+        body={
+          data.openBetCount > 0 ? (
+            <>
+              <b className="text-orange">{data.openBetCount} bets are still open.</b> Refund them first, or they stay unsettled.
+              <button className="btn-ghost mt-3 w-full" onClick={() => quiet(run("refundAll", {}, "Open bets refunded"))}>Refund all open bets</button>
+            </>
+          ) : (
+            "Betting ends for good. Everyone can cash out."
+          )
+        }
+        confirmLabel="Night over"
+        onClose={() => setConfirm(false)}
+        onConfirm={() => quiet(run("nightOver", {}, "Night over").then(() => setConfirm(false)))}
+      />
+    </>
+  );
+}

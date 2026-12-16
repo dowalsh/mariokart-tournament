@@ -1,0 +1,197 @@
+// The spec's "scripted night" (section 12), run against a LOCAL database.
+// Wipes the database first. Checks the ledger invariants after every step.
+import { assertLocalDb, E, prisma, seedPeople, wipe } from "./_common";
+import * as L from "../src/lib/lmsr";
+
+let failures = 0;
+function check(ok: boolean, msg: string) {
+  console.log(`${ok ? "  ✓" : "  ✗"} ${msg}`);
+  if (!ok) failures++;
+}
+async function invariants(step: string) {
+  const inv = await E.checkInvariants();
+  check(inv.balanced && inv.ledgerMatchesBalances, `${step}: ledger balances (in ${inv.moneyIn} = bal ${inv.balances} + charity ${inv.charity} + paid ${inv.paidOut} + held ${inv.held})`);
+  const neg = await prisma.bet.count({ where: { status: "OPEN" } });
+  void neg;
+}
+async function expectError(p: Promise<unknown>, msg: string) {
+  try {
+    await p;
+    check(false, `${msg} (expected an error)`);
+  } catch (e) {
+    check(e instanceof E.ActionError, `${msg}: "${(e as Error).message}"`);
+  }
+}
+const u = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } });
+const charity = async () => (await prisma.ledgerEntry.aggregate({ _sum: { amountCents: true }, where: { userId: null } }))._sum.amountCents ?? 0;
+const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
+
+async function main() {
+  assertLocalDb();
+  await wipe();
+
+  console.log("1. Sign-ups");
+  const { admin, racers, bettors } = await seedPeople();
+  check((await charity()) === 41 * 1500, `charity = €${(await charity()) / 100} (41 approved incl. admin)`);
+  check((await u(bettors[0].id)).balanceCents === 1000, "each balance = €10");
+  await expectError(E.approveSignup(admin, bettors[0].id), "approving twice is refused");
+  await invariants("after sign-ups");
+
+  console.log("2. Publish Round 1");
+  const draft = await E.draftRound(admin);
+  const heats1 = await prisma.heat.findMany({ where: { roundId: draft.id }, orderBy: { number: "asc" } });
+  check(heats1.length === 8, "8 heats of 4");
+  // One edit: swap the first racer of heats 1 and 2.
+  const [h1, h2] = heats1;
+  await E.saveDraft(admin, draft.id, heats1.map((h) => ({
+    id: h.id,
+    b: 10,
+    racerIds: h.id === h1.id ? [h2.racerIds[0], ...h1.racerIds.slice(1)] : h.id === h2.id ? [h1.racerIds[0], ...h2.racerIds.slice(1)] : h.racerIds,
+  })));
+  await E.publishRound(admin, draft.id);
+  const open = await prisma.heat.findMany({ where: { roundId: draft.id }, orderBy: { number: "asc" } });
+  check(open.every((h) => h.state === "OPEN"), "all 8 heats open");
+  const risk = open.reduce((s, h) => s + L.worstCase(h.b, h.openingQ), 0);
+  console.log(`  risk for round 1: €${risk.toFixed(2)} (ratings vary, so above the ~€199 equal-odds figure)`);
+
+  console.log("3. Bets");
+  const everyone = [...racers, ...bettors];
+  const A = open[0];
+  const B = open[1];
+  const stakes: (number | "ALL_IN")[] = [200, 500, 1000, 500, 200];
+  let placed = 0;
+  for (let k = 0; k < 20; k++) {
+    const heat = (await prisma.heat.findUniqueOrThrow({ where: { id: k % 2 ? B.id : A.id } }));
+    const bettor = everyone.filter((x) => !A.racerIds.includes(x.id) && !B.racerIds.includes(x.id))[k];
+    const fresh = await u(bettor.id);
+    const stake = k === 19 ? "ALL_IN" : stakes[k % stakes.length];
+    await E.placeBet(fresh, { heatId: heat.id, racerUserId: pick(heat.racerIds), line: pick(["WIN", "PROGRESS", "ELIMINATED"] as const), stake });
+    placed++;
+  }
+  check(placed === 20, `${placed} bets placed across two heats (€2, €5, €10 and ALL IN)`);
+  const inA = racers.find((r) => A.racerIds.includes(r.id))!;
+  const rival = A.racerIds.find((id) => id !== inA.id)!;
+  await expectError(E.placeBet(inA, { heatId: A.id, racerUserId: rival, line: "WIN", stake: 200 }), "own GP: no bets on a rival");
+  await expectError(E.placeBet(inA, { heatId: A.id, racerUserId: inA.id, line: "ELIMINATED", stake: 200 }), "own GP: no Eliminated on yourself");
+  await E.placeBet(inA, { heatId: A.id, racerUserId: inA.id, line: "WIN", stake: 200 });
+  check(true, "own GP: Win on yourself is fine");
+  await invariants("after bets");
+
+  console.log("4. Same line twice, and a price move");
+  const C = open[2];
+  const rich = [];
+  for (const x of everyone) {
+    const f = await u(x.id);
+    if (f.balanceCents >= 1000 && !C.racerIds.includes(x.id) && !A.racerIds.includes(x.id) && !B.racerIds.includes(x.id)) rich.push(f);
+  }
+  const [r1, r2] = rich;
+  const b1 = await E.placeBet(r1, { heatId: C.id, racerUserId: C.racerIds[0], line: "WIN", stake: 500 });
+  const b2 = await E.placeBet(r2, { heatId: C.id, racerUserId: C.racerIds[0], line: "WIN", stake: 500 });
+  check(b2.quotedPayoutCents < b1.quotedPayoutCents, `second bet at a worse price (${b1.quotedPayoutCents} then ${b2.quotedPayoutCents})`);
+  try {
+    await E.placeBet(r1, { heatId: C.id, racerUserId: C.racerIds[0], line: "WIN", stake: 500, seenPayoutCents: b1.quotedPayoutCents });
+    check(false, "price moved >5% should ask to re-confirm");
+  } catch (e) {
+    check(!!(e as E.ActionError).extra?.priceMoved, "price moved >5%: re-confirm requested");
+  }
+
+  console.log("5. Wiis and lock");
+  await E.setWii(admin, A.id, "WII1");
+  await E.setWii(admin, B.id, "WII2");
+  await E.lockHeat(bettors[2], A.id);
+  await expectError(E.placeBet(bettors[3], { heatId: A.id, racerUserId: A.racerIds[0], line: "WIN", stake: 200 }), "bet after lock refused");
+  await expectError(E.unlockHeat(bettors[2], A.id), "a normal user can't unlock");
+  await prisma.user.update({ where: { id: bettors[4].id }, data: { role: "MARSHAL" } });
+  const marshal = await u(bettors[4].id);
+  await E.unlockHeat(marshal, A.id);
+  await E.lockHeat(bettors[2], A.id);
+  check((await prisma.heat.findUniqueOrThrow({ where: { id: A.id } })).state === "LOCKED", "marshal unlocked, re-locked");
+
+  console.log("6. Result");
+  const order = (await prisma.heat.findUniqueOrThrow({ where: { id: A.id } })).racerIds;
+  await E.submitResult(bettors[5], A.id, order);
+  await E.voteResult(bettors[6], A.id, "CONTEST");
+  await E.voteResult(bettors[7], A.id, "CONFIRM");
+  const before = await charity();
+  const s = await E.approveResult(marshal, A.id);
+  check((await charity()) - before === s.house, `house result €${s.house / 100} reached the charity`);
+  const won = await prisma.bet.findMany({ where: { heatId: A.id, status: "WON" } });
+  check(won.every((b) => b.payoutCents === Math.floor(b.shares * 100 + 1e-9)), `payouts = shares × €1 (${won.length} winners)`);
+  await invariants("after approval");
+
+  console.log("7. Edit an approved result");
+  const flipped = [order[3], order[2], order[1], order[0]];
+  await E.editApprovedResult(admin, A.id, flipped);
+  const negatives = await prisma.user.count({ where: { balanceCents: { lt: 0 } } });
+  console.log(`  ${negatives} user(s) negative after re-settle`);
+  await invariants("after re-settle");
+  const neg = await prisma.user.findFirst({ where: { balanceCents: { lt: 0 } } });
+  if (neg) await expectError(E.placeBet(neg, { heatId: B.id, racerUserId: B.racerIds[0], line: "WIN", stake: 200 }), "negative balance can't bet");
+
+  console.log("8. Void and edit a published heat");
+  const someBet = await prisma.bet.findFirstOrThrow({ where: { heatId: B.id, status: "OPEN" } });
+  const bal0 = (await u(someBet.userId)).balanceCents;
+  await E.voidBet(admin, someBet.id);
+  check((await u(someBet.userId)).balanceCents === bal0 + someBet.stakeCents, "void refunds stake + fee");
+  const D = open[3];
+  await E.placeBet(bettors[0], { heatId: D.id, racerUserId: D.racerIds[0], line: "PROGRESS", stake: 200 }).catch(() => {});
+  const swapIn = open[4].racerIds[0];
+  await expectError(E.editPublishedHeat(admin, D.id, [swapIn, ...D.racerIds.slice(1), swapIn]), "duplicate racer refused");
+  // Swap a racer between heats D and E (both edits refund their bets).
+  const E4 = open[4];
+  await E.editPublishedHeat(admin, D.id, [E4.racerIds[0], ...D.racerIds.slice(1)]);
+  await E.editPublishedHeat(admin, E4.id, [D.racerIds[0], ...E4.racerIds.slice(1)]);
+  check((await prisma.bet.count({ where: { heatId: D.id, status: "OPEN" } })) === 0, "edited heat's bets refunded");
+  await invariants("after void + edit");
+
+  console.log("9. Run every round to the final");
+  await expectError(E.draftRound(admin), "next round blocked until every heat approved");
+  for (let round = 1; round < 10; round++) {
+    const heats = await prisma.heat.findMany({ where: { round: { status: "PUBLISHED" }, state: { not: "APPROVED" } } });
+    for (const h of heats) {
+      for (let k = 0; k < 3; k++) {
+        const b = pick(everyone);
+        const fresh = await u(b.id);
+        if (fresh.balanceCents < 200 || h.racerIds.includes(b.id)) continue;
+        await E.placeBet(fresh, { heatId: h.id, racerUserId: pick(h.racerIds), line: pick(["WIN", "PROGRESS", "ELIMINATED"] as const), stake: 200 });
+      }
+      if (h.state === "OPEN") await E.lockHeat(admin, h.id);
+      if (h.state !== "TENTATIVE") await E.submitResult(admin, h.id, [...h.racerIds].sort(() => Math.random() - 0.5));
+      await E.approveResult(admin, h.id);
+    }
+    await invariants(`after round ${round}`);
+    const last = await prisma.round.findFirst({ where: { status: "PUBLISHED" }, orderBy: { number: "desc" }, include: { heats: true } });
+    if (last!.heats.length === 1) {
+      check(true, `final done in round ${last!.number}`);
+      break;
+    }
+    const d = await E.draftRound(admin);
+    await E.publishRound(admin, d.id);
+  }
+  // A final had all three lines?
+  const final = await prisma.round.findFirst({ where: { status: "PUBLISHED" }, orderBy: { number: "desc" }, include: { heats: { include: { bets: true } } } });
+  check(final!.heats.length === 1, "last round is a single final heat");
+
+  console.log("10. Freeze, refund, night over, cash out");
+  await E.freezeAll(admin);
+  await E.refundAllOpen(admin);
+  await E.nightOver(admin);
+  await expectError(E.placeBet(bettors[0], { heatId: A.id, racerUserId: A.racerIds[0], line: "WIN", stake: 200 }), "no bets after night over");
+  const pre = await charity();
+  const positive = await prisma.user.findMany({ where: { balanceCents: { gt: 0 } } });
+  let donated = 0;
+  for (const [i, p] of positive.entries()) {
+    const d = i % 3 === 0 ? p.balanceCents : i % 3 === 1 ? Math.floor(p.balanceCents / 2) : 0;
+    await E.cashOut(p, d);
+    donated += d;
+  }
+  check((await charity()) - pre === donated, `donations €${donated / 100} added to the charity`);
+  for (const c of await prisma.cashOut.findMany()) await E.markPaid(admin, c.id);
+  check((await prisma.user.count({ where: { balanceCents: { gt: 0 } } })) === 0, "every paid balance is €0.00");
+  await invariants("at the end");
+  console.log(`\nCharity total: €${((await charity()) / 100).toFixed(2)}`);
+  console.log(failures ? `\n${failures} CHECK(S) FAILED` : "\nAll checks passed.");
+  process.exitCode = failures ? 1 : 0;
+}
+
+main().finally(() => prisma.$disconnect());

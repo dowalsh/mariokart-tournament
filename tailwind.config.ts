@@ -1,0 +1,38 @@
+import type { Config } from "tailwindcss";
+
+// Race HUD theme tokens (from the design canvas). Change colours here.
+const config: Config = {
+  content: ["./src/**/*.{ts,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        bg: "#0B0B1A",
+        panel: "#14143A",
+        card: "#17173A",
+        cardhi: "#241238",
+        line: "#2C2C66",
+        line2: "#4A4A8A",
+        ink: "#F4F3FF",
+        muted: "#A9A6D8",
+        dim: "#6E6BA8",
+        gold: "#FFD23D",
+        pink: "#FF3D8B",
+        pinksoft: "#FFB3D0",
+        go: "#3DFFA0",
+        cyan: "#3DE0FF",
+        orange: "#FF9A55",
+        violet: "#A98BFF",
+      },
+      fontFamily: {
+        display: ["'Russo One'", "system-ui", "sans-serif"],
+        sans: ["Inter", "system-ui", "sans-serif"],
+      },
+      keyframes: {
+        ticker: { "0%": { transform: "translateX(0)" }, "100%": { transform: "translateX(-50%)" } },
+      },
+      animation: { ticker: "ticker 60s linear infinite" },
+    },
+  },
+  plugins: [],
+};
+export default config;

@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx scripts/seed.ts",
+    "db:demo": "tsx scripts/seed.ts --demo",
     "db:reset": "prisma migrate reset --force",
     "studio": "prisma studio",
     "sim": "tsx scripts/simulate-night.ts",

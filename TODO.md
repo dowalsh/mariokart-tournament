@@ -1,38 +1,70 @@
-# Kart Night: status and setup TODO
+# Kart Night: setup TODO for Dylan
 
-## Status (build paused: usage limit reached on 16/12/2026)
+The MVP is built and runs locally. Nothing has been pushed, deployed or signed up for:
+everything below needs your accounts, keys or permission.
 
-Done:
-- Next.js 14 + Prisma 7 (Postgres, pg adapter) + Clerk + Capacitor config, modelled on Rogha.
-- `prisma/schema.prisma` + first migration (applied to local DB `kartnight`).
-- `src/lib/lmsr.ts` pricing engine with 9 passing unit tests (`npm test`), incl. spec section 12 cases.
-- `src/lib/engine.ts`: every write (sign-up, approvals, top-ups, adjustments, roles, CSV list, round draft/edit/publish,
-  Wii slots, bets with price-moved check, lock/unlock, results/confirm/contest/approve, re-settle, void, refund all,
-  freeze, night over, cash out, paid, shout-outs) and the invariant check.
-- `src/lib/state.ts`: public state (odds, +€/−€, tentative payouts, ticker), my data, admin data.
-- API routes under `src/app/api/` (state, me, users/[id], admin, action, racer-list, photo, dev/login).
+## 1. Try it locally (5 minutes, no accounts needed)
 
-Not built yet:
-- All UI: layout/theme (Race HUD tokens), Now, bet sheet, results view, bracket, leaderboard, my bets,
-  someone's bets, sign-up flow with selfie, admin panel, TV board with QR + ticker, /dev fake-login page.
-- Clerk middleware and sign-in/sign-up pages.
-- Seed script (`scripts/seed.ts`) and scripted-night simulation (`scripts/simulate-night.ts`).
-- Typecheck/build pass (not yet run).
+```bash
+npm install
+npm run db:migrate        # local Postgres database "kartnight" (already created)
+npm run db:demo           # 1 admin, 32 racers, 8 bettors, Round 1 live with bets
+npm run dev
+```
 
-Defaults chosen for open spec items (section 13):
-1. Plackett–Luce opening odds, no 2% floor.
-2. Final defaults to b = 20 (keeps the default worst case under €450).
-3. Screen list as in 7.1. 4. Only admins can make marshals/admins.
-5. Shout-outs: free, 80 characters, any approved user, one per 30 s, admins can delete; TV ticker only.
-Other: all writes are serialised with one DB row lock (simpler than per-heat locks, fine for ~40 people);
-voiding a bet removes its shares from the market; only open bets can be voided; missing ratings default to 5.
+- Open http://localhost:3000/dev and pick **Admin Dylan** (or anyone else). This fake sign-in only works
+  locally with no Clerk keys set, and never in production.
+- Phone screens: http://localhost:3000 · Admin: /admin · TV board: /tv
+- `npm test` runs the pricing tests. `npm run sim` runs the spec's whole "scripted night" against the
+  local DB (it wipes it first) and checks the ledger after every step. Both pass today.
 
-## Things Dylan must set up
-1. `cp .env.example .env` and fill it in (a local `.env` already exists using fake auth).
-2. Clerk: create an application (dashboard.clerk.com), put the publishable + secret keys in `.env` and on Vercel.
-3. Set `ADMIN_EMAILS` to your (and the other admin's) email.
-4. Postgres for production (Neon/Vercel Postgres/Prisma Postgres like Rogha): set `DATABASE_URL`, run `npm run db:deploy`.
-5. Vercel: create the project, add env vars, deploy. Set `NEXT_PUBLIC_APP_URL` to the live URL (used for the TV QR code).
-6. In the admin panel: Revolut link, target, risk budget, stake buttons; upload the racer CSV (name,rating).
-7. Optional Capacitor shell: set `CAP_SERVER_URL`, then `npx cap add ios && npx cap sync` (needs Xcode + CocoaPods).
-8. Run locally: `npm install`, `npm run db:migrate`, `npm run dev` (once the UI is built).
+## 2. Accounts and keys (needs you)
+
+1. **Clerk** (same as Rogha): create a new application at dashboard.clerk.com. Turn on whichever sign-in
+   methods you want (email code + Google is easiest for guests). Copy the publishable and secret keys.
+2. **Postgres for production**: create a database (Neon, Vercel Postgres or Prisma Postgres, whatever Rogha uses).
+3. **Vercel**: create a project from this folder (push it to a new GitHub repo first, e.g. `dowalsh/kart-night`).
+4. **Environment variables** on Vercel (see `.env.example`):
+   - `DATABASE_URL`
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`
+   - `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`
+   - `ADMIN_EMAILS` = your email and the other admin's (comma-separated). They become admins when they join.
+   - `NEXT_PUBLIC_APP_URL` = the live URL (shown under the TV's QR code). A short custom domain reads best.
+   - Do **not** set `DEV_FAKE_AUTH` in production.
+5. **Migrate production**: `DATABASE_URL=... npx prisma migrate deploy` (or add it to the Vercel build command).
+6. Optional: if you want photos on a CDN later, swap the DB-stored selfies for UploadThing like Rogha. Not needed for 40 people.
+
+## 3. Before the night (in the app, as admin)
+
+1. Sign up yourself first (your email is in `ADMIN_EMAILS`), then approve yourself in Admin → Queue.
+2. Admin → Settings: your Revolut link, the fundraising target, risk budget, stake buttons.
+3. Admin → Racer list: upload the CSV (`name,rating`; ratings are dummy values for now).
+4. Admin → People: make your 3 to 4 marshals.
+5. Put /tv on the TV and leave it running.
+6. Do a dry run with a few phones: sign up, approve, publish a round, bet, lock, submit, approve.
+
+## 4. Optional: Capacitor shell (spec says web only for the MVP)
+
+`capacitor.config.ts` loads the deployed site, like Rogha. When you want it:
+`CAP_SERVER_URL=https://your-url npx cap add ios && npx cap sync` (needs Xcode and CocoaPods), then open in Xcode.
+
+## Defaults I chose for open spec items (section 13)
+
+1. Opening odds: Plackett–Luce from ratings, **no** 2% floor.
+2. The final defaults to **b = 20** (keeps the default worst case under the €450 budget). Editable per round.
+3. Phone screens as listed in 7.1. 4. Only admins can make marshals or admins.
+5. Shout-outs: **free**, up to **80 characters**, any approved user, one per 30 seconds, admins can delete
+   (Admin → Night). TV ticker only, no admin-pinned announcements.
+
+Other choices worth knowing:
+- Sign-in comes first in the join flow (then racing yes/no, name, selfie, payment), because Clerk needs an account before anything is saved.
+- "Updates within 2 seconds" is done by polling every 1.5 s (no extra realtime service to set up).
+- Every write is applied one at a time behind a single database lock: simpler than per-heat locks and plenty for ~40 people.
+- Voiding or refunding a bet also takes its shares back out of the market. Only unsettled bets can be voided.
+- Missing ratings default to 5. Heats of 2 can happen only if numbers force it (e.g. 5 racers).
+- Charity total starts at €15 per approved sign-up, including admins' own sign-ups.
+- The risk meter shows: this draft round, published heats still running, and an estimate for later rounds.
+
+## Not built (v2 or later)
+
+Everything in spec section 14, plus: push notifications, a pinned admin announcement on the TV, and automated browser tests.

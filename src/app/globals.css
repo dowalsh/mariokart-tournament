@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #0B0B1A; color: #F4F3FF; }
+body { font-family: Inter, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+.checker {
+  background-color: #F4F3FF;
+  background-image: linear-gradient(45deg, #0B0B1A 25%, transparent 25%, transparent 75%, #0B0B1A 75%),
+    linear-gradient(45deg, #0B0B1A 25%, transparent 25%, transparent 75%, #0B0B1A 75%);
+  background-size: 14px 14px;
+  background-position: 0 0, 7px 7px;
+}
+.hud-title { font-family: 'Russo One', sans-serif; font-style: italic; color: #FFD23D; text-shadow: 3px 3px 0 #FF3D8B; }
+.input { @apply w-full rounded-xl border-2 border-line bg-panel px-3 py-3 text-ink outline-none focus:border-cyan; }
+.btn { @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 font-extrabold; }
+.btn-gold { @apply btn bg-gold text-bg; }
+.btn-pink { @apply btn bg-pink text-bg; }
+.btn-go { @apply btn bg-go text-bg; }
+.btn-ghost { @apply btn border-2 border-line2 text-ink; }
+.label { @apply text-[10px] font-extrabold tracking-[0.14em] text-muted; }

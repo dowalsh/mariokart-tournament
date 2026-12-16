@@ -134,6 +134,7 @@ async function buildPublicState() {
         wiiSlot: h.wiiSlot,
         wiiOrder: h.wiiOrder,
         b: h.b,
+        q: h.q,
         lockedBy: h.lockedById ? name(h.lockedById) : null,
         lockedAt: h.lockedAt,
         racers,
