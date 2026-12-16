@@ -3,6 +3,7 @@ import { useState } from "react";
 import { HeatCard } from "@/components/HeatCard";
 import { Shell } from "@/components/Shell";
 import { Empty } from "@/components/ui";
+import { UpNext } from "@/components/UpNext";
 import { useBoard, useMe } from "@/lib/client";
 
 type Tab = "WII1" | "WII2" | "ALL";
@@ -14,7 +15,6 @@ export default function NowPage() {
   if (!board) return <Shell><p className="p-6 text-muted">Loading…</p></Shell>;
   const wii = (slot: "WII1" | "WII2") => board.heats.find((h) => h.wiiSlot === slot);
   const open = board.heats.filter((h) => h.state !== "APPROVED");
-  const upNext = board.heats.filter((h) => h.wiiSlot === "UP_NEXT").sort((a, b) => a.wiiOrder - b.wiiOrder);
   const shown = tab === "ALL" ? open : [wii(tab)].filter(Boolean);
   const champ = board.champion && board.users.find((u) => u.id === board.champion);
 
@@ -54,17 +54,16 @@ export default function NowPage() {
                 ? board.heats.length === 0
                   ? "No heats yet. The admin publishes Round 1 soon."
                   : "No open heats right now."
-                : "Nothing on this Wii yet. Check All for open heats."}
+                : "Nothing on this Wii. Waiting for the next round."}
             </Empty>
           </div>
         ) : (
           shown.map((h) => <HeatCard key={h!.id} heat={h!} board={board} me={me} />)
         )}
       </div>
-      {upNext.length > 0 && (
+      {tab !== "ALL" && (
         <div className="px-4">
-          <div className="label mb-1">UP NEXT</div>
-          <p className="text-sm text-muted">{upNext.map((h) => `Heat ${h.number}`).join(" · ")}</p>
+          <UpNext board={board} />
         </div>
       )}
     </Shell>

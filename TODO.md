@@ -56,6 +56,13 @@ npm run dev
 5. Shout-outs: **free**, up to **80 characters**, any approved user, one per 30 seconds, admins can delete
    (Admin → Night). TV ticker only, no admin-pinned announcements.
 
+Wii flow (added 16/12/2026):
+- When a result is approved it stays on its Wii (phones and TV) until a marshal or admin taps **Done**.
+- Done loads the first heat from the shared **Up next** queue onto that Wii automatically. The queue fills itself
+  with every published heat not yet on a Wii, in heat order; admins can reorder it or force a heat onto a Wii.
+- Then someone taps **Start race** (this locks betting on that heat).
+- Publishing a round fills any idle Wii straight away. A Wii can't be cleared until its result is approved.
+
 Other choices worth knowing:
 - Sign-in comes first in the join flow (then racing yes/no, name, selfie, payment), because Clerk needs an account before anything is saved.
 - "Updates within 2 seconds" is done by polling every 1.5 s (no extra realtime service to set up).

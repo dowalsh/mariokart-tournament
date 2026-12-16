@@ -348,17 +348,9 @@ function PublishedHeat({ heat, data }: { heat: Admin["rounds"][number]["heats"][
 
 // ---------- Wiis ----------
 function WiisTab({ data, board }: { data: Admin; board: PublicState }) {
-  const name = (id: string) => board.users.find((u) => u.id === id)?.name ?? "?";
-  const heats = board.heats.filter((h) => h.state !== "APPROVED" || h.wiiSlot === "WII1" || h.wiiSlot === "WII2");
-  const slotBtn = (heatId: string, slot: string, current: string, label: string) => (
-    <button
-      className={`h-9 rounded-lg px-2 text-xs font-extrabold ${current === slot ? "bg-gold text-bg" : "bg-panel text-muted"}`}
-      onClick={() => quiet(run("setWii", { heatId, slot }))}
-    >
-      {label}
-    </button>
-  );
   void data;
+  const name = (id: string) => board.users.find((u) => u.id === id)?.name ?? "?";
+  const queue = board.upNext.map((id) => board.heats.find((h) => h.id === id)!).filter(Boolean);
   return (
     <>
       <Card title="Now racing">
@@ -366,31 +358,38 @@ function WiisTab({ data, board }: { data: Admin; board: PublicState }) {
           {(["WII1", "WII2"] as const).map((s) => {
             const h = board.heats.find((x) => x.wiiSlot === s);
             return (
-              <div key={s} className="rounded-xl bg-bg p-3">
+              <div key={s} className="flex flex-col gap-1 rounded-xl bg-bg p-3">
                 <div className="font-display text-gold">{s === "WII1" ? "WII 1" : "WII 2"}</div>
-                <div className="font-bold">{h ? `Heat ${h.number}` : "—"}</div>
+                <div className="font-bold">{h ? `Heat ${h.number}` : "Idle"}</div>
                 {h && <StateBadge state={h.state} lockedBy={h.lockedBy} />}
+                {h?.state === "APPROVED" && (
+                  <button className="btn-gold mt-1 h-9 text-sm" onClick={() => quiet(run("dismissWii", { slot: s }, "Next heat loaded"))}>
+                    Done · next heat
+                  </button>
+                )}
               </div>
             );
           })}
         </div>
         <button className="btn-ghost mt-3 h-9 text-sm" onClick={() => quiet(run("swapWiis"))}>Swap Wii 1 ⇄ Wii 2</button>
+        <p className="mt-2 text-xs text-muted">
+          Approved results stay on their Wii until someone taps Done. Then the first heat in Up next loads automatically.
+        </p>
       </Card>
-      <Card title="Assign heats">
-        {heats.length === 0 && <p className="text-sm text-muted">No published heats.</p>}
-        {heats.map((h) => (
+      <Card title={`Up next (${queue.length})`}>
+        {queue.length === 0 && <p className="text-sm text-muted">Empty. Publishing the next round fills it, and any idle Wii.</p>}
+        {queue.map((h, i) => (
           <div key={h.id} className="mb-2 rounded-xl bg-bg p-3">
             <div className="mb-1 flex items-center justify-between">
-              <span className="font-display text-gold">HEAT {h.number}</span>
+              <span className="font-display text-gold">{i + 1}. HEAT {h.number}</span>
               <StateBadge state={h.state} lockedBy={h.lockedBy} />
             </div>
             <p className="mb-2 text-xs text-muted">{h.racers.map((r) => name(r.id)).join(", ")}</p>
             <div className="flex flex-wrap gap-1">
-              {slotBtn(h.id, "WII1", h.wiiSlot, "Wii 1")}
-              {slotBtn(h.id, "WII2", h.wiiSlot, "Wii 2")}
-              {slotBtn(h.id, "UP_NEXT", h.wiiSlot, "Up next")}
-              {slotBtn(h.id, "DONE", h.wiiSlot, "Done")}
-              {slotBtn(h.id, "NONE", h.wiiSlot, "None")}
+              <button aria-label="Move up" className="h-9 rounded-lg bg-panel px-3 text-xs font-extrabold" disabled={i === 0} onClick={() => quiet(run("moveInQueue", { heatId: h.id, dir: -1 }))}>↑</button>
+              <button aria-label="Move down" className="h-9 rounded-lg bg-panel px-3 text-xs font-extrabold" disabled={i === queue.length - 1} onClick={() => quiet(run("moveInQueue", { heatId: h.id, dir: 1 }))}>↓</button>
+              <button className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII1" }))}>Put on Wii 1 now</button>
+              <button className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII2" }))}>Put on Wii 2 now</button>
             </div>
           </div>
         ))}

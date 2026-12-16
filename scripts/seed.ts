@@ -29,6 +29,7 @@ async function main() {
     await E.lockHeat(bettors[0], heats[1].id);
     await E.submitResult(bettors[0], heats[1].id, heats[1].racerIds);
     await E.voteResult(bettors[1], heats[1].id, "CONFIRM");
+    await E.approveResult(admin, heats[1].id); // stays on Wii 2 until someone taps Done
     await E.shout(bettors[2], "Up the Dubs! Go on Niamh!");
   }
   console.log(`Seeded admin + ${racers.length} racers + ${bettors.length} bettors. Sign in at /dev as "Admin Dylan".`);

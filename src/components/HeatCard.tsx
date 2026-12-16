@@ -145,7 +145,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
       <div className="flex flex-col gap-2 px-3 pt-3">
         {heat.state === "OPEN" && approved && !nightOver && (
           <button className="btn-pink h-[50px] w-full font-display text-[17px] italic" onClick={() => setConfirmLock(true)}>
-            🔒 LOCK BETS · GP STARTING
+            🏁 START RACE · LOCK BETS
           </button>
         )}
         {heat.state === "LOCKED" && approved && (
@@ -168,6 +168,15 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
             Approve result (marshal)
           </button>
         )}
+        {heat.state === "APPROVED" && marshal && (heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2") && (
+          <button
+            className="btn-gold w-full"
+            disabled={busy}
+            onClick={() => run("dismissWii", { slot: heat.wiiSlot }, `${heat.wiiSlot === "WII1" ? "Wii 1" : "Wii 2"} cleared, next heat loaded`)}
+          >
+            Done · load the next heat
+          </button>
+        )}
         {heat.state === "APPROVED" && admin && (
           <button className="text-xs font-bold text-muted underline" onClick={() => setResultOpen("edit")}>Edit approved result (admin)</button>
         )}
@@ -175,9 +184,9 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
 
       <Confirm
         open={confirmLock}
-        title={`Lock betting on Heat ${heat.number}?`}
-        body="Nobody can bet on this heat once it's locked. Marshals can unlock it."
-        confirmLabel="Lock it"
+        title={`Start Heat ${heat.number}?`}
+        body="Betting on this heat locks for everyone. Marshals can unlock it if it was a mistake."
+        confirmLabel="Start race"
         busy={busy}
         onClose={() => setConfirmLock(false)}
         onConfirm={async () => {

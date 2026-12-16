@@ -51,6 +51,7 @@ async function main() {
   await E.publishRound(admin, draft.id);
   const open = await prisma.heat.findMany({ where: { roundId: draft.id }, orderBy: { number: "asc" } });
   check(open.every((h) => h.state === "OPEN"), "all 8 heats open");
+  check(open[0].wiiSlot === "WII1" && open[1].wiiSlot === "WII2", "publishing loads Heats 1 and 2 onto the idle Wiis");
   const risk = open.reduce((s, h) => s + L.worstCase(h.b, h.openingQ), 0);
   console.log(`  risk for round 1: €${risk.toFixed(2)} (ratings vary, so above the ~€199 equal-odds figure)`);
 
@@ -118,6 +119,14 @@ async function main() {
   const won = await prisma.bet.findMany({ where: { heatId: A.id, status: "WON" } });
   check(won.every((b) => b.payoutCents === Math.floor(b.shares * 100 + 1e-9)), `payouts = shares × €1 (${won.length} winners)`);
   await invariants("after approval");
+  const aSlot = (await prisma.heat.findUniqueOrThrow({ where: { id: A.id } })).wiiSlot;
+  check(aSlot === "WII1", "approved heat stays on its Wii");
+  await expectError(E.dismissWii(bettors[0], "WII1"), "a normal user can't tap Done");
+  const queueBefore = await E.upNextQueue();
+  await E.dismissWii(marshal, "WII1");
+  const loaded = await prisma.heat.findFirstOrThrow({ where: { wiiSlot: "WII1" } });
+  check(loaded.id === queueBefore[0].id, `Done loads the first Up next heat (Heat ${loaded.number}) onto Wii 1`);
+  await expectError(E.dismissWii(marshal, "WII2"), "can't clear a Wii before its result is approved");
 
   console.log("7. Edit an approved result");
   const flipped = [order[3], order[2], order[1], order[0]];

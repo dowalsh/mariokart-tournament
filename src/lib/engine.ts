@@ -463,6 +463,7 @@ export async function publishRound(actor: User, roundId: string) {
     await tx.round.update({ where: { id: roundId }, data: { status: "PUBLISHED", publishedAt: new Date() } });
     const ev = await getEvent(tx);
     if (ev.status === "SETUP") await tx.event.update({ where: { id: "default" }, data: { status: "LIVE" } });
+    await fillWiis(tx);
     await timeline(tx, "publish_round", actor.id, null, { number: round.number, heats: heats.length });
   });
 }
@@ -487,16 +488,79 @@ export async function editPublishedHeat(actor: User, heatId: string, racerIds: s
 }
 
 // ---------- wiis ----------
+// Each Wii shows one heat. An approved heat stays on its Wii (results linger)
+// until a marshal or admin taps Done. Then the next heat in the shared Up next
+// queue drops onto that Wii automatically. The queue is every published,
+// unapproved heat that isn't on a Wii, ordered by wiiOrder then heat number.
 
+const WIIS = ["WII1", "WII2"] as const;
+
+export async function upNextQueue(tx: Tx | typeof prisma = prisma) {
+  const heats = await tx.heat.findMany({
+    where: { round: { status: "PUBLISHED" }, wiiSlot: { in: ["NONE", "UP_NEXT"] }, state: { not: "APPROVED" } },
+  });
+  return heats.sort((a, b) => a.wiiOrder - b.wiiOrder || a.number - b.number);
+}
+
+/** Put the next queued heat onto any Wii that has nothing on it. */
+async function fillWiis(tx: Tx) {
+  for (const slot of WIIS) {
+    const busy = await tx.heat.findFirst({ where: { wiiSlot: slot } });
+    if (busy) continue;
+    const [next] = await upNextQueue(tx);
+    if (!next) return;
+    await tx.heat.update({ where: { id: next.id }, data: { wiiSlot: slot } });
+    await timeline(tx, "wii", null, next.id, { slot, auto: true });
+  }
+}
+
+/** Marshal or admin clears a finished heat off a Wii; the next one loads. */
+export async function dismissWii(actor: User, slot: "WII1" | "WII2") {
+  requireMarshal(actor);
+  return run(async (tx) => {
+    const heat = await tx.heat.findFirst({ where: { wiiSlot: slot } });
+    if (!heat) throw new ActionError("Nothing on that Wii.");
+    if (heat.state !== "APPROVED") throw new ActionError("Approve the result before clearing this Wii.");
+    await tx.heat.update({ where: { id: heat.id }, data: { wiiSlot: "DONE" } });
+    await timeline(tx, "wii_done", actor.id, heat.id, { slot });
+    await fillWiis(tx);
+  });
+}
+
+/** Admin override: put a heat on a Wii, or back in the queue. */
 export async function setWii(actor: User, heatId: string, slot: WiiSlot) {
   requireAdmin(actor);
   return run(async (tx) => {
+    const minOrder = (await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0;
     if (slot === "WII1" || slot === "WII2") {
-      await tx.heat.updateMany({ where: { wiiSlot: slot, id: { not: heatId } }, data: { wiiSlot: "NONE" } });
+      // Whatever was on that Wii goes back to the front of the queue (or Done if finished).
+      const prev = await tx.heat.findFirst({ where: { wiiSlot: slot, id: { not: heatId } } });
+      if (prev)
+        await tx.heat.update({
+          where: { id: prev.id },
+          data: prev.state === "APPROVED" ? { wiiSlot: "DONE" } : { wiiSlot: "NONE", wiiOrder: minOrder - 1 },
+        });
+      await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot } });
+    } else if (slot === "UP_NEXT") {
+      await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: "NONE", wiiOrder: minOrder - 1 } });
+    } else {
+      await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot } });
     }
-    const max = await tx.heat.aggregate({ _max: { wiiOrder: true } });
-    await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot, wiiOrder: (max._max.wiiOrder ?? 0) + 1 } });
     await timeline(tx, "wii", actor.id, heatId, { slot });
+    await fillWiis(tx);
+  });
+}
+
+/** Admin reorders the Up next queue: move a heat one place up or down. */
+export async function moveInQueue(actor: User, heatId: string, dir: -1 | 1) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    const q = await upNextQueue(tx);
+    const i = q.findIndex((h) => h.id === heatId);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= q.length) return;
+    [q[i], q[j]] = [q[j], q[i]];
+    for (const [k, h] of q.entries()) await tx.heat.update({ where: { id: h.id }, data: { wiiOrder: k * 10 } });
   });
 }
 
@@ -742,7 +806,7 @@ export async function approveResult(actor: User, heatId: string) {
     const s = await settle(tx, heatId, res.order, actor.id);
     await tx.heat.update({
       where: { id: heatId },
-      data: { state: "APPROVED", wiiSlot: heat.wiiSlot === "NONE" ? "NONE" : "DONE" },
+      data: { state: "APPROVED" }, // stays on its Wii until someone taps Done
     });
     await timeline(tx, "result_approved", actor.id, heatId, { order: res.order, ...s, by: actor.displayName });
     return s;

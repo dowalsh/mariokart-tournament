@@ -41,6 +41,8 @@ export async function POST(req: Request) {
       case "editHeat": await E.editPublishedHeat(a, body.heatId, body.racerIds); break;
       case "setWii": await E.setWii(a, body.heatId, body.slot); break;
       case "swapWiis": await E.swapWiis(a); break;
+      case "dismissWii": await E.dismissWii(a, body.slot); break;
+      case "moveInQueue": await E.moveInQueue(a, body.heatId, body.dir === -1 ? -1 : 1); break;
       case "bet": result = await E.placeBet(a, body.input); break;
       case "voidBet": await E.voidBet(a, body.betId); break;
       case "refundAll": result = await E.refundAllOpen(a); break;

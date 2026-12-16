@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Bracket } from "@/components/Bracket";
 import { Avatar } from "@/components/ui";
+import { UpNext } from "@/components/UpNext";
 import { useBoard } from "@/lib/client";
 import { euro, LINE_LABEL } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
@@ -72,9 +73,10 @@ export default function TvPage() {
             {heat ? <TvHeat heat={heat} board={board} /> : <TvBoard board={board} />}
           </section>
           <aside className="flex min-h-0 flex-col gap-3">
+            <UpNext board={board} count={2} big />
             <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">LIVE BETS</h2>
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
-              {board.ticker.filter((t) => t.kind === "bet").slice(0, 6).map((t) => (
+              {board.ticker.filter((t) => t.kind === "bet").slice(0, 3).map((t) => (
                 <div key={t.id} className="rounded-xl bg-card px-3 py-2 text-[15px] font-bold">{t.text}</div>
               ))}
             </div>

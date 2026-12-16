@@ -174,7 +174,14 @@ async function buildPublicState() {
     champion = heats.find((h) => h.id === lastRound.heats[0].id)?.result?.order[0] ?? null;
   }
 
+  // Shared Up next queue (same rule as engine.upNextQueue).
+  const upNext = heats
+    .filter((h) => (h.wiiSlot === "NONE" || h.wiiSlot === "UP_NEXT") && h.state !== "APPROVED")
+    .sort((a, b) => a.wiiOrder - b.wiiOrder || a.number - b.number)
+    .map((h) => h.id);
+
   return {
+    upNext,
     event: {
       status: ev.status,
       targetCents: ev.targetCents,
