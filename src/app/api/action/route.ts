@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { getAuthEmail, getAuthIdentity, getViewer, isAdminEmail } from "@/lib/auth";
+import * as E from "@/lib/engine";
+import { invalidatePublicState } from "@/lib/state";
+
+export const dynamic = "force-dynamic";
+
+// One RPC endpoint for every write. Permission checks live in lib/engine.ts.
+export async function POST(req: Request) {
+  const body = (await req.json()) as Record<string, any>;
+  try {
+    const ident = await getAuthIdentity();
+    if (!ident) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+    if (body.type === "join") {
+      const email = await getAuthEmail();
+      const user = await E.join(ident.clerkId, email, body.input, isAdminEmail(email));
+      invalidatePublicState();
+      return NextResponse.json({ ok: true, userId: user.id });
+    }
+    const a = await getViewer();
+    if (!a) return NextResponse.json({ error: "Finish signing up first." }, { status: 403 });
+    let result: unknown = null;
+    switch (body.type) {
+      case "photo": await E.updatePhoto(a, body.photoData ?? null); break;
+      case "approveSignup": await E.approveSignup(a, body.userId); break;
+      case "rejectSignup": await E.rejectSignup(a, body.userId); break;
+      case "matchRacer": await E.matchRacer(a, body.userId, body.entryId ?? null); break;
+      case "setRacer": await E.setRacer(a, body.userId, !!body.isRacer); break;
+      case "racerList": result = await E.uploadRacerList(a, String(body.csv ?? "")); break;
+      case "deleteRacerEntry": await E.deleteRacerEntry(a, body.id); break;
+      case "requestTopUp": await E.requestTopUp(a, body.amountCents); break;
+      case "topUp": await E.topUp(a, body.userId, body.amountCents, body.requestId); break;
+      case "dismissTopUp": await E.dismissTopUp(a, body.requestId); break;
+      case "adjust": await E.adjust(a, body.userId ?? null, body.amountCents, String(body.note ?? "")); break;
+      case "setRole": await E.setRole(a, body.userId, body.role); break;
+      case "settings": await E.updateSettings(a, body.settings ?? {}); break;
+      case "draftRound": result = await E.draftRound(a); break;
+      case "saveDraft": await E.saveDraft(a, body.roundId, body.heats); break;
+      case "addDraftHeat": await E.addDraftHeat(a, body.roundId); break;
+      case "publishRound": await E.publishRound(a, body.roundId); break;
+      case "editHeat": await E.editPublishedHeat(a, body.heatId, body.racerIds); break;
+      case "setWii": await E.setWii(a, body.heatId, body.slot); break;
+      case "swapWiis": await E.swapWiis(a); break;
+      case "bet": result = await E.placeBet(a, body.input); break;
+      case "voidBet": await E.voidBet(a, body.betId); break;
+      case "refundAll": result = await E.refundAllOpen(a); break;
+      case "lock": await E.lockHeat(a, body.heatId); break;
+      case "unlock": await E.unlockHeat(a, body.heatId); break;
+      case "freezeAll": result = await E.freezeAll(a); break;
+      case "submitResult": await E.submitResult(a, body.heatId, body.order); break;
+      case "vote": await E.voteResult(a, body.heatId, body.kind); break;
+      case "approveResult": result = await E.approveResult(a, body.heatId); break;
+      case "editResult": result = await E.editApprovedResult(a, body.heatId, body.order); break;
+      case "nightOver": await E.nightOver(a); break;
+      case "cashOut": await E.cashOut(a, body.donateCents); break;
+      case "markPaid": await E.markPaid(a, body.cashOutId); break;
+      case "shout": await E.shout(a, String(body.text ?? "")); break;
+      case "deleteShout": await E.deleteShout(a, body.id); break;
+      default: return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+    }
+    invalidatePublicState();
+    return NextResponse.json({ ok: true, result });
+  } catch (e) {
+    if (e instanceof E.ActionError) return NextResponse.json({ error: e.message, ...e.extra }, { status: e.status });
+    console.error(e);
+    return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
+  }
+}

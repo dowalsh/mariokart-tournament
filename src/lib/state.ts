@@ -1,0 +1,401 @@
+// Read side: builds the JSON that phones, the TV and the admin panel poll.
+import type { BetLine } from "@/generated/prisma/client";
+import { prisma } from "./db";
+import * as L from "./lmsr";
+import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants } from "./engine";
+
+const LINES: BetLine[] = ["WIN", "PROGRESS", "ELIMINATED"];
+const DISPLAY_STAKE = 500; // the board shows what €5 pays (spec 4.3)
+
+export function photoUrl(u: { id: string; photoVersion: number }) {
+  return u.photoVersion > 0 ? `/api/photo/${u.id}?v=${u.photoVersion}` : null;
+}
+
+async function charityCents() {
+  const s = await prisma.ledgerEntry.aggregate({ _sum: { amountCents: true }, where: { userId: null } });
+  return s._sum.amountCents ?? 0;
+}
+
+const userSelect = {
+  id: true,
+  displayName: true,
+  isRacer: true,
+  photoVersion: true,
+  balanceCents: true,
+  role: true,
+  status: true,
+} as const;
+
+export type PublicState = Awaited<ReturnType<typeof buildPublicState>>;
+
+let cache: { at: number; data: PublicState } | null = null;
+
+export async function getPublicState(): Promise<PublicState> {
+  if (cache && Date.now() - cache.at < 700) return cache.data;
+  const data = await buildPublicState();
+  cache = { at: Date.now(), data };
+  return data;
+}
+
+export function invalidatePublicState() {
+  cache = null;
+}
+
+async function buildPublicState() {
+  const [ev, charity, users, rounds, events, shouts] = await Promise.all([
+    getEvent(),
+    charityCents(),
+    prisma.user.findMany({ where: { status: { not: "REJECTED" } }, select: userSelect }),
+    prisma.round.findMany({
+      where: { status: "PUBLISHED" },
+      orderBy: { number: "asc" },
+      include: {
+        heats: {
+          orderBy: { number: "asc" },
+          include: {
+            bets: { where: { status: { in: ["OPEN", "WON", "LOST"] } } },
+            results: { where: { superseded: false }, include: { votes: true } },
+          },
+        },
+      },
+    }),
+    prisma.timelineEvent.findMany({
+      where: { type: { in: ["bet", "result_approved", "result_submitted", "lock", "result_edited"] } },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+    }),
+    prisma.shout.findMany({
+      where: { deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      take: 15,
+      include: { user: { select: { displayName: true } } },
+    }),
+  ]);
+  const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "Someone";
+
+  const heats = rounds.flatMap((round) =>
+    round.heats.map((h) => {
+      const n = h.racerIds.length;
+      const racers = h.racerIds.map((rid, r) => {
+        const plus = h.bets
+          .filter((b) => b.racerUserId === rid && b.line !== "ELIMINATED")
+          .reduce((s, b) => s + b.stakeCents, 0);
+        const minus = h.bets
+          .filter((b) => b.racerUserId === rid && b.line === "ELIMINATED")
+          .reduce((s, b) => s + b.stakeCents, 0);
+        const lines = Object.fromEntries(
+          LINES.map((line) => {
+            const idx = L.bundle(n, r, line);
+            const p = h.q.length ? L.bundlePrice(h.q, h.b, idx) : 1 / n;
+            const pays = h.q.length ? L.quote(h.q, h.b, idx, DISPLAY_STAKE, ev.feeBps).payoutCents : 0;
+            return [line, { odds: L.fractionalOdds(p, ev.feeBps), pays5Cents: pays }];
+          }),
+        ) as Record<BetLine, { odds: string; pays5Cents: number }>;
+        return { id: rid, plusCents: plus, minusCents: minus, lines };
+      });
+      const res = h.results.sort((a, b) => b.version - a.version)[0];
+      let result = null;
+      if (res && (h.state === "TENTATIVE" || h.state === "APPROVED")) {
+        const winners = h.bets
+          .filter((b) => lineWins(b.line, b.racerUserId, res.order))
+          .map((b) => ({
+            betId: b.id,
+            userId: b.userId,
+            userName: name(b.userId),
+            racerId: b.racerUserId,
+            racerName: name(b.racerUserId),
+            line: b.line,
+            stakeCents: b.stakeCents,
+            payoutCents: Math.floor(b.shares * 100 + 1e-9),
+          }))
+          .sort((a, b) => b.payoutCents - a.payoutCents);
+        const net = h.bets.reduce((s, b) => s + b.netCents, 0);
+        const paid = winners.reduce((s, w) => s + w.payoutCents, 0);
+        result = {
+          id: res.id,
+          order: res.order,
+          version: res.version,
+          submittedBy: name(res.submittedById),
+          submittedAt: res.submittedAt,
+          approved: !!res.approvedAt,
+          approvedBy: res.approvedById ? name(res.approvedById) : null,
+          confirms: res.votes.filter((v) => v.kind === "CONFIRM").map((v) => name(v.userId)),
+          contests: res.votes.filter((v) => v.kind === "CONTEST").map((v) => name(v.userId)),
+          payouts: winners,
+          houseCents: net - paid,
+        };
+      }
+      return {
+        id: h.id,
+        number: h.number,
+        roundNumber: round.number,
+        roundLabel: roundLabel(round.heats.length, round.number),
+        state: h.state,
+        wiiSlot: h.wiiSlot,
+        wiiOrder: h.wiiOrder,
+        b: h.b,
+        lockedBy: h.lockedById ? name(h.lockedById) : null,
+        lockedAt: h.lockedAt,
+        racers,
+        result,
+        betCount: h.bets.length,
+      };
+    }),
+  );
+
+  const ticker = [
+    ...events.map((e) => {
+      const p = (e.payload ?? {}) as Record<string, unknown>;
+      const heat = heats.find((h) => h.id === e.heatId);
+      const hn = heat ? `Heat ${heat.number}` : "";
+      let text = "";
+      if (e.type === "bet") {
+        const line = p.line === "WIN" ? "Win" : p.line === "PROGRESS" ? "Progress" : "Eliminated";
+        text = `${p.user} €${((p.stakeCents as number) / 100).toFixed(2).replace(/\.00$/, "")} ${line} ${p.racer} @ ${p.odds}`;
+      } else if (e.type === "lock") text = `🔒 ${hn} locked by ${p.by}`;
+      else if (e.type === "result_submitted") {
+        const order = (p.order as string[]) ?? [];
+        text = `${hn} result in: ${order.map(name).join(", ")} (tentative)`;
+      } else if (e.type === "result_approved" || e.type === "result_edited") {
+        const order = (p.order as string[]) ?? [];
+        text = `🏁 ${hn}: ${name(order[0])} wins, ${name(order[1])} 2nd`;
+      }
+      return { id: e.id, kind: e.type === "bet" ? "bet" : "result", text, at: e.createdAt };
+    }),
+    ...shouts.map((s) => ({ id: s.id, kind: "shout", text: `📣 ${s.user.displayName}: ${s.text}`, at: s.createdAt })),
+  ]
+    .sort((a, b) => +new Date(b.at) - +new Date(a.at))
+    .slice(0, 30);
+
+  const lastRound = rounds[rounds.length - 1];
+  let champion: string | null = null;
+  if (lastRound && lastRound.heats.length === 1 && lastRound.heats[0].state === "APPROVED") {
+    champion = heats.find((h) => h.id === lastRound.heats[0].id)?.result?.order[0] ?? null;
+  }
+
+  return {
+    event: {
+      status: ev.status,
+      targetCents: ev.targetCents,
+      charityCents: charity,
+      revolutUrl: ev.revolutUrl,
+      stakeButtonsCents: ev.stakeButtonsCents,
+      feeBps: ev.feeBps,
+      signupCents: ev.signupCents,
+      signupBalanceCents: ev.signupBalanceCents,
+    },
+    users: users.map((u) => ({
+      id: u.id,
+      name: u.displayName,
+      isRacer: u.isRacer,
+      photo: photoUrl(u),
+      balanceCents: u.balanceCents,
+      role: u.role,
+      status: u.status,
+    })),
+    rounds: rounds.map((r) => ({
+      id: r.id,
+      number: r.number,
+      label: roundLabel(r.heats.length, r.number),
+      heatIds: r.heats.map((h) => h.id),
+    })),
+    heats,
+    ticker,
+    champion,
+    serverTime: new Date().toISOString(),
+  };
+}
+
+// ---------- my data ----------
+
+export async function getMe(userId: string) {
+  const [user, bets, ledger, topUps, cashOut, ev] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, include: { racerListEntry: true } }),
+    prisma.bet.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, include: { heat: true } }),
+    prisma.ledgerEntry.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 200 }),
+    prisma.topUpRequest.findMany({ where: { userId, status: "PENDING" } }),
+    prisma.cashOut.findUnique({ where: { userId } }),
+    getEvent(),
+  ]);
+  if (!user) return null;
+  let canBet: { ok: boolean; reason?: string } = { ok: true };
+  if (user.status === "PENDING") canBet = { ok: false, reason: "Waiting for approval" };
+  else if (user.status === "REJECTED") canBet = { ok: false, reason: "Not approved, talk to an admin" };
+  else if (ev.status === "NIGHT_OVER") canBet = { ok: false, reason: "Betting is over" };
+  else if (user.balanceCents <= 0) canBet = { ok: false, reason: "Balance is €0.00, top up with an admin" };
+  return {
+    user: {
+      id: user.id,
+      name: user.displayName,
+      role: user.role,
+      status: user.status,
+      isRacer: user.isRacer,
+      balanceCents: user.balanceCents,
+      paymentRef: user.paymentRef,
+      photo: photoUrl(user),
+      listName: user.racerListEntry?.name ?? null,
+    },
+    canBet,
+    bets: bets.map(betView),
+    ledger: ledger.map((l) => ({ id: l.id, type: l.type, amountCents: l.amountCents, note: l.note, at: l.createdAt, heatId: l.heatId })),
+    pendingTopUps: topUps.map((t) => ({ id: t.id, amountCents: t.amountCents, at: t.createdAt })),
+    cashOut: cashOut && { donateCents: cashOut.donateCents, payoutCents: cashOut.payoutCents, paidAt: cashOut.paidAt },
+  };
+}
+
+function betView(b: {
+  id: string;
+  heatId: string;
+  heat: { number: number };
+  racerUserId: string;
+  line: BetLine;
+  stakeCents: number;
+  feeCents: number;
+  quotedPayoutCents: number;
+  payoutCents: number;
+  status: string;
+  createdAt: Date;
+  settledAt: Date | null;
+}) {
+  return {
+    id: b.id,
+    heatId: b.heatId,
+    heatNumber: b.heat.number,
+    racerId: b.racerUserId,
+    line: b.line,
+    stakeCents: b.stakeCents,
+    feeCents: b.feeCents,
+    payoutIfWinCents: b.quotedPayoutCents,
+    payoutCents: b.payoutCents,
+    status: b.status,
+    at: b.createdAt,
+    settledAt: b.settledAt,
+  };
+}
+
+export async function getUserBets(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: userSelect });
+  if (!user) return null;
+  const bets = await prisma.bet.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, include: { heat: true } });
+  return {
+    user: { id: user.id, name: user.displayName, isRacer: user.isRacer, balanceCents: user.balanceCents, photo: photoUrl(user) },
+    bets: bets.map(betView),
+  };
+}
+
+// ---------- admin ----------
+
+export async function getAdminState() {
+  const [ev, users, list, topUps, rounds, cashOuts, events, shouts, openBets] = await Promise.all([
+    getEvent(),
+    prisma.user.findMany({ orderBy: { createdAt: "asc" }, include: { racerListEntry: true } }),
+    prisma.racerListEntry.findMany({ orderBy: { name: "asc" } }),
+    prisma.topUpRequest.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" } }),
+    prisma.round.findMany({ orderBy: { number: "asc" }, include: { heats: { orderBy: { number: "asc" } } } }),
+    prisma.cashOut.findMany({ orderBy: { createdAt: "asc" } }),
+    prisma.timelineEvent.findMany({ orderBy: { createdAt: "desc" }, take: 400 }),
+    prisma.shout.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
+    prisma.bet.findMany({ where: { status: "OPEN" }, select: { id: true, heatId: true } }),
+  ]);
+  const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "—";
+  const ratingOf = (id: string) => users.find((u) => u.id === id)?.racerListEntry?.rating ?? DEFAULT_RATING;
+  const openBetIds = new Set(openBets.map((b) => b.id));
+
+  const roundViews = rounds.map((r) => ({
+    id: r.id,
+    number: r.number,
+    status: r.status,
+    label: roundLabel(r.heats.length, r.number),
+    heats: r.heats.map((h) => ({
+      id: h.id,
+      number: h.number,
+      state: h.state,
+      wiiSlot: h.wiiSlot,
+      b: h.b,
+      racerIds: h.racerIds,
+      worstCaseCents: h.racerIds.length >= 2 ? Math.round(L.worstCaseFromRatings(h.b, h.racerIds.map(ratingOf)) * 100) : 0,
+    })),
+  }));
+
+  // Risk meter (spec 4.4): this round, heats still running, and a projection of rounds to come.
+  const unsettled = roundViews
+    .filter((r) => r.status === "PUBLISHED")
+    .flatMap((r) => r.heats)
+    .filter((h) => h.state !== "APPROVED")
+    .reduce((s, h) => s + h.worstCaseCents, 0);
+  const draft = roundViews.find((r) => r.status === "DRAFT");
+  let projectedLater = 0;
+  if (draft) {
+    let n = draft.heats.length * 2;
+    while (draft.heats.length > 1 && n >= 2) {
+      const sizes = heatSizes(n);
+      const b = defaultB(sizes.length);
+      projectedLater += sizes.reduce((s, k) => s + Math.round(L.worstCaseFromRatings(b, Array(k).fill(1)) * 100), 0);
+      if (sizes.length === 1) break;
+      n = sizes.length * 2;
+    }
+  }
+  const settledHouse = await prisma.ledgerEntry.aggregate({
+    _sum: { amountCents: true },
+    where: { userId: null, type: { in: ["HOUSE_RESULT", "RESETTLE_REVERSAL"] } },
+  });
+
+  const claims = new Map<string, number>();
+  users.forEach((u) => u.racerListEntryId && claims.set(u.racerListEntryId, (claims.get(u.racerListEntryId) ?? 0) + 1));
+
+  return {
+    event: ev,
+    invariants: await checkInvariants(),
+    queue: users
+      .filter((u) => u.status === "PENDING")
+      .map((u) => ({
+        id: u.id,
+        name: u.displayName,
+        isRacer: u.isRacer,
+        paymentRef: u.paymentRef,
+        listName: u.racerListEntry?.name ?? null,
+        duplicateClaim: !!u.racerListEntryId && (claims.get(u.racerListEntryId) ?? 0) > 1,
+        createdAt: u.createdAt,
+      })),
+    topUps: topUps.map((t) => ({ id: t.id, userId: t.userId, name: name(t.userId), amountCents: t.amountCents, at: t.createdAt })),
+    racerList: list.map((e) => ({
+      id: e.id,
+      name: e.name,
+      rating: e.rating,
+      claimedBy: users.filter((u) => u.racerListEntryId === e.id).map((u) => u.displayName),
+    })),
+    users: users.map((u) => ({
+      id: u.id,
+      name: u.displayName,
+      email: u.email,
+      role: u.role,
+      status: u.status,
+      isRacer: u.isRacer,
+      listId: u.racerListEntryId,
+      listName: u.racerListEntry?.name ?? null,
+      rating: u.racerListEntry?.rating ?? DEFAULT_RATING,
+      balanceCents: u.balanceCents,
+      paymentRef: u.paymentRef,
+    })),
+    rounds: roundViews,
+    risk: {
+      budgetCents: ev.riskBudgetCents,
+      draftCents: draft ? draft.heats.reduce((s, h) => s + h.worstCaseCents, 0) : 0,
+      unsettledCents: unsettled,
+      projectedLaterCents: projectedLater,
+      houseSoFarCents: settledHouse._sum.amountCents ?? 0,
+    },
+    cashOuts: cashOuts.map((c) => ({ ...c, name: name(c.userId) })),
+    timeline: events.map((e) => ({
+      id: e.id,
+      heatId: e.heatId,
+      type: e.type,
+      actor: e.actorId ? name(e.actorId) : null,
+      payload: e.payload,
+      at: e.createdAt,
+      betOpen: e.type === "bet" && openBetIds.has(((e.payload ?? {}) as { betId?: string }).betId ?? ""),
+    })),
+    shouts: shouts.map((s) => ({ id: s.id, name: name(s.userId), text: s.text, at: s.createdAt })),
+    openBetCount: openBets.length,
+  };
+}

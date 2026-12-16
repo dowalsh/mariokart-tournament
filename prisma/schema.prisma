@@ -1,0 +1,278 @@
+// Kart Night: charity Mario Kart betting ledger.
+// All money is integer cents. Every balance change is an append-only LedgerEntry.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  MARSHAL
+  ADMIN
+}
+
+enum SignupStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum EventStatus {
+  SETUP
+  LIVE
+  NIGHT_OVER
+}
+
+enum RoundStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum HeatState {
+  DRAFT
+  OPEN
+  LOCKED
+  TENTATIVE
+  APPROVED
+}
+
+enum WiiSlot {
+  NONE
+  UP_NEXT
+  WII1
+  WII2
+  DONE
+}
+
+enum BetLine {
+  WIN
+  PROGRESS
+  ELIMINATED
+}
+
+enum BetStatus {
+  OPEN
+  WON
+  LOST
+  VOIDED
+  REFUNDED
+}
+
+enum VoteKind {
+  CONFIRM
+  CONTEST
+}
+
+enum LedgerType {
+  SIGNUP_BALANCE
+  SIGNUP_CHARITY
+  TOPUP
+  BET_STAKE
+  BET_FEE
+  PAYOUT
+  REFUND_STAKE
+  REFUND_FEE
+  RESETTLE_REVERSAL
+  HOUSE_RESULT
+  ADJUSTMENT
+  DONATION
+  PAID_OUT
+  SHOUT
+}
+
+enum RequestStatus {
+  PENDING
+  DONE
+  DISMISSED
+}
+
+// Singleton row, id = "default".
+model Event {
+  id                String      @id @default("default")
+  status            EventStatus @default(SETUP)
+  revolutUrl        String      @default("https://revolut.me/your-handle")
+  targetCents       Int         @default(200000)
+  riskBudgetCents   Int         @default(45000)
+  stakeButtonsCents Int[]       @default([200, 500, 1000])
+  feeBps            Int         @default(500)
+  signupCents       Int         @default(2500)
+  signupBalanceCents Int        @default(1000)
+  updatedAt         DateTime    @updatedAt
+}
+
+model User {
+  id               String       @id @default(cuid())
+  clerkId          String       @unique
+  email            String?
+  displayName      String
+  photoData        String?      @db.Text
+  photoVersion     Int          @default(0)
+  role             Role         @default(USER)
+  status           SignupStatus @default(PENDING)
+  isRacer          Boolean      @default(false)
+  racerListEntryId String?
+  racerListEntry   RacerListEntry? @relation(fields: [racerListEntryId], references: [id], onDelete: SetNull)
+  paymentRef       String
+  balanceCents     Int          @default(0)
+  approvedAt       DateTime?
+  createdAt        DateTime     @default(now())
+
+  bets         Bet[]
+  ledger       LedgerEntry[]   @relation("LedgerUser")
+  topUps       TopUpRequest[]
+  cashOut      CashOut?
+  shouts       Shout[]
+  votes        ResultVote[]
+
+  @@index([status])
+}
+
+model RacerListEntry {
+  id        String   @id @default(cuid())
+  name      String
+  rating    Float    @default(5)
+  createdAt DateTime @default(now())
+  users     User[]
+}
+
+model Round {
+  id          String      @id @default(cuid())
+  number      Int         @unique
+  status      RoundStatus @default(DRAFT)
+  publishedAt DateTime?
+  heats       Heat[]
+}
+
+model Heat {
+  id         String    @id @default(cuid())
+  roundId    String
+  round      Round     @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  number     Int       // global heat number across the night
+  racerIds   String[]
+  state      HeatState @default(DRAFT)
+  b          Float     @default(10)
+  q          Float[]   // LMSR shares per (1st, 2nd) pair outcome, see lib/lmsr.ts
+  openingQ   Float[]
+  wiiSlot    WiiSlot   @default(NONE)
+  wiiOrder   Int       @default(0)
+  lockedById String?
+  lockedAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  bets    Bet[]
+  results Result[]
+
+  @@unique([roundId, number])
+}
+
+model Result {
+  id            String    @id @default(cuid())
+  heatId        String
+  heat          Heat      @relation(fields: [heatId], references: [id], onDelete: Cascade)
+  order         String[]  // user ids, 1st first
+  version       Int       @default(1)
+  superseded    Boolean   @default(false)
+  submittedById String
+  submittedAt   DateTime  @default(now())
+  approvedById  String?
+  approvedAt    DateTime?
+  votes         ResultVote[]
+}
+
+model ResultVote {
+  id       String   @id @default(cuid())
+  resultId String
+  result   Result   @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind     VoteKind
+  at       DateTime @default(now())
+
+  @@unique([resultId, userId])
+}
+
+model Bet {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  heatId            String
+  heat              Heat      @relation(fields: [heatId], references: [id], onDelete: Cascade)
+  racerUserId       String
+  line              BetLine
+  outcomeIdx        Int[]
+  stakeCents        Int
+  feeCents          Int
+  netCents          Int
+  shares            Float
+  quotedPayoutCents Int
+  payoutCents       Int       @default(0)
+  status            BetStatus @default(OPEN)
+  createdAt         DateTime  @default(now())
+  settledAt         DateTime?
+
+  @@index([heatId])
+  @@index([userId])
+}
+
+model LedgerEntry {
+  id          String     @id @default(cuid())
+  userId      String?    // null = the charity
+  user        User?      @relation("LedgerUser", fields: [userId], references: [id], onDelete: Cascade)
+  type        LedgerType
+  amountCents Int
+  betId       String?
+  heatId      String?
+  actorId     String?
+  note        String?
+  createdAt   DateTime   @default(now())
+
+  @@index([userId])
+  @@index([type])
+}
+
+model TimelineEvent {
+  id        String   @id @default(cuid())
+  heatId    String?
+  type      String
+  actorId   String?
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  @@index([heatId, createdAt])
+  @@index([createdAt])
+}
+
+model TopUpRequest {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountCents Int
+  status      RequestStatus @default(PENDING)
+  handledById String?
+  createdAt   DateTime      @default(now())
+}
+
+model CashOut {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  donateCents Int
+  payoutCents Int
+  createdAt   DateTime  @default(now())
+  paidAt      DateTime?
+  paidById    String?
+}
+
+model Shout {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+}

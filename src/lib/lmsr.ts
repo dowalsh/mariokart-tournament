@@ -1,0 +1,128 @@
+// LMSR pricing for one heat (spec section 4.4 and 11).
+// Outcomes are every ordered (1st, 2nd) pair of the heat's racers.
+// Win / Progress / Eliminated are bundles of those outcomes.
+// Pure functions only: no database, no money rounding except where noted.
+
+export type Line = "WIN" | "PROGRESS" | "ELIMINATED";
+
+/** Ordered (1st, 2nd) pairs as racer indexes. 12 for a heat of 4, 6 for a heat of 3. */
+export function pairs(n: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) out.push([i, j]);
+  return out;
+}
+
+/** Outcome indexes that make up a bet line on racer r. */
+export function bundle(n: number, r: number, line: Line): number[] {
+  const ps = pairs(n);
+  const idx: number[] = [];
+  ps.forEach(([a, b], k) => {
+    const inPair = a === r || b === r;
+    if (line === "WIN" && a === r) idx.push(k);
+    else if (line === "PROGRESS" && inPair) idx.push(k);
+    else if (line === "ELIMINATED" && !inPair) idx.push(k);
+  });
+  return idx;
+}
+
+/** Plackett-Luce opening probabilities from ratings (weights). */
+export function openingProbs(ratings: number[]): number[] {
+  const w = ratings.map((r) => (r > 0 && Number.isFinite(r) ? r : 1));
+  const W = w.reduce((s, x) => s + x, 0);
+  return pairs(w.length).map(([i, j]) => (w[i] / W) * (w[j] / (W - w[i])));
+}
+
+/** Initial q from ratings: q_o = b ln P(o). */
+export function openingQ(ratings: number[], b: number): number[] {
+  return openingProbs(ratings).map((p) => b * Math.log(p));
+}
+
+function expWeights(q: number[], b: number): number[] {
+  const m = Math.max(...q.map((x) => x / b));
+  return q.map((x) => Math.exp(x / b - m));
+}
+
+/** Current price of every outcome (sums to 1). */
+export function prices(q: number[], b: number): number[] {
+  const e = expWeights(q, b);
+  const Z = e.reduce((s, x) => s + x, 0);
+  return e.map((x) => x / Z);
+}
+
+/** Current price of a bundle. */
+export function bundlePrice(q: number[], b: number, idx: number[]): number {
+  const p = prices(q, b);
+  return idx.reduce((s, k) => s + p[k], 0);
+}
+
+/** Shares bought by spending `net` euros (after fee) on bundle idx. */
+export function sharesFor(q: number[], b: number, idx: number[], net: number): number {
+  if (net <= 0) return 0;
+  const e = expWeights(q, b);
+  const set = new Set(idx);
+  let SB = 0;
+  let SN = 0;
+  e.forEach((x, k) => (set.has(k) ? (SB += x) : (SN += x)));
+  const Z = SB + SN;
+  return b * Math.log((Z * Math.exp(net / b) - SN) / SB);
+}
+
+/** Cost function C(q) = b ln sum e^(q/b). */
+export function cost(q: number[], b: number): number {
+  const m = Math.max(...q.map((x) => x / b));
+  return b * (m + Math.log(q.reduce((s, x) => s + Math.exp(x / b - m), 0)));
+}
+
+export function applyShares(q: number[], idx: number[], n: number): number[] {
+  const out = q.slice();
+  idx.forEach((k) => (out[k] += n));
+  return out;
+}
+
+/** Worst-case house loss for a heat: b * ln(1 / smallest opening pair price). */
+export function worstCase(b: number, opening: number[]): number {
+  const p = prices(opening, b);
+  return b * Math.log(1 / Math.min(...p));
+}
+
+/** Worst case for a heat from ratings directly. */
+export function worstCaseFromRatings(b: number, ratings: number[]): number {
+  const p = openingProbs(ratings);
+  return b * Math.log(1 / Math.min(...p));
+}
+
+// ---- Money helpers (integer cents) ----
+
+export function feeCents(stakeCents: number, feeBps: number): number {
+  return Math.round((stakeCents * feeBps) / 10000);
+}
+
+/** Quote a bet: shares and payout (rounded down to the cent). */
+export function quote(q: number[], b: number, idx: number[], stakeCents: number, feeBps: number) {
+  const fee = feeCents(stakeCents, feeBps);
+  const net = stakeCents - fee;
+  const shares = sharesFor(q, b, idx, net / 100);
+  const payoutCents = Math.floor(shares * 100 + 1e-9);
+  return { feeCents: fee, netCents: net, shares, payoutCents };
+}
+
+// ---- Fractional odds (spec section 11) ----
+
+const FRACTIONS: [number, number][] = [
+  [1, 10], [1, 8], [1, 6], [1, 5], [1, 4], [2, 7], [1, 3], [2, 5], [4, 9], [1, 2], [8, 15], [4, 7],
+  [8, 13], [4, 6], [8, 11], [4, 5], [5, 6], [10, 11], [1, 1], [11, 10], [6, 5], [5, 4], [11, 8],
+  [6, 4], [13, 8], [7, 4], [15, 8], [2, 1], [9, 4], [5, 2], [11, 4], [3, 1], [10, 3], [7, 2], [4, 1],
+  [9, 2], [5, 1], [11, 2], [6, 1], [13, 2], [7, 1], [15, 2], [8, 1], [9, 1], [10, 1], [11, 1],
+  [12, 1], [14, 1], [16, 1], [20, 1], [25, 1], [33, 1], [40, 1], [50, 1], [66, 1], [100, 1],
+];
+
+/** Fractional odds at a bundle price, after the fee, rounded DOWN to a standard fraction. */
+export function fractionalOdds(price: number, feeBps = 500): string {
+  const decimal = (1 - feeBps / 10000) / price;
+  const x = decimal - 1 + 1e-9;
+  let best: [number, number] | null = null;
+  for (const f of FRACTIONS) if (f[0] / f[1] <= x) best = f;
+  if (!best) return "1/10";
+  if (best[0] === 1 && best[1] === 1) return "Evens";
+  return `${best[0]}/${best[1]}`;
+}
