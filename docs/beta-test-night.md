@@ -101,6 +101,24 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 9.4 Run to the final. **Expect:** Win, Progress and Eliminated all on the final. After approval there's a champion banner on phones and the TV.
 - [ ] 9.5 Bracket page and TV bracket. **Expect:** every round, with tentative results marked and approved ones final.
 
+## 9b. The full 32-racer bracket
+
+With 32 racers the night runs 4 rounds and 15 heats. The top 2 in each heat go through, and each new round groups
+the qualifiers in heat order (Heat 1's top 2 with Heat 2's top 2, and so on).
+
+| Round | Racers | Heats | Default b | Who goes through |
+|---|---|---|---|---|
+| Round 1 | 32 | 8 heats of 4 (Heats 1 to 8) | 10 | top 2 → 16 |
+| Round 2 | 16 | 4 heats of 4 (Heats 9 to 12) | 12 | top 2 → 8 |
+| Semis | 8 | 2 heats of 4 (Heats 13 and 14) | 15 | top 2 → 4 |
+| Final | 4 | 1 heat (Heat 15) | 20 | champion |
+
+- [ ] 9b.1 Draft Round 1 with 32 racers. **Expect:** 8 heats of 4, numbered 1 to 8.
+- [ ] 9b.2 After Round 1, draft Round 2. **Expect:** 16 racers, and Heat 9 holds the top 2 from Heats 1 and 2. Admins can move racers between heats, but can't add or drop anyone.
+- [ ] 9b.3 Bracket page and the TV's bracket. **Expect:** every round side by side, qualifiers marked, and racers who were knocked out still visible in their old heats.
+- [ ] 9b.4 Two Wiis with 8 heats. **Expect:** Up next holds Heats 3 to 8 in order, and each Done pulls in the next one.
+- [ ] 9b.5 Odd numbers, e.g. 30 racers. **Expect:** Round 1 is 6 heats of 4 and 2 heats of 3. It still works down to a final of 4.
+
 ## 10. End of night
 
 - [ ] 10.1 Place a bet on a heat that will never run. Admin → Money → Freeze all betting. **Expect:** every open heat locks.
