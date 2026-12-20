@@ -35,7 +35,7 @@ the night (and the reverse).
    - `ADMIN_EMAILS` = your email and the other admin's (comma-separated). They become admins when they join.
    - `NEXT_PUBLIC_APP_URL=https://mk.dylanwalsh.ie` (shown under the TV's QR code).
    - Do **not** set `DEV_FAKE_AUTH` in production.
-5. **Migrate production**: `DATABASE_URL=... npx prisma migrate deploy` (or add it to the Vercel build command).
+5. **Migrate production**: already done for the first migration (see step 2).
 6. Optional: if you want photos on a CDN later, swap the DB-stored selfies for UploadThing like Rogha. Not needed for 40 people.
 
 ## 3. Before the night (in the app, as admin)
