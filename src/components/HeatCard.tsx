@@ -30,8 +30,9 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
   const approved = viewer?.status === "APPROVED";
   const marshal = viewer?.role === "MARSHAL" || viewer?.role === "ADMIN";
   const admin = viewer?.role === "ADMIN";
-  const racingHere = !!viewer && heat.racers.some((r) => r.id === viewer.id);
-  const user = (id: string) => board.users.find((u) => u.id === id);
+  const myRacer = viewer?.racerId ?? null;
+  const racingHere = !!myRacer && heat.racers.some((r) => r.id === myRacer);
+  const racer = (id: string) => board.racers.find((r) => r.id === id);
   const [pick, setPick] = useState<BetPick | null>(null);
   const [confirmLock, setConfirmLock] = useState(false);
   const [resultOpen, setResultOpen] = useState<null | "submit" | "edit">(null);
@@ -68,7 +69,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
           <span className="text-[11px] font-extrabold tracking-[0.14em] text-cyan">
             {heat.roundLabel.toUpperCase()} · ONE GP{heat.wiiSlot === "WII1" ? " · WII 1" : heat.wiiSlot === "WII2" ? " · WII 2" : ""}
           </span>
-          <h2 className="hud-title text-4xl leading-none">HEAT {heat.number}</h2>
+          <h2 className="hud-title text-4xl leading-none">{heat.label.toUpperCase()}</h2>
         </div>
         <div className="flex flex-col items-end gap-1 rounded-xl border-2 border-line bg-panel px-2.5 py-1.5">
           {preRace && heat.state === "OPEN" ? (
@@ -89,8 +90,8 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
           </div>
           <div className="flex flex-col gap-1.5 px-3">
             {sorted.map((r, i) => {
-              const u = user(r.id);
-              const mine = viewer && r.id === viewer.id;
+              const u = racer(r.id);
+              const mine = !!myRacer && r.id === myRacer;
               return (
                 <div key={r.id}>
                   {i === 2 && heat.racers.length > 2 && (
@@ -116,8 +117,9 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
                     <div className="grid grid-cols-3 gap-1.5">
                       {LINES.map((line) => {
                         const L = r.lines[line];
-                        const blockedOwnGp = racingHere && (r.id !== viewer?.id || line === "ELIMINATED");
-                        const disabled = heat.state !== "OPEN" || nightOver || preRace || blockedOwnGp;
+                        const blockedOwnGp = racingHere && (r.id !== myRacer || line === "ELIMINATED");
+                        const disabled =
+                          heat.state !== "OPEN" || nightOver || preRace || heat.noBets || blockedOwnGp || (heat.racers.length <= 2 && line !== "WIN");
                         const style =
                           line === "WIN" ? "bg-gold text-bg" : line === "PROGRESS" ? "bg-go text-[#062014]" : "border-2 border-line2 text-ink";
                         return (
@@ -140,6 +142,9 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
               );
             })}
           </div>
+          {heat.noBets && (
+            <p className="px-4 pt-2 text-xs font-bold text-cyan">No betting on this race.</p>
+          )}
           {preRace && (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">Pre-race: {opensText(board.event.startsAt).toLowerCase()}.</p>
           )}
@@ -153,7 +158,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
       <div className="flex flex-col gap-2 px-3 pt-3">
         {heat.state === "OPEN" && approved && !nightOver && !preRace && (
           <button className="btn-pink h-[50px] w-full font-display text-[17px] italic" onClick={() => setConfirmLock(true)}>
-            🏁 START RACE · LOCK BETS
+            🏁 START RACE{heat.noBets ? "" : " · LOCK BETS"}
           </button>
         )}
         {heat.state === "LOCKED" && approved && !preRace && (
@@ -192,13 +197,13 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
 
       <Confirm
         open={confirmLock}
-        title={`Start Heat ${heat.number}?`}
-        body="Betting on this heat locks for everyone. Marshals can unlock it if it was a mistake."
+        title={`Start ${heat.label}?`}
+        body={heat.noBets ? "The race starts. Marshals can unlock it if it was a mistake." : "Betting on this heat locks for everyone. Marshals can unlock it if it was a mistake."}
         confirmLabel="Start race"
         busy={busy}
         onClose={() => setConfirmLock(false)}
         onConfirm={async () => {
-          await run("lock", { heatId: heat.id }, `Heat ${heat.number} locked`);
+          await run("lock", { heatId: heat.id }, `${heat.label} started`);
           setConfirmLock(false);
         }}
       />
@@ -213,6 +218,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
 function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
   const r = heat.result!;
   const user = (id: string) => board.users.find((u) => u.id === id);
+  const racer = (id: string) => board.racers.find((x) => x.id === id);
   const tentative = !r.approved;
   return (
     <div className="flex flex-col gap-2 px-3">
@@ -225,8 +231,8 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
             {i + 1}
             <span className="text-[11px]">{ordinal(i + 1).slice(-2).toUpperCase()}</span>
           </span>
-          <Avatar user={user(id)} />
-          <NameLink user={user(id)} className="text-[15px] font-extrabold" />
+          <Avatar user={racer(id)} />
+          <NameLink user={racer(id)} className="text-[15px] font-extrabold" />
         </div>
       ))}
       <p className="text-xs text-muted">

@@ -51,7 +51,7 @@ export default function TvPage() {
               <>
                 <TvState state={heat.state} lockedBy={heat.lockedBy} />
                 <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
-                  {screen === "WII1" ? "WII 1" : "WII 2"} · {heat.roundLabel.toUpperCase()} · HEAT {heat.number}
+                  {screen === "WII1" ? "WII 1" : "WII 2"} · {heat.roundLabel.toUpperCase()} · {heat.label.toUpperCase()}
                 </span>
               </>
             ) : (
@@ -127,7 +127,7 @@ function TvState({ state, lockedBy }: { state: string; lockedBy: string | null }
 }
 
 function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
-  const user = (id: string) => board.users.find((u) => u.id === id);
+  const user = (id: string) => board.racers.find((u) => u.id === id);
   if (heat.result) {
     const r = heat.result;
     return (
@@ -194,7 +194,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
 
 function TvBoard({ board }: { board: PublicState }) {
   const top = board.users.filter((u) => u.status === "APPROVED").sort((a, b) => b.balanceCents - a.balanceCents).slice(0, 8);
-  const champ = board.champion && board.users.find((u) => u.id === board.champion);
+  const champ = board.champion && board.racers.find((u) => u.id === board.champion);
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)_320px] gap-6">
       <div className="min-w-0 overflow-hidden rounded-2xl bg-panel">
@@ -217,7 +217,7 @@ function TvBoard({ board }: { board: PublicState }) {
 }
 
 function TvPreRace({ board, qr, shortUrl }: { board: PublicState; qr: string | null; shortUrl: string }) {
-  const racers = board.users.filter((u) => u.isRacer && u.status === "APPROVED");
+  const racers = board.racers;
   const joined = board.users.filter((u) => u.status === "APPROVED").length;
   return (
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-8 px-9 py-5">

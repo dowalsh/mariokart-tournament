@@ -115,9 +115,11 @@ model User {
   photoVersion     Int          @default(0)
   role             Role         @default(USER)
   status           SignupStatus @default(PENDING)
-  isRacer          Boolean      @default(false)
-  racerListEntryId String?
+  isRacer          Boolean      @default(false) // said "I'm racing" at sign-up
+  claimedRacerId   String?      // racer they picked at sign-up; becomes the link when approved
+  racerListEntryId String?      @unique // linked racer (set on approval or by an admin)
   racerListEntry   RacerListEntry? @relation(fields: [racerListEntryId], references: [id], onDelete: SetNull)
+  revolutHandle    String?
   paymentRef       String
   balanceCents     Int          @default(0)
   approvedAt       DateTime?
@@ -133,12 +135,13 @@ model User {
   @@index([status])
 }
 
+// The racers. The admin's list decides who races; accounts only link to it.
 model RacerListEntry {
   id        String   @id @default(cuid())
   name      String
   rating    Float    @default(5)
   createdAt DateTime @default(now())
-  users     User[]
+  user      User?
 }
 
 model Round {
@@ -151,10 +154,12 @@ model Round {
 
 model Heat {
   id         String    @id @default(cuid())
-  roundId    String
-  round      Round     @relation(fields: [roundId], references: [id], onDelete: Cascade)
-  number     Int       // global heat number across the night
-  racerIds   String[]
+  roundId    String?   // null = custom race (tie-breaker etc.), outside the bracket
+  round      Round?    @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  number     Int       // global heat number across the night (0 for custom races)
+  label      String?   // custom races: "Tie-breaker" etc.
+  noBets     Boolean   @default(false)
+  racerIds   String[]  // RacerListEntry ids, in market order
   state      HeatState @default(DRAFT)
   b          Float     @default(10)
   q          Float[]   // LMSR shares per (1st, 2nd) pair outcome, see lib/lmsr.ts
@@ -175,7 +180,7 @@ model Result {
   id            String    @id @default(cuid())
   heatId        String
   heat          Heat      @relation(fields: [heatId], references: [id], onDelete: Cascade)
-  order         String[]  // user ids, 1st first
+  order         String[]  // racer (RacerListEntry) ids, 1st first
   version       Int       @default(1)
   superseded    Boolean   @default(false)
   submittedById String
@@ -203,7 +208,7 @@ model Bet {
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   heatId            String
   heat              Heat      @relation(fields: [heatId], references: [id], onDelete: Cascade)
-  racerUserId       String
+  racerId           String    // RacerListEntry id
   line              BetLine
   outcomeIdx        Int[]
   stakeCents        Int

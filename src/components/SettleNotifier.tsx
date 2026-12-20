@@ -21,9 +21,9 @@ export function SettleNotifier() {
     const settled = me.bets.filter((b) => b.status !== "OPEN");
     const fresh = settled.filter((b) => !seen.has(b.id));
     if (fresh.length) {
-      const name = (id: string) => board.users.find((u) => u.id === id)?.name ?? "?";
+      const name = (id: string) => board.racers.find((u) => u.id === id)?.name ?? "?";
       const lines = fresh.map((b) => {
-        const what = `${LINE_LABEL[b.line]} ${name(b.racerId)} (Heat ${b.heatNumber})`;
+        const what = `${LINE_LABEL[b.line]} ${name(b.racerId)} (${b.heatLabel})`;
         if (b.status === "WON") return { text: `Won ${euro(b.payoutCents)} on ${what}`, won: true };
         if (b.status === "LOST") return { text: `Lost ${euro(b.stakeCents)} on ${what}`, won: false };
         return { text: `${euro(b.stakeCents)} refunded on ${what}`, won: false };

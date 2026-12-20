@@ -44,5 +44,7 @@ export async function seedPeople() {
   }
   const admin = (await prisma.user.findUnique({ where: { id: admin0.id } }))!;
   for (const u of [admin, ...racers, ...bettors]) await E.approveSignup(admin, u.id);
-  return { admin, racers, bettors };
+  // Re-read: approval linked each racer account to its racer on the list.
+  const fresh = (xs: { id: string }[]) => Promise.all(xs.map((x) => prisma.user.findUniqueOrThrow({ where: { id: x.id } })));
+  return { admin, racers: await fresh(racers), bettors: await fresh(bettors) };
 }

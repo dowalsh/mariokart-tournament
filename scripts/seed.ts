@@ -15,12 +15,12 @@ async function main() {
     const people = [...racers, ...bettors];
     for (let k = 0; k < 24; k++) {
       const h = heats[k % 2];
-      const b = people.filter((p) => !h.racerIds.includes(p.id))[k];
+      const b = people.filter((p) => !h.racerIds.includes(p.racerListEntryId ?? ""))[k];
       const fresh = await prisma.user.findUniqueOrThrow({ where: { id: b.id } });
       if (fresh.balanceCents < 1000) continue;
       await E.placeBet(fresh, {
         heatId: h.id,
-        racerUserId: h.racerIds[k % h.racerIds.length],
+        racerId: h.racerIds[k % h.racerIds.length],
         line: (["WIN", "PROGRESS", "ELIMINATED"] as const)[k % 3],
         stake: [200, 500, 1000][k % 3],
       });

@@ -3,6 +3,7 @@ import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import * as L from "./lmsr";
 import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants } from "./engine";
+import type { Heat as HeatRow, Bet, Result, ResultVote } from "@/generated/prisma/client";
 
 const LINES: BetLine[] = ["WIN", "PROGRESS", "ELIMINATED"];
 const DISPLAY_STAKE = 500; // the board shows what €5 pays (spec 4.3)
@@ -42,23 +43,23 @@ export function invalidatePublicState() {
 }
 
 async function buildPublicState() {
-  const [ev, charity, users, rounds, events, shouts] = await Promise.all([
+  const heatInclude = {
+    bets: { where: { status: { in: ["OPEN" as const, "WON" as const, "LOST" as const] } } },
+    results: { where: { superseded: false }, include: { votes: true } },
+  };
+  const [ev, charity, users, racerRows, rounds, customHeats, events, shouts] = await Promise.all([
     getEvent(),
     charityCents(),
-    prisma.user.findMany({ where: { status: { not: "REJECTED" } }, select: userSelect }),
+    prisma.user.findMany({ where: { status: { not: "REJECTED" } }, select: { ...userSelect, racerListEntryId: true } }),
+    prisma.racerListEntry.findMany({ orderBy: { name: "asc" } }),
     prisma.round.findMany({
       where: { status: "PUBLISHED" },
       orderBy: { number: "asc" },
       include: {
-        heats: {
-          orderBy: { number: "asc" },
-          include: {
-            bets: { where: { status: { in: ["OPEN", "WON", "LOST"] } } },
-            results: { where: { superseded: false }, include: { votes: true } },
-          },
-        },
+        heats: { orderBy: { number: "asc" }, include: heatInclude },
       },
     }),
+    prisma.heat.findMany({ where: { roundId: null }, orderBy: { createdAt: "asc" }, include: heatInclude }),
     prisma.timelineEvent.findMany({
       where: { type: { in: ["bet", "result_approved", "result_submitted", "lock", "result_edited"] } },
       orderBy: { createdAt: "desc" },
@@ -72,16 +73,22 @@ async function buildPublicState() {
     }),
   ]);
   const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "Someone";
+  // Racers come from the list; a linked (approved) account lends its photo.
+  const racers = racerRows.map((r) => {
+    const u = users.find((x) => x.racerListEntryId === r.id && x.status === "APPROVED");
+    return { id: r.id, name: r.name, photo: u ? photoUrl(u) : null, userId: u?.id ?? null };
+  });
+  const racerName = (id: string | null | undefined) => racers.find((r) => r.id === id)?.name ?? "?";
 
-  const heats = rounds.flatMap((round) =>
-    round.heats.map((h) => {
+  type H = HeatRow & { bets: Bet[]; results: (Result & { votes: ResultVote[] })[] };
+  const heatView = (h: H, round: { number: number; heats: unknown[] } | null) => {
       const n = h.racerIds.length;
       const racers = h.racerIds.map((rid, r) => {
         const plus = h.bets
-          .filter((b) => b.racerUserId === rid && b.line !== "ELIMINATED")
+          .filter((b) => b.racerId === rid && b.line !== "ELIMINATED")
           .reduce((s, b) => s + b.stakeCents, 0);
         const minus = h.bets
-          .filter((b) => b.racerUserId === rid && b.line === "ELIMINATED")
+          .filter((b) => b.racerId === rid && b.line === "ELIMINATED")
           .reduce((s, b) => s + b.stakeCents, 0);
         const lines = Object.fromEntries(
           LINES.map((line) => {
@@ -97,13 +104,13 @@ async function buildPublicState() {
       let result = null;
       if (res && (h.state === "TENTATIVE" || h.state === "APPROVED")) {
         const winners = h.bets
-          .filter((b) => lineWins(b.line, b.racerUserId, res.order))
+          .filter((b) => lineWins(b.line, b.racerId, res.order))
           .map((b) => ({
             betId: b.id,
             userId: b.userId,
             userName: name(b.userId),
-            racerId: b.racerUserId,
-            racerName: name(b.racerUserId),
+            racerId: b.racerId,
+            racerName: racerName(b.racerId),
             line: b.line,
             stakeCents: b.stakeCents,
             payoutCents: Math.floor(b.shares * 100 + 1e-9),
@@ -128,8 +135,11 @@ async function buildPublicState() {
       return {
         id: h.id,
         number: h.number,
-        roundNumber: round.number,
-        roundLabel: roundLabel(round.heats.length, round.number),
+        custom: !round,
+        label: round ? `Heat ${h.number}` : h.label ?? "Custom race",
+        noBets: h.noBets,
+        roundNumber: round?.number ?? 0,
+        roundLabel: round ? roundLabel(round.heats.length, round.number) : "Extra race",
         state: h.state,
         wiiSlot: h.wiiSlot,
         wiiOrder: h.wiiOrder,
@@ -141,14 +151,17 @@ async function buildPublicState() {
         result,
         betCount: h.bets.length,
       };
-    }),
-  );
+  };
+  const heats = [
+    ...rounds.flatMap((round) => round.heats.map((h) => heatView(h, round))),
+    ...customHeats.map((h) => heatView(h, null)),
+  ];
 
   const ticker = [
     ...events.map((e) => {
       const p = (e.payload ?? {}) as Record<string, unknown>;
       const heat = heats.find((h) => h.id === e.heatId);
-      const hn = heat ? `Heat ${heat.number}` : "";
+      const hn = heat ? heat.label : "";
       let text = "";
       if (e.type === "bet") {
         const line = p.line === "WIN" ? "Win" : p.line === "PROGRESS" ? "Progress" : "Eliminated";
@@ -156,10 +169,10 @@ async function buildPublicState() {
       } else if (e.type === "lock") text = `🔒 ${hn} locked by ${p.by}`;
       else if (e.type === "result_submitted") {
         const order = (p.order as string[]) ?? [];
-        text = `${hn} result in: ${order.map(name).join(", ")} (tentative)`;
+        text = `${hn} result in: ${order.map(racerName).join(", ")} (tentative)`;
       } else if (e.type === "result_approved" || e.type === "result_edited") {
         const order = (p.order as string[]) ?? [];
-        text = `🏁 ${hn}: ${name(order[0])} wins, ${name(order[1])} 2nd`;
+        text = `🏁 ${hn}: ${racerName(order[0])} wins, ${racerName(order[1])} 2nd`;
       }
       return { id: e.id, kind: e.type === "bet" ? "bet" : "result", text, at: e.createdAt };
     }),
@@ -193,10 +206,12 @@ async function buildPublicState() {
       signupCents: ev.signupCents,
       signupBalanceCents: ev.signupBalanceCents,
     },
+    racers,
     users: users.map((u) => ({
       id: u.id,
       name: u.displayName,
       isRacer: u.isRacer,
+      racerId: u.status === "APPROVED" ? u.racerListEntryId : null,
       photo: photoUrl(u),
       balanceCents: u.balanceCents,
       role: u.role,
@@ -244,6 +259,8 @@ export async function getMe(userId: string) {
       paymentRef: user.paymentRef,
       photo: photoUrl(user),
       listName: user.racerListEntry?.name ?? null,
+      racerId: user.status === "APPROVED" ? user.racerListEntryId : null,
+      revolutHandle: user.revolutHandle,
     },
     canBet,
     bets: bets.map(betView),
@@ -256,8 +273,8 @@ export async function getMe(userId: string) {
 function betView(b: {
   id: string;
   heatId: string;
-  heat: { number: number };
-  racerUserId: string;
+  heat: { number: number; label: string | null; roundId: string | null };
+  racerId: string;
   line: BetLine;
   stakeCents: number;
   feeCents: number;
@@ -271,7 +288,8 @@ function betView(b: {
     id: b.id,
     heatId: b.heatId,
     heatNumber: b.heat.number,
-    racerId: b.racerUserId,
+    heatLabel: b.heat.roundId ? `Heat ${b.heat.number}` : b.heat.label ?? "Custom race",
+    racerId: b.racerId,
     line: b.line,
     stakeCents: b.stakeCents,
     feeCents: b.feeCents,
@@ -308,7 +326,8 @@ export async function getAdminState() {
     prisma.bet.findMany({ where: { status: "OPEN" }, select: { id: true, heatId: true } }),
   ]);
   const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "—";
-  const ratingOf = (id: string) => users.find((u) => u.id === id)?.racerListEntry?.rating ?? DEFAULT_RATING;
+  const ratingOf = (id: string) => list.find((r) => r.id === id)?.rating ?? DEFAULT_RATING;
+  const customHeats = await prisma.heat.findMany({ where: { roundId: null }, orderBy: { createdAt: "asc" } });
   const openBetIds = new Set(openBets.map((b) => b.id));
 
   const roundViews = rounds.map((r) => ({
@@ -350,8 +369,9 @@ export async function getAdminState() {
     where: { userId: null, type: { in: ["HOUSE_RESULT", "RESETTLE_REVERSAL"] } },
   });
 
-  const claims = new Map<string, number>();
-  users.forEach((u) => u.racerListEntryId && claims.set(u.racerListEntryId, (claims.get(u.racerListEntryId) ?? 0) + 1));
+  const listName = (id: string | null) => (id ? list.find((r) => r.id === id)?.name ?? null : null);
+  const linkedTo = (rid: string) => users.find((u) => u.racerListEntryId === rid);
+  const pendingClaims = (rid: string) => users.filter((u) => u.status === "PENDING" && u.claimedRacerId === rid).length;
 
   return {
     event: ev,
@@ -363,8 +383,10 @@ export async function getAdminState() {
         name: u.displayName,
         isRacer: u.isRacer,
         paymentRef: u.paymentRef,
-        listName: u.racerListEntry?.name ?? null,
-        duplicateClaim: !!u.racerListEntryId && (claims.get(u.racerListEntryId) ?? 0) > 1,
+        claimedRacerId: u.claimedRacerId,
+        listName: listName(u.claimedRacerId),
+        duplicateClaim:
+          !!u.claimedRacerId && (!!linkedTo(u.claimedRacerId) || pendingClaims(u.claimedRacerId) > 1),
         createdAt: u.createdAt,
       })),
     topUps: topUps.map((t) => ({ id: t.id, userId: t.userId, name: name(t.userId), amountCents: t.amountCents, at: t.createdAt })),
@@ -372,7 +394,17 @@ export async function getAdminState() {
       id: e.id,
       name: e.name,
       rating: e.rating,
-      claimedBy: users.filter((u) => u.racerListEntryId === e.id).map((u) => u.displayName),
+      linkedTo: linkedTo(e.id)?.displayName ?? null,
+      linkedUserId: linkedTo(e.id)?.id ?? null,
+      pendingClaims: pendingClaims(e.id),
+    })),
+    customRaces: customHeats.map((h) => ({
+      id: h.id,
+      label: h.label ?? "Custom race",
+      state: h.state,
+      wiiSlot: h.wiiSlot,
+      noBets: h.noBets,
+      racerIds: h.racerIds,
     })),
     users: users.map((u) => ({
       id: u.id,
@@ -386,6 +418,7 @@ export async function getAdminState() {
       rating: u.racerListEntry?.rating ?? DEFAULT_RATING,
       balanceCents: u.balanceCents,
       paymentRef: u.paymentRef,
+      revolutHandle: u.revolutHandle,
     })),
     rounds: roundViews,
     risk: {
@@ -395,7 +428,11 @@ export async function getAdminState() {
       projectedLaterCents: projectedLater,
       houseSoFarCents: settledHouse._sum.amountCents ?? 0,
     },
-    cashOuts: cashOuts.map((c) => ({ ...c, name: name(c.userId) })),
+    cashOuts: cashOuts.map((c) => ({
+      ...c,
+      name: name(c.userId),
+      revolutHandle: users.find((u) => u.id === c.userId)?.revolutHandle ?? null,
+    })),
     timeline: events.map((e) => ({
       id: e.id,
       heatId: e.heatId,

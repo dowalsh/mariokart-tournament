@@ -24,10 +24,21 @@ export function Avatar({ user, size = 30 }: { user?: { id: string; name: string;
   );
 }
 
-export function NameLink({ user, className = "" }: { user?: { id: string; name: string } | null; className?: string }) {
+export type BoardRacer = PublicState["racers"][number];
+
+/** A user, or a racer (links to the racer's account if one is linked). */
+export function NameLink({
+  user,
+  className = "",
+}: {
+  user?: { id: string; name: string; userId?: string | null } | null;
+  className?: string;
+}) {
   if (!user) return <span className={className}>Someone</span>;
+  const href = user.userId !== undefined ? user.userId : user.id;
+  if (!href) return <span className={className}>{user.name}</span>;
   return (
-    <Link href={`/u/${user.id}`} className={`hover:underline ${className}`}>
+    <Link href={`/u/${href}`} className={`hover:underline ${className}`}>
       {user.name}
     </Link>
   );

@@ -16,7 +16,7 @@ export default function NowPage() {
   const wii = (slot: "WII1" | "WII2") => board.heats.find((h) => h.wiiSlot === slot);
   const open = board.heats.filter((h) => h.state !== "APPROVED");
   const shown = tab === "ALL" ? open : [wii(tab)].filter(Boolean);
-  const champ = board.champion && board.users.find((u) => u.id === board.champion);
+  const champ = board.champion && board.racers.find((u) => u.id === board.champion);
 
   return (
     <Shell>
@@ -41,7 +41,7 @@ export default function NowPage() {
               }`}
             >
               <span className={`font-display ${active ? "text-gold" : ""}`}>{t === "ALL" ? "ALL" : t === "WII1" ? "WII 1" : "WII 2"}</span>
-              {t === "ALL" ? `${open.length} open` : h ? `Heat ${h.number}` : "—"}
+              {t === "ALL" ? `${open.length} open` : h ? h.label : "—"}
             </button>
           );
         })}

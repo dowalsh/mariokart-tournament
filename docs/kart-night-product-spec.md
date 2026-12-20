@@ -167,7 +167,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 4. Payment page: Revolut link, amount €25, reference KART-NAME. "I've paid" → Pending.
 5. Pending: browse everything, and bet buttons show "Waiting for approval".
 6. Approved → toast "You're in! €10 to bet with", and the balance shows €10.00.
-- Errors: a list name already claimed → allowed but flagged for an admin. Rejected → "Not approved, talk to an admin", can't bet.
+- Errors: a racer already claimed → allowed but flagged for an admin, who picks the right link on approval. Rejected → "Not approved, talk to an admin", can't bet.
 
 **J2. Return:** sessions stay signed in all night. A locked-out user gets help from an admin (via the skeleton's account recovery).
 
@@ -190,7 +190,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J9. Admin: before the night:** upload the racer CSV (name, rating), set the Revolut link, fundraising target, risk budget and stake buttons, and make marshals.
 
-**J10. Admin: approve a sign-up:** the shared queue shows the name, racing yes/no, list match and reference. Prompt: "Received €25?" → Approve (+€10 balance, +€15 charity) or Reject. Match or re-match to a list name.
+**J10. Admin: approve a sign-up:** the shared queue shows the name, racing yes/no, the racer they picked and the reference. Prompt: "Received €25?" with a **Link to racer** dropdown (their pick, "New racer: NAME", any racer, or "Not racing") → Approve (+€10 balance, +€15 charity, and the link) or Reject. Links can be changed later in People.
 
 **J11. Admin: top-up:** pick a person, enter the amount, confirm → balance credited.
 
@@ -227,7 +227,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 | Entity | Key fields |
 |---|---|
 | User | id, display_name, photo_url, role (pending, approved, marshal, admin, rejected), is_racer, racer_list_id (nullable), payment_ref, created_at |
-| RacerListEntry | id, name, rating, claimed_by_user_id (nullable) |
+| RacerListEntry (the racers) | id, name, rating. At most one approved account links to each racer |
 | Event | id, status (setup = pre-race, live, night_over), starts_at (optional), revolut_url, target_cents, risk_budget_cents, stake_buttons_cents [3], fee_bps (500) |
 | Round | id, number, status (draft, published), published_at |
 | Heat | id, round_id, number, racer_user_ids [3 or 4], state (open, locked, tentative, approved), wii_slot (none, up_next, wii1, wii2, done), b, locked_by, locked_at |
@@ -289,13 +289,21 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - Buying Progress then Eliminated with equal shares costs exactly those shares in net stake (no arbitrage).
 - The worst case matches the formula for equal and seeded openings.
 
+### 7.5 Racers, custom races and Revolut cash-out (added 20/12)
+
+- **The admin's Racers list decides who races,** not sign-ups. Round 1 draws everyone on the list. A racer with no linked account still races and can be bet on; they show initials only and an UNLINKED flag in admin.
+- **Approval** is the admin's acknowledgement of the €25. For a racer it also links their account to their racer (one account per racer). The link gives their photo to the racer and applies the self-bet rule. If someone links late, bets they already placed stand.
+- **Every round draw is fully editable:** the app suggests the top 2 from each heat, and the admin can add anyone on the list, type brand new names (which join the list), remove and move racers, and add heats.
+- **Custom races** (Admin → Wiis): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from ratings), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
+- **Cash-out** (only after Night over, once per person) asks for a **Revolut handle** unless they donate everything. No cash option. It's saved to their profile and shown, with a copy button, on the admin payout list.
+
 ### 7.4 Pre-race mode (added 20/12)
 
 - The event starts in **pre-race** mode. An admin taps **Start the night** (admin panel, Night) to open betting and racing. An admin can switch back to pre-race if it was started by mistake; open bets stay as they are.
 - **Allowed in pre-race:** sign-ups, approvals, top-ups, photos, shout-outs, racer list, settings, roles, drafting and publishing Round 1 (heats and opening odds are visible).
 - **Off in pre-race:** betting, Start race (lock), submitting results. Bet buttons show greyed out.
 - **Optional start time** in settings, shown as "Betting opens at 20:00" on phones (a banner) and the TV.
-- **TV in pre-race:** a "Starts soon" screen with a large QR code, the charity total, the start time and the approved racers with photos. The ticker runs as normal (shout-outs).
+- **TV in pre-race:** a "Starts soon" screen with a large QR code, the charity total, the start time and everyone on the Racers list (photos where linked). The ticker runs as normal (shout-outs).
 
 ### 7.3 Shout-outs (message feature)
 
@@ -331,3 +339,4 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 Earlier version with full per-item history: kept at /mnt/project-files/spec/archive/ (round 18 snapshot).
 - 16/12: Approved results stay on their Wii until Done; Up next auto-loads onto the freed Wii.
 - 20/12: Pre-race mode with a global Start the night switch. Hosting: fully standalone at mk.dylanwalsh.ie (own DB and auth).
+- 20/12: Racers come from the admin's list (approval links accounts), fully editable draws, custom races with % win chances or No bets, Revolut handle at cash-out.

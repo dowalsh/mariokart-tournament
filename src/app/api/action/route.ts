@@ -22,11 +22,14 @@ export async function POST(req: Request) {
     let result: unknown = null;
     switch (body.type) {
       case "photo": await E.updatePhoto(a, body.photoData ?? null); break;
-      case "approveSignup": await E.approveSignup(a, body.userId); break;
+      case "approveSignup": await E.approveSignup(a, body.userId, body.racer); break;
       case "rejectSignup": await E.rejectSignup(a, body.userId); break;
       case "matchRacer": await E.matchRacer(a, body.userId, body.entryId ?? null); break;
       case "setRacer": await E.setRacer(a, body.userId, !!body.isRacer); break;
       case "racerList": result = await E.uploadRacerList(a, String(body.csv ?? "")); break;
+      case "addRacer": result = await E.addRacer(a, String(body.name ?? ""), body.rating ?? null); break;
+      case "updateRacer": await E.updateRacer(a, body.id, { name: body.name, rating: body.rating }); break;
+      case "customRace": result = await E.createCustomRace(a, body.input); break;
       case "deleteRacerEntry": await E.deleteRacerEntry(a, body.id); break;
       case "requestTopUp": await E.requestTopUp(a, body.amountCents); break;
       case "topUp": await E.topUp(a, body.userId, body.amountCents, body.requestId); break;
@@ -56,7 +59,7 @@ export async function POST(req: Request) {
       case "nightOver": await E.nightOver(a); break;
       case "startNight": await E.startNight(a); break;
       case "backToPreRace": await E.backToPreRace(a); break;
-      case "cashOut": await E.cashOut(a, body.donateCents); break;
+      case "cashOut": await E.cashOut(a, body.donateCents, body.revolut); break;
       case "markPaid": await E.markPaid(a, body.cashOutId); break;
       case "shout": await E.shout(a, String(body.text ?? "")); break;
       case "deleteShout": await E.deleteShout(a, body.id); break;

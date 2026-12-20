@@ -46,7 +46,7 @@ the night (and the reverse).
 
 1. Sign up yourself first (your email is in `ADMIN_EMAILS`), then approve yourself in Admin → Queue.
 2. Admin → Settings: your Revolut link, the fundraising target, risk budget, stake buttons.
-3. Admin → Racer list: upload the CSV (`name,rating`; ratings are dummy values for now).
+3. Admin → Racers: upload the CSV (`name,rating`; ratings are dummy values for now). This list decides who races.
 4. Admin → People: make your 3 to 4 marshals.
 5. Put /tv on the TV and leave it running.
 6. Do a dry run with a few phones: sign up, approve, publish a round, bet, lock, submit, approve.

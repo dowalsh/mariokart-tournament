@@ -14,7 +14,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
   // Always price from the live heat, not the one captured when the sheet opened.
   const heat = board.heats.find((h) => h.id === pick.heat.id) ?? pick.heat;
   const balance = me?.me?.user.balanceCents ?? 0;
-  const racer = board.users.find((u) => u.id === pick.racerId);
+  const racer = board.racers.find((u) => u.id === pick.racerId);
   const r = heat.racers.findIndex((x) => x.id === pick.racerId); // racers are in market order
   const idx = useMemo(() => L.bundle(heat.racers.length, r, pick.line), [heat.racers.length, r, pick.line]);
   const fee = board.event.feeBps;
@@ -34,7 +34,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
     setBusy(true);
     try {
       await act("bet", {
-        input: { heatId: heat.id, racerUserId: pick.racerId, line: pick.line, stake: chosen.allIn ? "ALL_IN" : chosen.cents, seenPayoutCents: seen },
+        input: { heatId: heat.id, racerId: pick.racerId, line: pick.line, stake: chosen.allIn ? "ALL_IN" : chosen.cents, seenPayoutCents: seen },
       });
       toast.ok(`Bet placed: ${euro(chosen.cents)} pays ${euro(seen)} if ${racer?.name} ${pick.line === "WIN" ? "wins" : pick.line === "PROGRESS" ? "progresses" : "is eliminated"}`);
       onClose();
@@ -53,7 +53,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         <div className="flex-1">
           <div className="text-lg font-extrabold">{racer?.name}</div>
           <div className="text-sm text-muted">
-            {LINE_LABEL[pick.line]} · Heat {heat.number} · <span className="font-display text-gold">{odds}</span>
+            {LINE_LABEL[pick.line]} · {heat.label} · <span className="font-display text-gold">{odds}</span>
           </div>
         </div>
       </div>

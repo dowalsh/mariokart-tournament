@@ -26,6 +26,7 @@ export default function MePage() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [cashOpen, setCashOpen] = useState(false);
   const [donate, setDonate] = useState(0);
+  const [revolut, setRevolut] = useState("");
 
   if (!data) return <Shell><p className="p-6 text-muted">Loading…</p></Shell>;
   const me = data.me;
@@ -52,7 +53,7 @@ export default function MePage() {
           <h1 className="hud-title text-3xl">{u.name.toUpperCase()}</h1>
           <p className="text-sm text-muted">
             {u.role !== "USER" && <b className="text-cyan">{u.role} · </b>}
-            {u.isRacer ? "Racer" : "Bettor"} · ref {u.paymentRef}
+            {u.racerId ? `Racing as ${u.listName}` : u.isRacer ? "Racer (waiting to be linked)" : "Bettor"} · ref {u.paymentRef}
           </p>
         </div>
         <SignOut />
@@ -63,7 +64,7 @@ export default function MePage() {
         <div className={`font-display text-4xl ${u.balanceCents < 0 ? "text-pink" : ""}`}>{euro(u.balanceCents)}</div>
         {!me.canBet.ok && <p className="mt-1 text-sm font-bold text-orange">{me.canBet.reason}</p>}
         {nightOver && !me.cashOut && u.balanceCents > 0 && (
-          <button className="btn-gold mt-3 w-full" onClick={() => { setDonate(0); setCashOpen(true); }}>Cash out</button>
+          <button className="btn-gold mt-3 w-full" onClick={() => { setDonate(0); setRevolut(u.revolutHandle ?? ""); setCashOpen(true); }}>Cash out</button>
         )}
         {me.cashOut && (
           <p className="mt-2 text-sm text-muted">
@@ -149,11 +150,26 @@ export default function MePage() {
         </div>
         <label className="label" htmlFor="donate">DONATE {euro(donate)}</label>
         <input id="donate" type="range" min={0} max={u.balanceCents} step={10} value={donate} onChange={(e) => setDonate(Number(e.target.value))} className="mb-4 w-full accent-[#FFD23D]" />
-        <p className="mb-4 text-sm">You get <b className="font-display text-go">{euro(u.balanceCents - donate)}</b> from the admin by cash or Revolut.</p>
+        <p className="mb-3 text-sm">You get <b className="font-display text-go">{euro(u.balanceCents - donate)}</b> back on Revolut.</p>
+        {donate < u.balanceCents && (
+          <>
+            <label className="label" htmlFor="revolut">YOUR REVOLUT HANDLE</label>
+            <input
+              id="revolut"
+              className="input mb-4"
+              placeholder="@yourname"
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={revolut}
+              onChange={(e) => setRevolut(e.target.value)}
+            />
+          </>
+        )}
         <button
           className="btn-gold w-full"
+          disabled={donate < u.balanceCents && revolut.trim().replace(/^@/, "").length < 3}
           onClick={async () => {
-            try { await act("cashOut", { donateCents: donate }); setCashOpen(false); toast.ok(donate ? "Thank you! 💛" : "You're on the payout list"); } catch (x) { err(x); }
+            try { await act("cashOut", { donateCents: donate, revolut }); setCashOpen(false); toast.ok(donate ? "Thank you! 💛" : "You're on the payout list"); } catch (x) { err(x); }
           }}
         >
           Confirm

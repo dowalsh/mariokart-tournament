@@ -3,7 +3,7 @@ import { Avatar, StateBadge } from "@/components/ui";
 import type { PublicState } from "@/lib/state";
 
 export function Bracket({ board, big }: { board: PublicState; big?: boolean }) {
-  const user = (id: string) => board.users.find((u) => u.id === id);
+  const user = (id: string) => board.racers.find((u) => u.id === id);
   return (
     <div className="flex gap-3 overflow-x-auto p-4">
       {board.rounds.map((r) => (
@@ -15,7 +15,7 @@ export function Bracket({ board, big }: { board: PublicState; big?: boolean }) {
             return (
               <div key={hid} className="rounded-xl bg-card p-2">
                 <div className="mb-1 flex items-center justify-between">
-                  <span className="font-display text-sm text-gold">HEAT {h.number}</span>
+                  <span className="font-display text-sm text-gold">{h.label.toUpperCase()}</span>
                   <StateBadge state={h.state} />
                 </div>
                 {order.map((id, i) => (

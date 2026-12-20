@@ -53,7 +53,7 @@ async function main() {
   check(open.every((h) => h.state === "OPEN"), "all 8 heats open");
   check(open[0].wiiSlot === "WII1" && open[1].wiiSlot === "WII2", "publishing loads Heats 1 and 2 onto the idle Wiis");
   check((await E.getEvent()).status === "SETUP", "still pre-race after publishing");
-  await expectError(E.placeBet(bettors[0], { heatId: open[0].id, racerUserId: open[0].racerIds[0], line: "WIN", stake: 200 }), "pre-race: betting is off");
+  await expectError(E.placeBet(bettors[0], { heatId: open[0].id, racerId: open[0].racerIds[0], line: "WIN", stake: 200 }), "pre-race: betting is off");
   await expectError(E.lockHeat(bettors[0], open[0].id), "pre-race: races can't start");
   await expectError(E.startNight(bettors[0]), "only admins start the night");
   await E.startNight(admin);
@@ -71,18 +71,19 @@ async function main() {
   let placed = 0;
   for (let k = 0; k < 20; k++) {
     const heat = (await prisma.heat.findUniqueOrThrow({ where: { id: k % 2 ? B.id : A.id } }));
-    const bettor = everyone.filter((x) => !A.racerIds.includes(x.id) && !B.racerIds.includes(x.id))[k];
+    const bettor = everyone.filter((x) => !A.racerIds.includes(x.racerListEntryId ?? "") && !B.racerIds.includes(x.racerListEntryId ?? ""))[k];
     const fresh = await u(bettor.id);
     const stake = k === 19 ? "ALL_IN" : stakes[k % stakes.length];
-    await E.placeBet(fresh, { heatId: heat.id, racerUserId: pick(heat.racerIds), line: pick(["WIN", "PROGRESS", "ELIMINATED"] as const), stake });
+    await E.placeBet(fresh, { heatId: heat.id, racerId: pick(heat.racerIds), line: pick(["WIN", "PROGRESS", "ELIMINATED"] as const), stake });
     placed++;
   }
   check(placed === 20, `${placed} bets placed across two heats (€2, €5, €10 and ALL IN)`);
-  const inA = racers.find((r) => A.racerIds.includes(r.id))!;
-  const rival = A.racerIds.find((id) => id !== inA.id)!;
-  await expectError(E.placeBet(inA, { heatId: A.id, racerUserId: rival, line: "WIN", stake: 200 }), "own GP: no bets on a rival");
-  await expectError(E.placeBet(inA, { heatId: A.id, racerUserId: inA.id, line: "ELIMINATED", stake: 200 }), "own GP: no Eliminated on yourself");
-  await E.placeBet(inA, { heatId: A.id, racerUserId: inA.id, line: "WIN", stake: 200 });
+  const inA = racers.find((r) => A.racerIds.includes(r.racerListEntryId!))!;
+  const mineA = inA.racerListEntryId!;
+  const rival = A.racerIds.find((id) => id !== mineA)!;
+  await expectError(E.placeBet(inA, { heatId: A.id, racerId: rival, line: "WIN", stake: 200 }), "own GP: no bets on a rival");
+  await expectError(E.placeBet(inA, { heatId: A.id, racerId: mineA, line: "ELIMINATED", stake: 200 }), "own GP: no Eliminated on yourself");
+  await E.placeBet(inA, { heatId: A.id, racerId: mineA, line: "WIN", stake: 200 });
   check(true, "own GP: Win on yourself is fine");
   await invariants("after bets");
 
@@ -91,14 +92,14 @@ async function main() {
   const rich = [];
   for (const x of everyone) {
     const f = await u(x.id);
-    if (f.balanceCents >= 1000 && !C.racerIds.includes(x.id) && !A.racerIds.includes(x.id) && !B.racerIds.includes(x.id)) rich.push(f);
+    if (f.balanceCents >= 1000 && !C.racerIds.includes(x.racerListEntryId ?? "") && !A.racerIds.includes(x.racerListEntryId ?? "") && !B.racerIds.includes(x.racerListEntryId ?? "")) rich.push(f);
   }
   const [r1, r2] = rich;
-  const b1 = await E.placeBet(r1, { heatId: C.id, racerUserId: C.racerIds[0], line: "WIN", stake: 500 });
-  const b2 = await E.placeBet(r2, { heatId: C.id, racerUserId: C.racerIds[0], line: "WIN", stake: 500 });
+  const b1 = await E.placeBet(r1, { heatId: C.id, racerId: C.racerIds[0], line: "WIN", stake: 500 });
+  const b2 = await E.placeBet(r2, { heatId: C.id, racerId: C.racerIds[0], line: "WIN", stake: 500 });
   check(b2.quotedPayoutCents < b1.quotedPayoutCents, `second bet at a worse price (${b1.quotedPayoutCents} then ${b2.quotedPayoutCents})`);
   try {
-    await E.placeBet(r1, { heatId: C.id, racerUserId: C.racerIds[0], line: "WIN", stake: 500, seenPayoutCents: b1.quotedPayoutCents });
+    await E.placeBet(r1, { heatId: C.id, racerId: C.racerIds[0], line: "WIN", stake: 500, seenPayoutCents: b1.quotedPayoutCents });
     check(false, "price moved >5% should ask to re-confirm");
   } catch (e) {
     check(!!(e as E.ActionError).extra?.priceMoved, "price moved >5%: re-confirm requested");
@@ -108,7 +109,7 @@ async function main() {
   await E.setWii(admin, A.id, "WII1");
   await E.setWii(admin, B.id, "WII2");
   await E.lockHeat(bettors[2], A.id);
-  await expectError(E.placeBet(bettors[3], { heatId: A.id, racerUserId: A.racerIds[0], line: "WIN", stake: 200 }), "bet after lock refused");
+  await expectError(E.placeBet(bettors[3], { heatId: A.id, racerId: A.racerIds[0], line: "WIN", stake: 200 }), "bet after lock refused");
   await expectError(E.unlockHeat(bettors[2], A.id), "a normal user can't unlock");
   await prisma.user.update({ where: { id: bettors[4].id }, data: { role: "MARSHAL" } });
   const marshal = await u(bettors[4].id);
@@ -143,7 +144,7 @@ async function main() {
   console.log(`  ${negatives} user(s) negative after re-settle`);
   await invariants("after re-settle");
   const neg = await prisma.user.findFirst({ where: { balanceCents: { lt: 0 } } });
-  if (neg) await expectError(E.placeBet(neg, { heatId: B.id, racerUserId: B.racerIds[0], line: "WIN", stake: 200 }), "negative balance can't bet");
+  if (neg) await expectError(E.placeBet(neg, { heatId: B.id, racerId: B.racerIds[0], line: "WIN", stake: 200 }), "negative balance can't bet");
 
   console.log("8. Void and edit a published heat");
   const someBet = await prisma.bet.findFirstOrThrow({ where: { heatId: B.id, status: "OPEN" } });
@@ -151,7 +152,7 @@ async function main() {
   await E.voidBet(admin, someBet.id);
   check((await u(someBet.userId)).balanceCents === bal0 + someBet.stakeCents, "void refunds stake + fee");
   const D = open[3];
-  await E.placeBet(bettors[0], { heatId: D.id, racerUserId: D.racerIds[0], line: "PROGRESS", stake: 200 }).catch(() => {});
+  await E.placeBet(bettors[0], { heatId: D.id, racerId: D.racerIds[0], line: "PROGRESS", stake: 200 }).catch(() => {});
   const swapIn = open[4].racerIds[0];
   await expectError(E.editPublishedHeat(admin, D.id, [swapIn, ...D.racerIds.slice(1), swapIn]), "duplicate racer refused");
   // Swap a racer between heats D and E (both edits refund their bets).
@@ -161,6 +162,34 @@ async function main() {
   check((await prisma.bet.count({ where: { heatId: D.id, status: "OPEN" } })) === 0, "edited heat's bets refunded");
   await invariants("after void + edit");
 
+  console.log("8b. Racer list: unlinked racers, new names, custom races");
+  const ghost = await E.addRacer(admin, "Ghost Racer", 5);
+  const ghostView = (await (await import("../src/lib/state")).getPublicState()).racers.find((r) => r.id === ghost.id);
+  check(!!ghostView && ghostView.userId === null && ghostView.photo === null, "a racer with no account is on the board, unlinked (initials only)");
+  // A late sign-up claims Ghost Racer and is linked on approval.
+  const late = await E.join("dev-late", null, { displayName: "Late Larry", isRacer: true, racerListEntryId: ghost.id }, false);
+  await expectError(E.approveSignup(admin, late.id, racers[0].racerListEntryId), "can't link to a racer already linked to someone else");
+  await E.approveSignup(admin, late.id);
+  check((await u(late.id)).racerListEntryId === ghost.id, "approval links the account to the racer they claimed");
+  // Custom race with % chances: 70/20/10.
+  const trio = [ghost.id, open[5].racerIds[0], open[6].racerIds[0]];
+  const cr = await E.createCustomRace(admin, { label: "Tie-breaker", racerIds: trio, chances: [70, 20, 10], place: "UP_NEXT" });
+  const pWin = L.bundlePrice(cr.q, cr.b, L.bundle(3, 0, "WIN"));
+  check(Math.abs(pWin - 0.7) < 1e-9, `custom race opens at the chances given (Ghost wins ${(pWin * 100).toFixed(0)}%)`);
+  check((await E.upNextQueue())[0].id === cr.id, "custom race goes to the top of Up next");
+  const cBet = await E.placeBet(await u(bettors[1].id), { heatId: cr.id, racerId: trio[1], line: "WIN", stake: 200 }).catch(() => null);
+  check(!!cBet, "betting on a custom race works");
+  await expectError(E.placeBet(await u(late.id), { heatId: cr.id, racerId: trio[1], line: "WIN", stake: 200 }), "the linked racer's self-bet rule applies in custom races");
+  const nb = await E.createCustomRace(admin, { label: "Exhibition", racerIds: [trio[1], trio[2]], noBets: true, place: "UP_NEXT" });
+  await expectError(E.placeBet(await u(bettors[1].id), { heatId: nb.id, racerId: trio[1], line: "WIN", stake: 200 }), "no-bets race refuses bets");
+  for (const h of [cr, nb]) {
+    await E.lockHeat(admin, h.id);
+    await E.submitResult(admin, h.id, (await prisma.heat.findUniqueOrThrow({ where: { id: h.id } })).racerIds);
+    await E.approveResult(admin, h.id);
+  }
+  check(true, "custom races run through Start race → result → approval");
+  await invariants("after custom races");
+
   console.log("9. Run every round to the final");
   await expectError(E.draftRound(admin), "next round blocked until every heat approved");
   for (let round = 1; round < 10; round++) {
@@ -169,8 +198,8 @@ async function main() {
       for (let k = 0; k < 3; k++) {
         const b = pick(everyone);
         const fresh = await u(b.id);
-        if (fresh.balanceCents < 200 || h.racerIds.includes(b.id)) continue;
-        await E.placeBet(fresh, { heatId: h.id, racerUserId: pick(h.racerIds), line: pick(["WIN", "PROGRESS", "ELIMINATED"] as const), stake: 200 });
+        if (fresh.balanceCents < 200 || h.racerIds.includes(b.racerListEntryId ?? "")) continue;
+        await E.placeBet(fresh, { heatId: h.id, racerId: pick(h.racerIds), line: pick(["WIN", "PROGRESS", "ELIMINATED"] as const), stake: 200 });
       }
       if (h.state === "OPEN") await E.lockHeat(admin, h.id);
       if (h.state !== "TENTATIVE") await E.submitResult(admin, h.id, [...h.racerIds].sort(() => Math.random() - 0.5));
@@ -183,6 +212,18 @@ async function main() {
       break;
     }
     const d = await E.draftRound(admin);
+    if (round === 1) {
+      // Full flexibility: drop one qualifier, add Ghost Racer (who never raced) and a brand new name.
+      const dh = await prisma.heat.findMany({ where: { roundId: d.id }, orderBy: { number: "asc" } });
+      const newbie = await E.addRacer(admin, "Brand New Name");
+      await E.saveDraft(admin, d.id, dh.map((h, i) => ({
+        id: h.id,
+        b: h.b,
+        racerIds: i === 0 ? [ghost.id, ...h.racerIds.slice(1)] : i === 1 ? [...h.racerIds.slice(0, 3), newbie.id] : h.racerIds,
+      })));
+      const after = await prisma.heat.findMany({ where: { roundId: d.id } });
+      check(after.some((h) => h.racerIds.includes(newbie.id)) && after.some((h) => h.racerIds.includes(ghost.id)), "later round draw edited: racer swapped out, new names in");
+    }
     await E.publishRound(admin, d.id);
   }
   // A final had all three lines?
@@ -193,15 +234,17 @@ async function main() {
   await E.freezeAll(admin);
   await E.refundAllOpen(admin);
   await E.nightOver(admin);
-  await expectError(E.placeBet(bettors[0], { heatId: A.id, racerUserId: A.racerIds[0], line: "WIN", stake: 200 }), "no bets after night over");
+  await expectError(E.placeBet(bettors[0], { heatId: A.id, racerId: A.racerIds[0], line: "WIN", stake: 200 }), "no bets after night over");
   const pre = await charity();
   const positive = await prisma.user.findMany({ where: { balanceCents: { gt: 0 } } });
   let donated = 0;
   for (const [i, p] of positive.entries()) {
     const d = i % 3 === 0 ? p.balanceCents : i % 3 === 1 ? Math.floor(p.balanceCents / 2) : 0;
-    await E.cashOut(p, d);
+    if (i === 1) await expectError(E.cashOut(p, d), "cash-out without a Revolut handle is refused");
+    await E.cashOut(p, d, `@player${i}`);
     donated += d;
   }
+  check((await prisma.user.count({ where: { revolutHandle: { not: null } } })) >= positive.filter((_, i) => i % 3 !== 0).length, "Revolut handles saved on profiles");
   check((await charity()) - pre === donated, `donations €${donated / 100} added to the charity`);
   for (const c of await prisma.cashOut.findMany()) await E.markPaid(admin, c.id);
   check((await prisma.user.count({ where: { balanceCents: { gt: 0 } } })) === 0, "every paid balance is €0.00");

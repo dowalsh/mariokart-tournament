@@ -11,7 +11,7 @@ import { Avatar, Sheet } from "./ui";
 export function ResultSheet({ heat, board, mode, onClose }: { heat: HeatView; board: PublicState; mode: "submit" | "edit"; onClose: () => void }) {
   const [order, setOrder] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const user = (id: string) => board.users.find((u) => u.id === id);
+  const user = (id: string) => board.racers.find((u) => u.id === id);
   const done = order.length === heat.racers.length;
 
   async function submit() {

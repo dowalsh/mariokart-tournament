@@ -143,12 +143,12 @@ function shuffle<T>(xs: T[]): T[] {
 }
 
 async function ratingsFor(tx: Tx, racerIds: string[]) {
-  const users = await tx.user.findMany({
-    where: { id: { in: racerIds } },
-    include: { racerListEntry: true },
-  });
-  return racerIds.map((id) => users.find((u) => u.id === id)?.racerListEntry?.rating ?? DEFAULT_RATING);
+  const racers = await tx.racerListEntry.findMany({ where: { id: { in: racerIds } } });
+  return racerIds.map((id) => racers.find((r) => r.id === id)?.rating ?? DEFAULT_RATING);
 }
+
+/** Heats in a round, or custom races, that count as live on the night. */
+export const LIVE_HEAT = { OR: [{ round: { status: "PUBLISHED" as const } }, { roundId: null }] };
 
 export function lineWins(line: BetLine, racerId: string, order: string[]) {
   if (line === "WIN") return order[0] === racerId;
@@ -183,7 +183,7 @@ export async function join(
         email,
         displayName: name,
         isRacer: input.isRacer,
-        racerListEntryId: input.isRacer ? input.racerListEntryId ?? null : null,
+        claimedRacerId: input.isRacer ? input.racerListEntryId ?? null : null,
         photoData: input.photoData ?? null,
         photoVersion: input.photoData ? 1 : 0,
         paymentRef: ref,
@@ -204,13 +204,29 @@ export async function updatePhoto(actor: User, photoData: string | null) {
   });
 }
 
-export async function approveSignup(actor: User, userId: string) {
+/**
+ * Approval = "we got your €25". For a racer it also links the account to a racer
+ * on the list: `racer` is a list id, "new" (add them to the list by name), or
+ * omitted to use the racer they picked at sign-up.
+ */
+export async function approveSignup(actor: User, userId: string, racer?: string | null) {
   requireAdmin(actor);
   return run(async (tx) => {
     const ev = await getEvent(tx);
+    const u = await fresh(tx, userId);
+    let link: string | null = null;
+    if (racer === "new") {
+      link = (await tx.racerListEntry.create({ data: { name: u.displayName } })).id;
+    } else if (racer !== null) {
+      link = racer ?? (u.isRacer ? u.claimedRacerId : null);
+    }
+    if (link) {
+      const taken = await tx.user.findFirst({ where: { racerListEntryId: link, id: { not: userId } } });
+      if (taken) throw new ActionError(`That racer is already linked to ${taken.displayName}. Pick another or unlink them first.`, 409);
+    }
     const res = await tx.user.updateMany({
       where: { id: userId, status: "PENDING" },
-      data: { status: "APPROVED", approvedAt: new Date() },
+      data: { status: "APPROVED", approvedAt: new Date(), racerListEntryId: link, isRacer: link ? true : u.isRacer },
     });
     if (res.count !== 1) throw new ActionError("Already handled by another admin.", 409);
     const charity = ev.signupCents - ev.signupBalanceCents;
@@ -231,13 +247,23 @@ export async function rejectSignup(actor: User, userId: string) {
   });
 }
 
+/** Link (or unlink, with null) an account to a racer. Pending accounts just change their claim. */
 export async function matchRacer(actor: User, userId: string, entryId: string | null) {
   requireAdmin(actor);
   return run(async (tx) => {
-    await tx.user.update({
-      where: { id: userId },
-      data: { racerListEntryId: entryId, isRacer: entryId ? true : undefined },
-    });
+    const u = await fresh(tx, userId);
+    if (u.status !== "APPROVED") {
+      await tx.user.update({ where: { id: userId }, data: { claimedRacerId: entryId, isRacer: entryId ? true : u.isRacer } });
+    } else {
+      if (entryId) {
+        const taken = await tx.user.findFirst({ where: { racerListEntryId: entryId, id: { not: userId } } });
+        if (taken) throw new ActionError(`That racer is already linked to ${taken.displayName}.`, 409);
+      }
+      await tx.user.update({
+        where: { id: userId },
+        data: { racerListEntryId: entryId, isRacer: entryId ? true : u.isRacer },
+      });
+    }
     await timeline(tx, "match_racer", actor.id, null, { userId, entryId });
   });
 }
@@ -281,9 +307,44 @@ export async function uploadRacerList(actor: User, csv: string) {
   });
 }
 
+/** Add one racer to the list (also used when typing a new name into a draw). */
+export async function addRacer(actor: User, name: string, rating?: number | null) {
+  requireAdmin(actor);
+  const n = name.trim().slice(0, 40);
+  if (!n) throw new ActionError("Enter a name.");
+  const r = rating != null && rating > 0 && Number.isFinite(rating) ? rating : DEFAULT_RATING;
+  return run(async (tx) => {
+    const found = await tx.racerListEntry.findFirst({ where: { name: { equals: n, mode: "insensitive" } } });
+    if (found) return found;
+    const e = await tx.racerListEntry.create({ data: { name: n, rating: r } });
+    await timeline(tx, "add_racer", actor.id, null, { name: n });
+    return e;
+  });
+}
+
+export async function updateRacer(actor: User, id: string, data: { name?: string; rating?: number }) {
+  requireAdmin(actor);
+  const d: { name?: string; rating?: number } = {};
+  if (data.name != null) {
+    if (!data.name.trim()) throw new ActionError("Enter a name.");
+    d.name = data.name.trim().slice(0, 40);
+  }
+  if (data.rating != null) {
+    if (!(data.rating > 0)) throw new ActionError("Ratings must be above 0.");
+    d.rating = data.rating;
+  }
+  await prisma.racerListEntry.update({ where: { id }, data: d });
+}
+
 export async function deleteRacerEntry(actor: User, id: string) {
   requireAdmin(actor);
-  await prisma.racerListEntry.delete({ where: { id } });
+  const used = await prisma.heat.count({ where: { racerIds: { has: id }, state: { not: "DRAFT" } } });
+  if (used) throw new ActionError("That racer has raced or is in a published heat, so they can't be removed.");
+  await prisma.$transaction(async (tx) => {
+    const drafts = await tx.heat.findMany({ where: { racerIds: { has: id } } });
+    for (const h of drafts) await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds.filter((x) => x !== id) } });
+    await tx.racerListEntry.delete({ where: { id } });
+  });
 }
 
 // ---------- money ----------
@@ -384,8 +445,8 @@ export async function draftRound(actor: User) {
     let number: number;
     if (!last) {
       number = 1;
-      const racers = await tx.user.findMany({ where: { isRacer: true, status: "APPROVED" } });
-      if (racers.length < 2) throw new ActionError("Need at least 2 approved racers.");
+      const racers = await tx.racerListEntry.findMany();
+      if (racers.length < 2) throw new ActionError("Add at least 2 racers to the racer list first.");
       racerIds = shuffle(racers.map((r) => r.id));
     } else {
       if (last.heats.length === 1) throw new ActionError("The final has been published. No more rounds.");
@@ -407,6 +468,7 @@ export async function draftRound(actor: User) {
     const sizes = heatSizes(racerIds.length);
     const groups = chunk(racerIds, sizes);
     const maxHeat = await tx.heat.aggregate({ _max: { number: true }, where: { round: { status: "PUBLISHED" } } });
+    // Note: custom races are numbered 0 and don't take a heat number.
     const start = (maxHeat._max.number ?? 0) + 1;
     const b = defaultB(groups.length);
     const round = await tx.round.create({
@@ -427,16 +489,15 @@ export async function saveDraft(actor: User, roundId: string, heats: { id: strin
   return run(async (tx) => {
     const round = await tx.round.findUnique({ where: { id: roundId }, include: { heats: true } });
     if (!round || round.status !== "DRAFT") throw new ActionError("Round is not a draft.");
-    const before = new Set(round.heats.flatMap((h) => h.racerIds));
     const after = heats.flatMap((h) => h.racerIds);
     if (new Set(after).size !== after.length) throw new ActionError("A racer appears in two heats.");
     for (const h of heats) {
       if (h.racerIds.length > 4) throw new ActionError("A heat can have at most 4 racers.");
       if (!(h.b >= 1 && h.b <= 200)) throw new ActionError("b must be between 1 and 200.");
     }
-    // Round 1 can add or drop racers; later rounds must keep the same qualifiers.
-    if (round.number > 1 && (after.length !== before.size || after.some((id) => !before.has(id))))
-      throw new ActionError("Later rounds must keep the same qualifiers.");
+    // Any round can add, drop or move racers (the admin has the final say).
+    const known = await tx.racerListEntry.count({ where: { id: { in: after } } });
+    if (known !== after.length) throw new ActionError("Every racer must be on the racer list.");
     for (const h of heats) {
       await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds, b: h.b } });
     }
@@ -488,6 +549,8 @@ export async function editPublishedHeat(actor: User, heatId: string, racerIds: s
       throw new ActionError("Only open or locked heats can be edited. Edit the result instead.");
     if (racerIds.length < 2 || racerIds.length > 4 || new Set(racerIds).size !== racerIds.length)
       throw new ActionError("A heat needs 2 to 4 different racers.");
+    if ((await tx.racerListEntry.count({ where: { id: { in: racerIds } } })) !== racerIds.length)
+      throw new ActionError("Every racer must be on the racer list.");
     const bets = await tx.bet.findMany({ where: { heatId, status: "OPEN" } });
     for (const b of bets) await refundBet(tx, b.id, actor.id, "REFUNDED");
     const ratings = await ratingsFor(tx, racerIds);
@@ -507,7 +570,7 @@ const WIIS = ["WII1", "WII2"] as const;
 
 export async function upNextQueue(tx: Tx | typeof prisma = prisma) {
   const heats = await tx.heat.findMany({
-    where: { round: { status: "PUBLISHED" }, wiiSlot: { in: ["NONE", "UP_NEXT"] }, state: { not: "APPROVED" } },
+    where: { ...LIVE_HEAT, wiiSlot: { in: ["NONE", "UP_NEXT"] }, state: { not: "APPROVED" } },
   });
   return heats.sort((a, b) => a.wiiOrder - b.wiiOrder || a.number - b.number);
 }
@@ -585,11 +648,73 @@ export async function swapWiis(actor: User) {
   });
 }
 
+// ---------- custom races ----------
+
+/**
+ * A race outside the bracket (tie-breaker, knockout, anything). It works like a
+ * heat, but its result doesn't feed the bracket. `chances` are % chance of
+ * winning per racer (any scale; blank = use ratings). `place` puts it on a Wii
+ * now or at the front of Up next.
+ */
+export async function createCustomRace(
+  actor: User,
+  input: { label: string; racerIds: string[]; chances?: (number | null)[] | null; noBets?: boolean; b?: number; place: "WII1" | "WII2" | "UP_NEXT" },
+) {
+  requireAdmin(actor);
+  const label = input.label.trim().slice(0, 40) || "Custom race";
+  const ids = input.racerIds;
+  if (ids.length < 2 || ids.length > 4 || new Set(ids).size !== ids.length)
+    throw new ActionError("A race needs 2 to 4 different racers.");
+  const b = input.b ?? 10;
+  if (!(b >= 1 && b <= 200)) throw new ActionError("b must be between 1 and 200.");
+  return run(async (tx) => {
+    if ((await tx.racerListEntry.count({ where: { id: { in: ids } } })) !== ids.length)
+      throw new ActionError("Every racer must be on the racer list.");
+    let weights = await ratingsFor(tx, ids);
+    const ch = input.chances ?? [];
+    if (ch.some((c) => c != null)) {
+      if (ch.length !== ids.length || ch.some((c) => c == null || !(c > 0)))
+        throw new ActionError("Give every racer a winning chance above 0%, or leave them all blank.");
+      weights = ch as number[]; // Plackett-Luce: win chance is proportional to weight
+    }
+    const q = L.openingQ(weights, b);
+    const ev = await getEvent(tx);
+    const minOrder = (await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0;
+    const heat = await tx.heat.create({
+      data: {
+        roundId: null,
+        number: 0,
+        label,
+        noBets: !!input.noBets,
+        racerIds: ids,
+        b,
+        q,
+        openingQ: q,
+        state: ev.status === "NIGHT_OVER" ? "LOCKED" : "OPEN",
+        wiiSlot: "NONE",
+        wiiOrder: minOrder - 1,
+      },
+    });
+    await timeline(tx, "custom_race", actor.id, heat.id, { label, noBets: !!input.noBets });
+    if (input.place === "WII1" || input.place === "WII2") {
+      const prev = await tx.heat.findFirst({ where: { wiiSlot: input.place } });
+      if (prev)
+        await tx.heat.update({
+          where: { id: prev.id },
+          data: prev.state === "APPROVED" ? { wiiSlot: "DONE" } : { wiiSlot: "NONE", wiiOrder: minOrder - 2 },
+        });
+      await tx.heat.update({ where: { id: heat.id }, data: { wiiSlot: input.place } });
+    }
+    await fillWiis(tx);
+    return heat;
+  });
+}
+
 // ---------- betting ----------
 
 export async function placeBet(
   actor: User,
-  input: { heatId: string; racerUserId: string; line: BetLine; stake: number | "ALL_IN"; seenPayoutCents?: number },
+  input: { heatId: string; racerId: string; line: BetLine; stake: number | "ALL_IN"; seenPayoutCents?: number },
 ) {
   return run(async (tx) => {
     const ev = await getEvent(tx);
@@ -600,14 +725,18 @@ export async function placeBet(
     const heat = await tx.heat.findUnique({ where: { id: input.heatId } });
     if (!heat) throw new ActionError("Heat not found", 404);
     if (heat.state !== "OPEN") throw new ActionError("Betting is closed on this heat.", 409);
+    if (heat.noBets) throw new ActionError("No betting on this race.");
     if (user.balanceCents <= 0) throw new ActionError("Your balance is €0.00 or less. Top up with an admin to keep betting.");
     const stakeCents = input.stake === "ALL_IN" ? user.balanceCents : input.stake;
     if (input.stake !== "ALL_IN" && !ev.stakeButtonsCents.includes(stakeCents)) throw new ActionError("Pick one of the stake buttons.");
     if (stakeCents > user.balanceCents) throw new ActionError("Not enough balance for that stake.");
-    const r = heat.racerIds.indexOf(input.racerUserId);
+    const r = heat.racerIds.indexOf(input.racerId);
     if (r < 0) throw new ActionError("That racer isn't in this heat.");
-    if (heat.racerIds.includes(user.id)) {
-      if (input.racerUserId !== user.id || input.line === "ELIMINATED")
+    if (heat.racerIds.length <= 2 && input.line !== "WIN")
+      throw new ActionError("With 2 racers both go through, so only Win bets are open.");
+    const mine = user.racerListEntryId;
+    if (mine && heat.racerIds.includes(mine)) {
+      if (input.racerId !== mine || input.line === "ELIMINATED")
         throw new ActionError("You're racing in this GP: you can only back yourself to Win or Progress.");
     }
     const idx = L.bundle(heat.racerIds.length, r, input.line);
@@ -619,7 +748,7 @@ export async function placeBet(
       data: {
         userId: user.id,
         heatId: heat.id,
-        racerUserId: input.racerUserId,
+        racerId: input.racerId,
         line: input.line,
         outcomeIdx: idx,
         stakeCents,
@@ -634,11 +763,11 @@ export async function placeBet(
       { userId: user.id, type: "BET_STAKE", amountCents: -stakeCents, betId: bet.id, heatId: heat.id },
       { userId: null, type: "BET_FEE", amountCents: qt.feeCents, betId: bet.id, heatId: heat.id },
     ]);
-    const racer = await tx.user.findUnique({ where: { id: input.racerUserId } });
+    const racer = await tx.racerListEntry.findUnique({ where: { id: input.racerId } });
     await timeline(tx, "bet", user.id, heat.id, {
       betId: bet.id,
       user: user.displayName,
-      racer: racer?.displayName,
+      racer: racer?.name,
       line: input.line,
       stakeCents,
       payoutCents: qt.payoutCents,
@@ -776,7 +905,7 @@ async function settle(tx: Tx, heatId: string, order: string[], actorId: string) 
   let paid = 0;
   const now = new Date();
   for (const b of bets) {
-    const won = lineWins(b.line, b.racerUserId, order);
+    const won = lineWins(b.line, b.racerId, order);
     const payout = won ? Math.floor(b.shares * 100 + 1e-9) : 0;
     net += b.netCents;
     paid += payout;
@@ -829,6 +958,7 @@ export async function approveResult(actor: User, heatId: string) {
 async function nextRoundPublished(tx: Tx, heatId: string) {
   const heat = await tx.heat.findUnique({ where: { id: heatId }, include: { round: true } });
   if (!heat) return true;
+  if (!heat.round) return false; // custom race: never frozen
   const next = await tx.round.findFirst({ where: { number: heat.round.number + 1, status: "PUBLISHED" } });
   return !!next;
 }
@@ -858,7 +988,7 @@ export async function editApprovedResult(actor: User, heatId: string, order: str
     const s = await settle(tx, heatId, order, actor.id);
     // A next-round draft built from the old result is now stale.
     const round = await tx.heat.findUnique({ where: { id: heatId }, include: { round: true } });
-    if (round) await tx.round.deleteMany({ where: { number: round.round.number + 1, status: "DRAFT" } });
+    if (round?.round) await tx.round.deleteMany({ where: { number: round.round.number + 1, status: "DRAFT" } });
     await timeline(tx, "result_edited", actor.id, heatId, { order, ...s, by: actor.displayName });
     return s;
   });
@@ -902,7 +1032,14 @@ export async function nightOver(actor: User) {
   });
 }
 
-export async function cashOut(actor: User, donateCents: number) {
+/** "@name", "name" or a revolut.me link -> "@name". */
+export function normaliseRevolut(raw: string) {
+  const t = raw.trim().replace(/^https?:\/\/(www\.)?revolut\.me\//i, "").replace(/^@+/, "").replace(/\/+$/, "");
+  if (!/^[A-Za-z0-9._-]{3,32}$/.test(t)) return null;
+  return `@${t.toLowerCase()}`;
+}
+
+export async function cashOut(actor: User, donateCents: number, revolut?: string) {
   return run(async (tx) => {
     const ev = await getEvent(tx);
     if (ev.status !== "NIGHT_OVER") throw new ActionError("Cash out opens when the night is over.");
@@ -910,12 +1047,18 @@ export async function cashOut(actor: User, donateCents: number) {
     if (await tx.cashOut.findUnique({ where: { userId: user.id } })) throw new ActionError("You've already cashed out.");
     if (user.balanceCents <= 0) throw new ActionError("Nothing to cash out.");
     const d = Math.max(0, Math.min(user.balanceCents, Math.floor(donateCents)));
+    let handle = user.revolutHandle;
+    if (d < user.balanceCents) {
+      handle = normaliseRevolut(revolut ?? user.revolutHandle ?? "");
+      if (!handle) throw new ActionError("Enter your Revolut handle (like @dylanw) so we can pay you.");
+      await tx.user.update({ where: { id: user.id }, data: { revolutHandle: handle } });
+    }
     await post(tx, [
       { userId: user.id, type: "DONATION", amountCents: -d, actorId: user.id },
       { userId: null, type: "DONATION", amountCents: d, actorId: user.id, note: `Donation from ${user.displayName}` },
     ]);
     await tx.cashOut.create({ data: { userId: user.id, donateCents: d, payoutCents: user.balanceCents - d } });
-    await timeline(tx, "cash_out", user.id, null, { donateCents: d, user: user.displayName });
+    await timeline(tx, "cash_out", user.id, null, { donateCents: d, user: user.displayName, revolut: handle });
   });
 }
 

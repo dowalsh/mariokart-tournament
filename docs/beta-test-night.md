@@ -25,14 +25,17 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 1.3 A1 joins (Racing tonight? → No → name). **Expect:** the payment page with ref `KART-…` and "Waiting for approval". An ADMIN button in the header.
 - [ ] 1.4 Admin → Queue → approve yourself. **Expect:** the prompt "Have you received €25 from …?". Then your balance is €10.00 and the charity is €15.00.
 - [ ] 1.5 Admin → Settings: Revolut link, target, start time (e.g. today 20:00). Save. **Expect:** phones and TV say "Betting opens at 20:00".
-- [ ] 1.6 Admin → Racer list: paste a CSV (`name,rating`) with the racers' names, one with a blank rating. **Expect:** "Added N". The blank one shows ★5.
+- [ ] 1.6 Admin → Racers: paste a CSV (`name,rating`) with the racers' names, one with a blank rating. Add one more by hand with "Add a racer". **Expect:** "Added N". The blank one shows rating 5. Every racer shows an orange UNLINKED flag until someone links to them.
 - [ ] 1.7 Admin → People: make M a marshal (after they join in step 2).
 
 ## 2. Sign-ups (everyone, pre-race)
 
 - [ ] 2.1 R1 scans the QR on the TV. Racing tonight? → Yes → find their name on the list → take a selfie → Next. **Expect:** the camera opens (not the gallery) and the payment page shows `KART-NAME`.
-- [ ] 2.2 R2 picks a name that's already claimed. **Expect:** "Already claimed · admin will check", and the admin queue shows "NAME ALREADY CLAIMED".
-- [ ] 2.3 R3 taps "Not on the list? Create new". **Expect:** joins as a racer with the default rating.
+- [ ] 2.2 R2 picks a name that's already claimed. **Expect:** "Already claimed · admin will check", and the admin queue shows "RACER ALREADY CLAIMED".
+- [ ] 2.3 R3 taps "Not on the list? Create new". **Expect:** on approval, the link dropdown defaults to "New racer: R3", which adds them to the Racers list.
+- [ ] 2.3b Approve R1. **Expect:** the dialog's LINK TO RACER dropdown is preselected to the racer they picked. After approving, Admin → Racers shows ✓ R1 next to that racer, and their photo replaces the initials on heats and the TV.
+- [ ] 2.3c Try to link R2 to R1's racer. **Expect:** refused, "already linked to R1".
+- [ ] 2.3d Leave one racer on the list with no account. **Expect:** they show initials only, they still get drawn into heats, and people can bet on them.
 - [ ] 2.4 B joins as "No, just betting".
 - [ ] 2.5 Before approval, B taps a bet button. **Expect:** "Waiting for approval". B can still browse everything.
 - [ ] 2.6 A1 and A2 both open the Queue and tap Approve on the same person. **Expect:** one works, the other gets "Already handled by another admin".
@@ -40,11 +43,12 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 2.8 Approve everyone else. **Expect:** each gets €10.00, the charity goes up €15 per person, and the TV's racer grid fills with names and photos.
 - [ ] 2.9 Approved user sends a shout-out (My bets → Shout-out on the TV). **Expect:** it scrolls on the TV ticker within a few seconds. A second one inside 30 seconds is refused. An 81-character one is refused.
 - [ ] 2.10 B: My bets → Top up → €20 → "I've paid". Admin → Queue → Credit. **Expect:** B's balance goes up €20, with no fee.
-- [ ] 2.11 Admin → People: fix R2's list match with the dropdown.
+- [ ] 2.11 Admin → People: fix R2's racer link with the dropdown. Racers already linked to someone else are greyed out.
 
 ## 3. Round 1 (admin, still pre-race)
 
-- [ ] 3.1 Admin → Rounds → Draft Round 1. **Expect:** a random draw of every approved racer in heats of 3 or 4, with ratings and a worst case per heat.
+- [ ] 3.1 Admin → Rounds → Draft Round 1. **Expect:** a random draw of everyone on the Racers list (linked or not) in heats of 3 or 4, with ratings and a worst case per heat.
+- [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
 - [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal ratings) and "€5 pays". Heat 1 is on Wii 1 and Heat 2 on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
 - [ ] 3.4 Try betting and Start race during pre-race. **Expect:** neither is possible.
@@ -97,6 +101,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 - [ ] 9.1 Try Draft next round before every Round 1 heat is approved. **Expect:** refused.
 - [ ] 9.2 Finish Round 1 (lock, submit, approve, Done for each heat). Draft the next round. **Expect:** the top 2 from each heat in bracket order, with b defaulting higher (12, 15, or 20 for the final).
+- [ ] 9.2b Edit that draft: remove a qualifier, add someone knocked out, and type a new name. **Expect:** all allowed, then Publish works.
 - [ ] 9.3 Publish it. **Expect:** idle Wiis fill. Editing a Round 1 result is now refused ("frozen").
 - [ ] 9.4 Run to the final. **Expect:** Win, Progress and Eliminated all on the final. After approval there's a champion banner on phones and the TV.
 - [ ] 9.5 Bracket page and TV bracket. **Expect:** every round, with tentative results marked and approved ones final.
@@ -114,17 +119,29 @@ the qualifiers in heat order (Heat 1's top 2 with Heat 2's top 2, and so on).
 | Final | 4 | 1 heat (Heat 15) | 20 | champion |
 
 - [ ] 9b.1 Draft Round 1 with 32 racers. **Expect:** 8 heats of 4, numbered 1 to 8.
-- [ ] 9b.2 After Round 1, draft Round 2. **Expect:** 16 racers, and Heat 9 holds the top 2 from Heats 1 and 2. Admins can move racers between heats, but can't add or drop anyone.
+- [ ] 9b.2 After Round 1, draft Round 2. **Expect:** 16 racers, and Heat 9 holds the top 2 from Heats 1 and 2. You can still add, drop or move anyone before publishing.
 - [ ] 9b.3 Bracket page and the TV's bracket. **Expect:** every round side by side, qualifiers marked, and racers who were knocked out still visible in their old heats.
 - [ ] 9b.4 Two Wiis with 8 heats. **Expect:** Up next holds Heats 3 to 8 in order, and each Done pulls in the next one.
 - [ ] 9b.5 Odd numbers, e.g. 30 racers. **Expect:** Round 1 is 6 heats of 4 and 2 heats of 3. It still works down to a final of 4.
+
+## 9c. Custom races (tie-breakers, knockouts)
+
+- [ ] 9c.1 Admin → Wiis → Custom race. Label "Tie-breaker", pick 3 racers, win chances 60 / 30 / 10 → **Top of Up next**. **Expect:** it's first in Up next. When it loads, the favourite's Win odds are about 4/7.
+- [ ] 9c.2 Make one with chances that don't add to 100 (e.g. 2 / 1). **Expect:** the note says they'll be scaled. Odds price it as 67% / 33%.
+- [ ] 9c.3 Leave every chance blank. **Expect:** odds come from ratings.
+- [ ] 9c.4 Tick **No bets** and put it **On Wii 1 now**. **Expect:** it replaces whatever was on Wii 1 (that heat goes back to the top of Up next). Bet buttons are greyed out with "No betting on this race", and the start button just says START RACE.
+- [ ] 9c.5 A 2-racer custom race. **Expect:** only Win bets are open, since both racers go through.
+- [ ] 9c.6 Use "Someone new?" in the custom race form. **Expect:** the name is added to the Racers list and to the race.
+- [ ] 9c.7 Run each one: Start race, submit, approve, Done. **Expect:** it settles like a heat, doesn't appear on the bracket page, and doesn't change the next round's draft.
 
 ## 10. End of night
 
 - [ ] 10.1 Place a bet on a heat that will never run. Admin → Money → Freeze all betting. **Expect:** every open heat locks.
 - [ ] 10.2 Admin → Night → Night over. **Expect:** a warning that bets are still open, with a "Refund all open bets" button. Use it, then confirm Night over.
-- [ ] 10.3 Each user opens My bets → Cash out. Try None, Half and All, and the slider. **Expect:** the donation adds to the charity total straight away, and the rest lands on the admin payout list.
+- [ ] 10.3 Each user opens My bets → Cash out. Try None, Half and All, and the slider. **Expect:** unless they donate everything, they must enter a Revolut handle (`@name`, `name` or a revolut.me link all work). The donation adds to the charity total straight away, and the rest lands on the admin payout list.
+- [ ] 10.3b Admin → Night → payout list. **Expect:** each person's Revolut handle shows beside them, and tapping it copies it. It's also on their row in People.
 - [ ] 10.4 Admin → Night → payout list → Paid. **Expect:** that balance becomes €0.00, and you can't cash out twice.
+- [ ] 10.4b Before Night over, check there's no Cash out button anywhere. **Expect:** cash-out only appears after Night over.
 - [ ] 10.5 Ledger check one last time. **Expect:** Balanced: Yes, with the charity total matching the TV.
 
 ## 11. General

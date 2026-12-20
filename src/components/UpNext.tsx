@@ -4,7 +4,7 @@ import { StateBadge } from "./ui";
 
 /** The next heats in the shared Up next queue (they drop onto whichever Wii frees up first). */
 export function UpNext({ board, count = 2, big }: { board: PublicState; count?: number; big?: boolean }) {
-  const name = (id: string) => board.users.find((u) => u.id === id)?.name ?? "?";
+  const name = (id: string) => board.racers.find((u) => u.id === id)?.name ?? "?";
   const next = board.upNext.slice(0, count).map((id) => board.heats.find((h) => h.id === id)!).filter(Boolean);
   return (
     <div className={big ? "flex flex-col gap-2" : "flex flex-col gap-1.5"}>
@@ -15,7 +15,7 @@ export function UpNext({ board, count = 2, big }: { board: PublicState; count?: 
         next.map((h) => (
           <div key={h.id} className={`rounded-xl bg-card ${big ? "px-3 py-2" : "px-3 py-2"}`}>
             <div className="flex items-center justify-between">
-              <span className={`font-display text-gold ${big ? "text-lg" : "text-sm"}`}>HEAT {h.number}</span>
+              <span className={`font-display text-gold ${big ? "text-lg" : "text-sm"}`}>{h.label.toUpperCase()}</span>
               <StateBadge state={h.state} lockedBy={h.lockedBy} />
             </div>
             <p className={`${big ? "text-base" : "text-xs"} text-muted`}>{h.racers.map((r) => name(r.id)).join(" · ")}</p>
