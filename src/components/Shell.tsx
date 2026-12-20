@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBoard, useMe } from "@/lib/client";
-import { euro } from "@/lib/format";
+import { euro, opensText } from "@/lib/format";
 import { SettleNotifier } from "./SettleNotifier";
 
 const NAV = [
@@ -29,6 +29,7 @@ export function CharityPill({ compact }: { compact?: boolean }) {
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { data: me } = useMe();
+  const { data: board } = useBoard();
   const user = me?.me?.user;
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col">
@@ -49,6 +50,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <CharityPill />
         </div>
       </header>
+      {board?.event.status === "SETUP" && (
+        <div className="bg-cyan px-4 py-2 text-center text-sm font-extrabold text-bg">
+          PRE-RACE · {opensText(board.event.startsAt)}
+        </div>
+      )}
       {user?.status === "PENDING" && (
         <Link href="/join" className="bg-gold px-4 py-2 text-center text-sm font-extrabold text-bg">
           Waiting for approval · pay €25 ref {user.paymentRef}

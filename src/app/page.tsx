@@ -52,9 +52,13 @@ export default function NowPage() {
             <Empty>
               {tab === "ALL"
                 ? board.heats.length === 0
-                  ? "No heats yet. The admin publishes Round 1 soon."
+                  ? board.event.status === "SETUP"
+                    ? "Pre-race! Join, add your photo and send a shout-out to the TV. The heats appear once Round 1 is drawn."
+                    : "No heats yet. The admin publishes Round 1 soon."
                   : "No open heats right now."
-                : "Nothing on this Wii. Waiting for the next round."}
+                : board.event.status === "SETUP" && board.heats.length === 0
+                  ? "Pre-race! Join, add your photo and send a shout-out to the TV. The heats appear once Round 1 is drawn."
+                  : "Nothing on this Wii. Waiting for the next round."}
             </Empty>
           </div>
         ) : (

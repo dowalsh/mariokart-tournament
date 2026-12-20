@@ -343,13 +343,25 @@ export async function setRole(actor: User, userId: string, role: Role) {
 
 export async function updateSettings(
   actor: User,
-  s: { revolutUrl?: string; targetCents?: number; riskBudgetCents?: number; stakeButtonsCents?: number[] },
+  s: {
+    revolutUrl?: string;
+    targetCents?: number;
+    riskBudgetCents?: number;
+    stakeButtonsCents?: number[];
+    startsAt?: string | null;
+  },
 ) {
   requireAdmin(actor);
   if (s.stakeButtonsCents && (s.stakeButtonsCents.length !== 3 || s.stakeButtonsCents.some((x) => !(x > 0))))
     throw new ActionError("Three positive stake amounts, please.");
+  const { startsAt, ...rest } = s;
+  const data = {
+    ...rest,
+    ...(startsAt !== undefined ? { startsAt: startsAt ? new Date(startsAt) : null } : {}),
+  };
+  if (data.startsAt && isNaN(+data.startsAt)) throw new ActionError("That start time isn't valid.");
   return run(async (tx) => {
-    await tx.event.update({ where: { id: "default" }, data: s });
+    await tx.event.update({ where: { id: "default" }, data });
     await timeline(tx, "settings", actor.id, null, s);
   });
 }
@@ -461,8 +473,6 @@ export async function publishRound(actor: User, roundId: string) {
       await tx.heat.update({ where: { id: h.id }, data: { state: "OPEN", q, openingQ: q } });
     }
     await tx.round.update({ where: { id: roundId }, data: { status: "PUBLISHED", publishedAt: new Date() } });
-    const ev = await getEvent(tx);
-    if (ev.status === "SETUP") await tx.event.update({ where: { id: "default" }, data: { status: "LIVE" } });
     await fillWiis(tx);
     await timeline(tx, "publish_round", actor.id, null, { number: round.number, heats: heats.length });
   });
@@ -586,6 +596,7 @@ export async function placeBet(
     const user = await fresh(tx, actor.id);
     requireApproved(user);
     if (ev.status === "NIGHT_OVER") throw new ActionError("Betting is over for the night.");
+    if (ev.status === "SETUP") throw new ActionError("Betting opens when the night starts.");
     const heat = await tx.heat.findUnique({ where: { id: input.heatId } });
     if (!heat) throw new ActionError("Heat not found", 404);
     if (heat.state !== "OPEN") throw new ActionError("Betting is closed on this heat.", 409);
@@ -680,6 +691,7 @@ export async function refundAllOpen(actor: User) {
 export async function lockHeat(actor: User, heatId: string) {
   return run(async (tx) => {
     requireApproved(await fresh(tx, actor.id));
+    if ((await getEvent(tx)).status === "SETUP") throw new ActionError("Races start when the night starts.");
     const res = await tx.heat.updateMany({
       where: { id: heatId, state: "OPEN" },
       data: { state: "LOCKED", lockedById: actor.id, lockedAt: new Date() },
@@ -726,6 +738,7 @@ function validOrder(heat: Heat, order: string[]) {
 export async function submitResult(actor: User, heatId: string, order: string[]) {
   return run(async (tx) => {
     requireApproved(await fresh(tx, actor.id));
+    if ((await getEvent(tx)).status === "SETUP") throw new ActionError("Races start when the night starts.");
     const heat = await tx.heat.findUnique({ where: { id: heatId } });
     if (!heat) throw new ActionError("Heat not found", 404);
     if (heat.state !== "LOCKED" && heat.state !== "TENTATIVE")
@@ -848,6 +861,30 @@ export async function editApprovedResult(actor: User, heatId: string, order: str
     if (round) await tx.round.deleteMany({ where: { number: round.round.number + 1, status: "DRAFT" } });
     await timeline(tx, "result_edited", actor.id, heatId, { order, ...s, by: actor.displayName });
     return s;
+  });
+}
+
+// ---------- pre-race ----------
+
+/** Pre-race -> live: betting and racing open. */
+export async function startNight(actor: User) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    const ev = await getEvent(tx);
+    if (ev.status !== "SETUP") throw new ActionError("The night has already started.");
+    await tx.event.update({ where: { id: "default" }, data: { status: "LIVE" } });
+    await timeline(tx, "night_started", actor.id, null, {});
+  });
+}
+
+/** Undo a start by mistake. Open bets stay as they are. */
+export async function backToPreRace(actor: User) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    const ev = await getEvent(tx);
+    if (ev.status !== "LIVE") throw new ActionError("Only a live night can go back to pre-race.");
+    await tx.event.update({ where: { id: "default" }, data: { status: "SETUP" } });
+    await timeline(tx, "back_to_pre_race", actor.id, null, {});
   });
 }
 

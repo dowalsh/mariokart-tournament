@@ -52,6 +52,14 @@ async function main() {
   const open = await prisma.heat.findMany({ where: { roundId: draft.id }, orderBy: { number: "asc" } });
   check(open.every((h) => h.state === "OPEN"), "all 8 heats open");
   check(open[0].wiiSlot === "WII1" && open[1].wiiSlot === "WII2", "publishing loads Heats 1 and 2 onto the idle Wiis");
+  check((await E.getEvent()).status === "SETUP", "still pre-race after publishing");
+  await expectError(E.placeBet(bettors[0], { heatId: open[0].id, racerUserId: open[0].racerIds[0], line: "WIN", stake: 200 }), "pre-race: betting is off");
+  await expectError(E.lockHeat(bettors[0], open[0].id), "pre-race: races can't start");
+  await expectError(E.startNight(bettors[0]), "only admins start the night");
+  await E.startNight(admin);
+  await E.backToPreRace(admin);
+  await E.startNight(admin);
+  check((await E.getEvent()).status === "LIVE", "admin starts the night (and can undo once)");
   const risk = open.reduce((s, h) => s + L.worstCase(h.b, h.openingQ), 0);
   console.log(`  risk for round 1: €${risk.toFixed(2)} (ratings vary, so above the ~€199 equal-odds figure)`);
 

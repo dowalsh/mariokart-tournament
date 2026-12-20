@@ -184,6 +184,7 @@ async function buildPublicState() {
     upNext,
     event: {
       status: ev.status,
+      startsAt: ev.startsAt,
       targetCents: ev.targetCents,
       charityCents: charity,
       revolutUrl: ev.revolutUrl,
@@ -230,6 +231,7 @@ export async function getMe(userId: string) {
   if (user.status === "PENDING") canBet = { ok: false, reason: "Waiting for approval" };
   else if (user.status === "REJECTED") canBet = { ok: false, reason: "Not approved, talk to an admin" };
   else if (ev.status === "NIGHT_OVER") canBet = { ok: false, reason: "Betting is over" };
+  else if (ev.status === "SETUP") canBet = { ok: false, reason: "Betting opens when the night starts" };
   else if (user.balanceCents <= 0) canBet = { ok: false, reason: "Balance is €0.00, top up with an admin" };
   return {
     user: {

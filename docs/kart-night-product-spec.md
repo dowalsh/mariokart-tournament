@@ -1,0 +1,333 @@
+# Kart Night betting app: product spec (MVP)
+
+**Status: final review.** Every decision below is confirmed by Dylan unless it appears in section 13 ("To confirm"). Nothing in sections 1 to 12 should be reopened during the build.
+Owner: Dylan · Last updated: 20/12/2026
+
+How to read this:
+- Sections 1 to 7 are the rules. Section 8 is the journeys, section 9 the edge cases, section 10 the data model, section 11 the maths, section 12 the acceptance tests.
+- Sign-in, database and app skeleton come from another of Dylan's projects (he'll point to it). This spec only lists what they must do.
+- Everything marked v2 is out of scope and listed in section 14.
+
+---
+
+## 1. Overview
+
+- An annual Mario Kart charity tournament night, with a betting web app for phones and a TV board.
+- About 30 racers and about 40 people in total (racers included). The app must cope with any number on the night.
+- Website / web app only, opened from a QR code. No native app. A separate read-only TV page.
+- Euros and cents throughout. Irish conventions: €1,250.50, dates as DD/MM/YYYY, Irish/UK spelling, traditional fractional odds.
+- **Everything is viewable without signing in.** An account is only needed to bet, lock, submit or confirm results, or do admin work.
+- Money moves by cash or Revolut to one admin Revolut account. The app is only a ledger.
+- Money raised goes to the charity: €15 of every sign-up, a 5% fee on every bet, all house profit, and any donations at cash-out.
+
+## 2. Roles and permissions
+
+Four levels. A racer is any user with a place in the bracket; racing doesn't change permissions.
+
+| Action | Visitor (not signed in) | Pending | Approved | Marshal | Admin |
+|---|---|---|---|---|---|
+| View everything (board, odds, bracket, leaderboard, anyone's bets, TV) | Yes | Yes | Yes | Yes | Yes |
+| Sign up | Yes | | | | |
+| Place a bet | No | No | Yes | Yes | Yes |
+| Lock a heat | No | No | Yes | Yes | Yes |
+| Submit, confirm or contest a result | No | No | Yes | Yes | Yes |
+| Unlock a heat | No | No | No | Yes | Yes |
+| Approve a result | No | No | No | Yes | Yes |
+| Edit an approved result | No | No | No | No | Yes |
+| Approve or reject sign-ups, match racers to the list | No | No | No | No | Yes |
+| Credit top-ups, adjustments, void bets, payouts | No | No | No | No | Yes |
+| Bracket publishing, Wii assignment, b slider, settings, freeze/refund all, Night over | No | No | No | No | Yes |
+
+- About 2 admins and 3 to 4 marshals on the night. Admins make other users marshals or admins from the admin panel.
+- Admins and marshals can bet like anyone else, under the same rules.
+- Money is admin-only. Marshals flag issues to an admin in person.
+
+## 3. Tournament format
+
+- **Heat = one GP** (usually 4 races, not always). The app only records the final GP standings: the racers ranked 1 to 4 (or 1 to 3).
+- **Knockout:** heats of 4, or 3 where numbers don't divide evenly. The top 2 of every heat progress. When 4 or fewer racers remain, that heat is the final. With 32 racers: 32 → 16 → 8 → 4 → champion, 15 heats.
+- **Round 1 draw:** the app draws heats at random. An admin reviews it, can edit any heat (move or swap racers), and then publishes.
+- **Later rounds:** a fixed bracket. Next-round heat k takes the top 2 from heats 2k−1 and 2k. Where heat counts are odd, the app proposes heats of 3 or 4 and the admin edits. The admin reviews, sets b, and publishes as for Round 1.
+- **A round can only be published once every heat in the previous round is Approved.** Results of a round are frozen once the next round is published.
+- **Two Wiis:** two heats can run at once. The admin panel has a simple "Up next" control: each Wii has a "Now racing" slot, and the admin assigns any open heat to Wii 1 or Wii 2 and can swap or reorder at any time.
+- **No-show or withdrawal:** the heat goes ahead, the missing racer is ranked 4th (or last), and their bets stand.
+- **Heat edited after bets** (an admin swaps a racer in a published heat): all bets on that heat are refunded in full, fee included.
+
+### Heat states
+
+| State | Meaning | Moves on when |
+|---|---|---|
+| Open | Betting allowed. All heats in a round open the moment the round is published | Any approved user taps Lock |
+| Locked | No betting. Being raced | A result is submitted (→ Tentative). A marshal or admin can unlock (→ Open) |
+| Tentative | Result submitted. The heat's display switches to a results view: finishing order, submitter's name, confirms/contests, and **tentative payouts** (who won what on this heat), all marked with a TENTATIVE flag. Others can Confirm or Contest | A marshal or admin taps Approve |
+| Approved | Same results view with the TENTATIVE flag removed; payouts are now real and credited. Bets settled, house profit swept to the charity, winners move into the next round's draft | An admin can edit the result (re-settles) until the next round is published |
+
+Wii assignment ("Up next", "Wii 1", "Wii 2", "Done") is separate from the heat state and only affects what's shown where.
+
+**Wii flow (added 16/12):** an Approved heat stays on its Wii (results view) until a marshal or admin taps **Done**. Done is only allowed once the result is Approved. The first heat in the shared **Up next** queue then drops onto that Wii automatically. The queue fills itself with every published heat not yet on a Wii, in heat order; admins can reorder it or put a heat on a Wii by hand (the heat it replaces goes back to the front of the queue). The next manual step is **Start race** (the Lock button). Publishing a round fills any idle Wii. Phones and the TV show the next 2 heats in Up next.
+
+## 4. Betting
+
+### 4.1 Bet lines (every heat, including the final)
+
+For each racer in a heat:
+- **Win:** finishes 1st.
+- **Progress:** finishes 1st or 2nd.
+- **Eliminated:** finishes 3rd or 4th (3rd in a heat of 3).
+
+No other bet types in the MVP. No long-range bets.
+
+### 4.2 Who can bet on what
+
+- In a GP you are racing in, you can only bet **Win or Progress on yourself**. No Eliminated on yourself, and no bets on any rival in that GP.
+- In GPs you are not racing in, you can bet on anything.
+- You can't bet with a balance of €0 or less, including a negative balance after a re-settlement.
+- You can bet both sides (e.g. Progress and Eliminated on the same racer). It's allowed and harmless.
+
+### 4.3 Stakes
+
+- The board shows the payout for a **€5** bet on every button.
+- Tapping a button opens the confirm sheet with **€2 / €5 / €10 / ALL IN**, each showing its exact payout. Admins can change the three amounts in settings.
+- ALL IN stakes the whole balance. No typed amounts and no separate cap.
+- The 5% fee comes out of the stake: €5 → €0.25 to the charity, €4.75 buys shares.
+- The payout is **locked at the moment of the bet**. Bigger stakes get a slightly lower multiple (price impact), and the sheet shows this honestly.
+- **Price moved:** the server re-quotes at execution. If the payout is within 5% of what the user saw, it's accepted automatically. If it dropped more, the user is asked to confirm the new payout.
+- No cash-out button. Bets stand until settled or voided.
+
+### 4.4 Pricing (LMSR)
+
+- Each heat is one LMSR market. Its outcomes are every possible (1st, 2nd) pair: 12 for a heat of 4, 6 for a heat of 3.
+- Win, Progress and Eliminated are bundles of those outcomes, so all prices in a heat always agree.
+- **b (liquidity)** is set per round with a slider in the round-publishing flow (editable per heat there). Defaults: Round 1 = 10, quarters = 12, semis = 15, final = 25. b is fixed once a heat opens.
+- The slider shows its € risk: the worst case per heat, the total for the round, the total for all heats still to run, and the amount already committed, against the night's risk budget (default €450, editable in settings).
+- **Opening odds** come from each racer's rating (from the CSV). Equal ratings give equal odds. The ratings are dummy values in the beta.
+- No house betting account and no manual odds overrides.
+
+### 4.5 What users see
+
+- On each racer: the money riding on them, **"+€45 · −€10"** (+ = total staked on their Win and Progress, − = total staked on their Eliminated).
+- On each bet button: the fractional odds at the current price (after the fee), e.g. **11/4**, plus "€5 pays €12.33".
+- **No % chances anywhere in the UI.**
+
+## 5. Lock, results and settlement
+
+- **Lock:** any approved user can tap Lock on an open heat, with a confirm step ("Lock betting on Heat 5?"). Everyone sees "🔒 Locked by Tadhg". Marshals and admins can unlock.
+- There's no automatic refund window. A missed lock is just a miss. Every bet and event is timestamped, and admins can void any individual bet, which refunds the stake and fee.
+- **Result:** any approved user submits the finishing order by tapping the racers 1st to 4th. The heat becomes Tentative and shows who submitted it.
+- Other approved users can **Confirm** or **Contest** it. A contest is just a flag.
+- A marshal or admin taps **Approve**, seeing who submitted, confirmed and contested. Only then do bets settle.
+- **Settlement:** each winning bet pays shares × €1 into the bettor's balance. Losing bets pay nothing. The heat's house result (net stakes − payouts) goes to the charity total. It can be negative, which lowers the total.
+- **Admin edits an approved result** (only before the next round is published): the old payouts and house sweep are reversed and recalculated. Balances may go negative. Negative balances are flagged on the admin panel, and those users can't bet until they're back above €0.
+
+## 6. Money and ledger
+
+- **Sign-up:** €25 for everyone, racing or not. On approval, €10 goes into their balance and €15 to the charity, in one step. The admin is prompted "Have you received €25 from [name]? (Ref KART-NAME)" before approving.
+- **Top-up:** the person pays the admin's Revolut or cash, and an admin enters any amount, which is credited one-for-one. No fee on top-ups.
+- **Bet:** −stake from the balance. 5% of the stake goes to the charity.
+- **Charity total** = €15 per approved sign-up + bet fees + house results from approved heats + donations ± admin adjustments − fees on refunded bets. It's shown live everywhere, next to the fundraising target (e.g. "€1,240 of €2,000"). The target is editable in the admin panel.
+- **Shared admin queue:** both admins see the same queue of pending sign-ups and top-up requests, and each item can only be actioned once.
+- **Freeze and refund buttons (admin):** "Freeze all betting" locks every open heat at once. "Refund all open bets" refunds every unsettled bet.
+- **Start the night (admin):** moves the event from pre-race to live (see 7.4).
+- **Night over (admin):** betting ends for good and everything stays viewable. Each user's balance gets a **Cash out** button, which opens a dialog where they choose how much to donate to the charity (slider or quick buttons: none, half, all). The donation adds to the charity total immediately. The rest goes onto the admin payout list. The admin pays by cash or Revolut and taps **Paid**, which sets that balance to €0.00.
+- Every balance change is an append-only ledger entry, in integer cents. Payouts round down to the cent, and the leftover goes to the charity.
+
+## 7. Screens
+
+### 7.1 Phone (visitors see everything; betting buttons prompt sign-up)
+
+| Screen | Shows |
+|---|---|
+| Sign up | "Racing tonight?" Yes: pick your name from the list or tap "Create new". No: type a name. Optional live selfie (camera, not gallery). Final page: "Pay €25 to [Revolut link] with reference KART-NAME", then "Waiting for approval" |
+| Now (home) | Tabs for Wii 1 / Wii 2 (plus "All open heats"). Each heat: state (Open / 🔒 Locked by X / Tentative / Approved), racers with photo, "+€ · −€", and Win / Progress / Eliminated buttons with fractional odds and "€5 pays €X". Lock button. Submit result button when Locked. Confirm / Contest on a tentative result. Your balance and the charity total vs target in the header |
+| Confirm bet | Racer, line, €2 / €5 / €10 / ALL IN with exact payouts, the €-fee to charity, balance after, Confirm |
+| Bracket | All rounds and heats, with tentative results marked and approved results final |
+| Leaderboard | Everyone by current balance, highest first |
+| My bets | Open bets with their locked payout, settled bets (won, lost, refunded, voided), balance history |
+| Someone's bets | Tap any name anywhere to see their bets and balance |
+| Marshal extras | Unlock and Approve buttons inline on Now |
+| Admin panel | Shared queue (sign-ups with the €25 prompt, top-ups). Racer list CSV upload (name, rating) and matching sign-ups to list names. Round publishing: draft heats, edit, b slider with the risk meter, Publish. Up next / Wii 1 / Wii 2 assignment. Results queue. Timeline (see 9). Void bet. Adjustments with a note. Roles. Settings (Revolut link, target, risk budget, stake buttons). Freeze all / Refund all. Night over and the payout list with Paid buttons. Negative-balance flags |
+
+Notifications are in-app only: a pop-up when your bet settles, a live balance, and a "While you were away" summary when you reopen the app. No push or SMS.
+
+### 7.2 TV board (fixed URL, no sign-in, read-only, 16:9)
+
+- **Always on screen:** the "Scan to join" QR code with a short URL, and the charity total vs target in the top right.
+- **Bottom:** a scrolling news-style ticker of recent results and recent bets ("Niamh €5 Win Will @ 3/1").
+- **Main area cycles** (about 15 seconds each): Wii 1 heat → Wii 2 heat → Bracket / leaderboard. A heat screen shows racers, "+€ · −€", current odds and state.
+- Design direction: "Race HUD" style (see the design canvas). Colours and type go in theme tokens.
+
+## 8. User journeys
+
+Each journey: steps, then states, errors and the realtime updates it triggers.
+
+**J1. Join (racer or bettor)**
+1. Scan the QR code → home (viewable). Tap any bet button or "Join" → Sign up.
+2. "Racing tonight?" Yes → search the racer list and pick a name, or "Create new". No → type a name.
+3. Optional selfie → sign-in step from the skeleton app.
+4. Payment page: Revolut link, amount €25, reference KART-NAME. "I've paid" → Pending.
+5. Pending: browse everything, and bet buttons show "Waiting for approval".
+6. Approved → toast "You're in! €10 to bet with", and the balance shows €10.00.
+- Errors: a list name already claimed → allowed but flagged for an admin. Rejected → "Not approved, talk to an admin", can't bet.
+
+**J2. Return:** sessions stay signed in all night. A locked-out user gets help from an admin (via the skeleton's account recovery).
+
+**J3. Place a bet**
+1. On Now, tap e.g. "Win · 11/4 · €5 pays €12.33" on a racer in an Open heat.
+2. The confirm sheet opens with €5 selected. Switch to €2 / €10 / ALL IN, each showing its payout.
+3. Confirm → the server re-prices. Within 5% → done. Otherwise → "Odds moved: €5 now pays €X. Confirm?"
+4. Success: the balance drops, the bet appears in My bets, the board and TV update the odds and +€/−€, and the ticker shows the bet.
+- Blocked with a message: heat not Open; balance ≤ €0 or below the stake; own-GP rule (the button is hidden or disabled with "You're racing in this GP").
+
+**J4. Lock a heat:** tap Lock → confirm → the heat is Locked for everyone, showing "Locked by X". Bets placed at the same instant are refused.
+
+**J5. Submit a result:** on a Locked heat, tap Submit result → tap the racers in finishing order → review → Submit. The heat becomes Tentative: on phones and the TV its display switches to the results view (order, "Submitted by X", list of winning bets with their tentative payouts, TENTATIVE flag). On approval the flag disappears and the payouts are credited.
+
+**J6. Confirm or contest:** on a Tentative heat, tap Confirm ✓ or Contest ⚑. The names appear on the result.
+
+**J7. Approve (marshal or admin):** the results queue shows the order, the submitter, confirmers and contesters, plus a preview of the payouts and the house result. Approve → settle → winners get a pop-up, balances update, the charity total updates, and the racers progress to the next round's draft.
+
+**J8. Unlock (marshal or admin):** tap Unlock on a Locked heat → Open.
+
+**J9. Admin: before the night:** upload the racer CSV (name, rating), set the Revolut link, fundraising target, risk budget and stake buttons, and make marshals.
+
+**J10. Admin: approve a sign-up:** the shared queue shows the name, racing yes/no, list match and reference. Prompt: "Received €25?" → Approve (+€10 balance, +€15 charity) or Reject. Match or re-match to a list name.
+
+**J11. Admin: top-up:** pick a person, enter the amount, confirm → balance credited.
+
+**J12. Admin: publish a round:** the app drafts the heats (random for Round 1, fixed bracket afterwards) → the admin edits → sets b with the slider and checks the risk meter → Publish → all its heats open.
+
+**J13. Admin: run the Wiis:** drag or assign open heats to "Wii 1", "Wii 2" or "Up next", and swap them at any time. Now and the TV follow.
+
+**J14. Admin: fix things:** void a bet (refunds stake and fee). Edit a published heat's racers (refunds all its bets). Edit an approved result (re-settle, before the next round is published). Make an adjustment with a required note. Freeze all betting. Refund all open bets.
+
+**J15. Admin: timeline:** for each heat, newest first: bets (who, line, stake, payout, time), locks and unlocks, the result submission, confirms and contests, approval. Each bet has a Void button.
+
+**J16. Night over:** the admin taps Night over (it warns if any bets are still open and offers "Refund all open bets"). Every user's balance button becomes Cash out → the donate dialog → Confirm. The donation goes to the charity at once, and the rest goes onto the admin payout list. The admin pays and taps Paid.
+
+**J17. TV:** open the fixed URL on the TV and leave it running.
+
+## 9. Business rules and edge cases
+
+1. Heats of 3: same three lines. Eliminated = 3rd. 6 pair outcomes.
+2. No-show or withdrawal: ranked last. Bets stand.
+3. A heat edited after bets: all its bets refunded.
+4. Result edits are allowed only until the next round is published. After that, results are frozen.
+5. A negative balance after a re-settle is allowed, flagged for admins, and the user can't bet until it's above €0.
+6. Duplicate claim of a list name: flagged for an admin to match.
+7. Bets on a heat that never runs: refunded via "Refund all open bets" or individual voids.
+8. Price moved by more than 5% between quote and execution: re-confirm.
+9. Two bets at the same instant: processed in order with a lock on that heat's market. Each gets its own price.
+10. A bet arriving after a lock (race condition): refused.
+11. Rounding: integer cents. Payouts round down, and remainders go to the charity.
+12. Audit: every admin and marshal action is logged with who and when, and shown on the timeline.
+13. Ratings: CSV values must be > 0. Missing or blank means the default (equal) rating.
+
+## 10. Data model (starting point)
+
+| Entity | Key fields |
+|---|---|
+| User | id, display_name, photo_url, role (pending, approved, marshal, admin, rejected), is_racer, racer_list_id (nullable), payment_ref, created_at |
+| RacerListEntry | id, name, rating, claimed_by_user_id (nullable) |
+| Event | id, status (setup = pre-race, live, night_over), starts_at (optional), revolut_url, target_cents, risk_budget_cents, stake_buttons_cents [3], fee_bps (500) |
+| Round | id, number, status (draft, published), published_at |
+| Heat | id, round_id, number, racer_user_ids [3 or 4], state (open, locked, tentative, approved), wii_slot (none, up_next, wii1, wii2, done), b, locked_by, locked_at |
+| Market | heat_id, outcomes [(1st, 2nd) pairs], q [per outcome], opening_prices |
+| Result | id, heat_id, order [user ids], version, submitted_by, submitted_at, approved_by, approved_at |
+| ResultVote | result_id, user_id, kind (confirm, contest), at |
+| Bet | id, user_id, heat_id, racer_user_id, line (win, progress, eliminated), outcome_ids [bundle], stake_cents, fee_cents, net_cents, shares, quoted_payout_cents, status (open, won, lost, voided, refunded), created_at, settled_at |
+| LedgerEntry | id, user_id (null = charity), type, amount_cents, bet_id, heat_id, actor_id, note, created_at |
+| TimelineEvent | id, heat_id, type, actor_id, payload, created_at |
+
+Ledger entry types: signup_balance, signup_charity, topup, bet_stake, bet_fee, payout, refund_stake, refund_fee (charity −), resettle_reversal, house_result (charity ±), adjustment, donation (user −, charity +), paid_out.
+
+Realtime: odds and +€/−€ per heat, heat state, results, balances (own), charity total, ticker events, Wii assignment. Every phone and the TV update without refreshing, within 2 seconds.
+
+## 11. Formulas
+
+**Market:** outcomes are the (1st, 2nd) pairs. q_o = shares sold for outcome o. The cost function is C(q) = b · ln Σ_o e^(q_o / b). Price p_o = e^(q_o/b) / Σ e^(q/b).
+
+**Bundles:** Win(r) = pairs with r 1st. Progress(r) = pairs containing r. Eliminated(r) = pairs not containing r.
+
+**Buying a bundle B with stake S:** net = 0.95 S. With S_B = Σ_{o∈B} e^(q_o/b), S_N = the rest and Z = S_B + S_N, the shares are n = b · ln( (Z · e^(net/b) − S_N) / S_B ). Add n to q_o for every o in B. The payout if the bundle wins is n × €1 (rounded down to the cent).
+
+**Board odds (current price):** p_B = S_B / Z. Decimal odds = 0.95 / p_B. Fractional odds = (decimal − 1), rounded **down** to the nearest standard bookmaker fraction (1/10, 1/8, 1/6, 1/5, 1/4, 2/7, 1/3, 2/5, 4/9, 1/2, 8/15, 4/7, 8/13, 4/6, 8/11, 4/5, 5/6, 10/11, Evens, 11/10, 6/5, 5/4, 11/8, 6/4, 13/8, 7/4, 15/8, 2/1, 9/4, 5/2, 11/4, 3/1, 10/3, 7/2, 4/1, 9/2, 5/1, 11/2, 6/1, 13/2, 7/1, 15/2, 8/1, 9/1, 10/1, 11/1, 12/1, 14/1, 16/1, 20/1, 25/1, 33/1, 40/1, 50/1, 66/1, 100/1).
+
+**Opening odds from ratings** (Plackett–Luce, w = rating): P(i 1st, j 2nd) = (w_i / W) × (w_j / (W − w_i)), where W = the sum of the heat's ratings. Initial q_o = b · ln P(o). Equal ratings give every pair 1/12.
+
+**Worst case per heat** = b × ln(1 / smallest opening pair price). With equal odds: b × ln(12) for a heat of 4 (€24.85 at b = 10) and b × ln(6) for a heat of 3.
+
+**House result at settlement** = Σ net stakes − Σ payouts for that heat (excluding voided and refunded bets).
+
+**Defaults, 32 racers, equal odds:** 8 × €24.85 + 4 × €29.82 + 2 × €37.27 + 1 × €62.12 ≈ €455 theoretical worst case. Realistic results are far lower, and simulations suggest the house roughly breaks even to slightly positive, with the 5% fee on top.
+
+## 12. Acceptance tests
+
+**Invariants (after every action)**
+- Money in (approved sign-ups + top-ups) = Σ balances + charity total + Σ paid out + Σ net stakes held in unsettled markets.
+- No balance goes below €0 from betting. Only re-settlement can make it negative.
+- In every heat: the Win prices sum to 100%, each racer's Progress + Eliminated = 100%, and the Progress prices sum to 200% (within rounding).
+- No heat's house loss exceeds its worst case formula.
+- Σ fees = 5% of Σ stakes of non-refunded, non-voided bets.
+
+**Scripted night**
+1. Upload a 32-name CSV. 32 racers and 8 bettors sign up, and 2 admins approve them all from the shared queue, each seeing the €25 prompt. Charity = €600, each balance = €10.
+2. Publish Round 1 (random draw, one edit, b = 10). All 8 heats open. The risk meter shows ~€199 for the round.
+3. Place 20 bets across two heats with €2, €5, €10 and ALL IN. Odds and +€/−€ update on phones and TV within 2 seconds. Own-GP rules are enforced.
+4. Two bets on the same line at the same instant: both execute, the second at a worse price. A >5% move triggers re-confirm.
+5. Assign heats to Wii 1 and Wii 2. Lock Heat 1. Further bets are refused, and the TV shows who locked it. A marshal unlocks and re-locks.
+6. Submit a result. Someone contests and someone confirms. A marshal approves. Payouts equal shares × €1, the house result reaches the charity total, and winners progress.
+7. An admin edits Heat 1's approved result. Re-settlement leaves one user negative. They're flagged and blocked from betting.
+8. An admin voids one bet and edits one published heat's racers. Those bets are refunded with fees.
+9. Run every round to the final (with Win, Progress and Eliminated). A round can't be published until the previous one is fully approved.
+10. Freeze all → Refund all open bets → Night over. Users cash out with donations. The charity total jumps. Paid sets each balance to €0.00, and the invariants still hold.
+11. Signed out: every screen and the TV are viewable, and bet buttons prompt sign-up.
+
+**Pricing unit tests**
+- A fresh equal-rated heat of 4 prices every Win at 25% and shows 11/4.
+- A €5 Win bet at b = 10 on a 25% racer pays €12.33 and moves the price to about 53%.
+- Splitting a €10 bet into two €5 bets gives the same total shares.
+- Buying Progress then Eliminated with equal shares costs exactly those shares in net stake (no arbitrage).
+- The worst case matches the formula for equal and seeded openings.
+
+### 7.4 Pre-race mode (added 20/12)
+
+- The event starts in **pre-race** mode. An admin taps **Start the night** (admin panel, Night) to open betting and racing. An admin can switch back to pre-race if it was started by mistake; open bets stay as they are.
+- **Allowed in pre-race:** sign-ups, approvals, top-ups, photos, shout-outs, racer list, settings, roles, drafting and publishing Round 1 (heats and opening odds are visible).
+- **Off in pre-race:** betting, Start race (lock), submitting results. Bet buttons show greyed out.
+- **Optional start time** in settings, shown as "Betting opens at 20:00" on phones (a banner) and the TV.
+- **TV in pre-race:** a "Starts soon" screen with a large QR code, the charity total, the start time and the approved racers with photos. The ticker runs as normal (shout-outs).
+
+### 7.3 Shout-outs (message feature)
+
+- Any approved user can post a short message.
+- It appears **only in the TV's bottom ticker**, mixed with results and bets. No banner and no phone pop-ups.
+- Built with defaults: free, up to 80 characters, any approved user, one every 30 seconds per person, admins can delete. No pinned admin announcements.
+
+## 13. To confirm in final review
+
+1. Opening odds formula: Plackett–Luce with weight = rating (section 11), and should there be a 2% floor per pair to cap long-shot risk?
+2. Default risk budget of €450, given that the defaults with a full final come to ~€455. Lower the final to b = 20 (≈ €50) to fit, or raise the budget?
+3. The phone screen list in section 7.1 (no objections so far).
+4. A user can make others marshals or admins only if they're an admin (assumed).
+5. Shout-outs (7.3): Q81 to Q84.
+
+## 14. v2 backlog
+
+- Seeding algorithm (ELO-style) from previous years' data. Time trials on arrival to seed heats and/or odds.
+- Racer stats and profiles from previous years.
+- Extra bet types: Run bets (makes semis/final, wins it all), tournament winner, over/under, head-to-heads, money back if 2nd.
+- Raising b mid-heat while keeping prices (market rescale).
+- TV interrupt screens (lock, result, long shot, big win, donation).
+- Best and worst bettor tables by profit.
+- "Tip the house" prompt after a winning bet.
+- Web push, or shipping inside Dylan's Capacitor app (Rogha) for native push and Rogha sign-ups.
+- Charity name and logo branding.
+
+## 15. Decision log (summary)
+
+- 15/12: LMSR chosen over parimutuel (house risk accepted, funded by sign-ups). Charity = €15 sign-up + 5% bet fee + house profit. Results: submit → confirm/contest → approve.
+- 16/12: GP racing bets only, Run bets dropped. Lines: Win / Progress / Eliminated, including the final. Own-GP: back yourself only. Ratings field with dummy data. Random Round 1 draw, then a fixed bracket, with an admin gate each round. Two Wiis, two heats at once. Pure LMSR with a €5 default display, €2/€5/€10/ALL IN. Risk budget about €450. b slider per round, fixed once open. Fee briefly moved to top-ups, then reverted to per bet. No % in the UI; +€/−€ and fractional odds instead. No cash-out button; Night over with a donate dialog. Marshal role. No refund window; admins void bets via the timeline. In-app notifications only. Everything public without sign-in.
+
+Earlier version with full per-item history: kept at /mnt/project-files/spec/archive/ (round 18 snapshot).
+- 16/12: Approved results stay on their Wii until Done; Up next auto-loads onto the freed Wii.
+- 20/12: Pre-race mode with a global Start the night switch. Hosting: fully standalone at mk.dylanwalsh.ie (own DB and auth).

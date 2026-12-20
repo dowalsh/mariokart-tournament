@@ -24,6 +24,7 @@ async function run<T = unknown>(type: string, payload: Record<string, unknown> =
 }
 const quiet = (p: Promise<unknown>) => p.catch(() => {});
 const toCents = (s: string) => Math.round(parseFloat(s.replace(",", ".")) * 100);
+const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 export default function AdminPage() {
   const { data: me } = useMe();
@@ -45,6 +46,9 @@ export default function AdminPage() {
       <header className="flex items-center justify-between bg-panel px-4 py-3">
         <Link href="/" className="text-sm font-bold text-muted">← App</Link>
         <h1 className="hud-title text-2xl">ADMIN</h1>
+        {data.event.status === "SETUP" && (
+          <button className="rounded-lg bg-cyan px-2 py-1 text-[11px] font-extrabold text-bg" onClick={() => setTab("Night")}>PRE-RACE</button>
+        )}
         <span className="font-display text-pink">{euro(board.event.charityCents)}</span>
       </header>
       {!data.invariants.balanced && (
@@ -631,6 +635,7 @@ function SettingsTab({ data }: { data: Admin }) {
     target: (ev.targetCents / 100).toString(),
     budget: (ev.riskBudgetCents / 100).toString(),
     stakes: ev.stakeButtonsCents.map((c) => (c / 100).toString()),
+    startsAt: ev.startsAt ? toLocalInput(new Date(ev.startsAt)) : "",
   });
   const field = (label: string, value: string, on: (v: string) => void, id: string) => (
     <div>
@@ -644,6 +649,10 @@ function SettingsTab({ data }: { data: Admin }) {
         {field("REVOLUT LINK", s.revolutUrl, (v) => setS({ ...s, revolutUrl: v }), "rev")}
         {field("FUNDRAISING TARGET (€)", s.target, (v) => setS({ ...s, target: v }), "target")}
         {field("RISK BUDGET (€)", s.budget, (v) => setS({ ...s, budget: v }), "budget")}
+        <div>
+          <label className="label" htmlFor="starts">START TIME (OPTIONAL, SHOWN IN PRE-RACE)</label>
+          <input id="starts" type="datetime-local" className="input" value={s.startsAt} onChange={(e) => setS({ ...s, startsAt: e.target.value })} />
+        </div>
         <div>
           <span className="label">STAKE BUTTONS (€)</span>
           <div className="grid grid-cols-3 gap-2">
@@ -664,6 +673,7 @@ function SettingsTab({ data }: { data: Admin }) {
                     targetCents: toCents(s.target),
                     riskBudgetCents: toCents(s.budget),
                     stakeButtonsCents: s.stakes.map(toCents),
+                    startsAt: s.startsAt ? new Date(s.startsAt).toISOString() : null,
                   },
                 },
                 "Saved",
@@ -681,10 +691,32 @@ function SettingsTab({ data }: { data: Admin }) {
 // ---------- Night over ----------
 function NightTab({ data }: { data: Admin }) {
   const [confirm, setConfirm] = useState(false);
+  const [start, setStart] = useState(false);
   const over = data.event.status === "NIGHT_OVER";
   const unpaid = useMemo(() => data.cashOuts.filter((c) => !c.paidAt), [data.cashOuts]);
+  const status = data.event.status;
   return (
     <>
+      <Card title="Start the night">
+        {status === "SETUP" ? (
+          <>
+            <p className="mb-3 text-sm text-muted">
+              Pre-race mode: people can sign up, get approved, top up, add photos and send shout-outs. You can draft and publish
+              Round 1 so the odds show, but betting and racing stay off until you start.
+            </p>
+            <button className="btn-go" onClick={() => setStart(true)}>Start the night</button>
+          </>
+        ) : status === "LIVE" ? (
+          <>
+            <p className="mb-3 text-sm text-go">The night is live: betting and racing are open.</p>
+            <button className="text-sm text-muted underline" onClick={() => quiet(run("backToPreRace", {}, "Back in pre-race"))}>
+              Started by mistake? Back to pre-race
+            </button>
+          </>
+        ) : (
+          <p className="text-sm text-muted">The night is over.</p>
+        )}
+      </Card>
       <Card title="Night over">
         {over ? (
           <p className="text-go">The night is over. Everyone can cash out from My bets.</p>
@@ -721,6 +753,14 @@ function NightTab({ data }: { data: Admin }) {
           </div>
         ))}
       </Card>
+      <Confirm
+        open={start}
+        title="Start the night?"
+        body="Betting opens on every published heat, and people can start races."
+        confirmLabel="Start"
+        onClose={() => setStart(false)}
+        onConfirm={() => quiet(run("startNight", {}, "We're live! 🏁").then(() => setStart(false)))}
+      />
       <Confirm
         open={confirm}
         title="End the night?"

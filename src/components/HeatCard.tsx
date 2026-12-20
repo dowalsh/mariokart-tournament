@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { act, ApiError, type MeData } from "@/lib/client";
-import { euro, LINE_LABEL, ordinal } from "@/lib/format";
+import { euro, LINE_LABEL, opensText, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { ResultSheet } from "./ResultSheet";
@@ -37,6 +37,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
   const [resultOpen, setResultOpen] = useState<null | "submit" | "edit">(null);
   const [busy, setBusy] = useState(false);
   const nightOver = board.event.status === "NIGHT_OVER";
+  const preRace = board.event.status === "SETUP";
 
   async function run(type: string, payload: Record<string, unknown>, ok?: string) {
     setBusy(true);
@@ -70,7 +71,11 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
           <h2 className="hud-title text-4xl leading-none">HEAT {heat.number}</h2>
         </div>
         <div className="flex flex-col items-end gap-1 rounded-xl border-2 border-line bg-panel px-2.5 py-1.5">
-          <StateBadge state={heat.state} lockedBy={heat.lockedBy} />
+          {preRace && heat.state === "OPEN" ? (
+            <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>
+          ) : (
+            <StateBadge state={heat.state} lockedBy={heat.lockedBy} />
+          )}
         </div>
       </div>
 
@@ -112,7 +117,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
                       {LINES.map((line) => {
                         const L = r.lines[line];
                         const blockedOwnGp = racingHere && (r.id !== viewer?.id || line === "ELIMINATED");
-                        const disabled = heat.state !== "OPEN" || nightOver || blockedOwnGp;
+                        const disabled = heat.state !== "OPEN" || nightOver || preRace || blockedOwnGp;
                         const style =
                           line === "WIN" ? "bg-gold text-bg" : line === "PROGRESS" ? "bg-go text-[#062014]" : "border-2 border-line2 text-ink";
                         return (
@@ -135,6 +140,9 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
               );
             })}
           </div>
+          {preRace && (
+            <p className="px-4 pt-2 text-xs font-bold text-cyan">Pre-race: {opensText(board.event.startsAt).toLowerCase()}.</p>
+          )}
           {racingHere && heat.state === "OPEN" && (
             <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this GP: you can only back yourself to Win or Progress.</p>
           )}
@@ -143,12 +151,12 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
 
       {/* Actions */}
       <div className="flex flex-col gap-2 px-3 pt-3">
-        {heat.state === "OPEN" && approved && !nightOver && (
+        {heat.state === "OPEN" && approved && !nightOver && !preRace && (
           <button className="btn-pink h-[50px] w-full font-display text-[17px] italic" onClick={() => setConfirmLock(true)}>
             🏁 START RACE · LOCK BETS
           </button>
         )}
-        {heat.state === "LOCKED" && approved && (
+        {heat.state === "LOCKED" && approved && !preRace && (
           <button className="btn-gold w-full" onClick={() => setResultOpen("submit")}>Submit result</button>
         )}
         {heat.state === "LOCKED" && marshal && !nightOver && (

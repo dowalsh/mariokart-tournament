@@ -5,7 +5,7 @@ import { Bracket } from "@/components/Bracket";
 import { Avatar } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
 import { useBoard } from "@/lib/client";
-import { euro, LINE_LABEL } from "@/lib/format";
+import { euro, LINE_LABEL, opensText } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 
 // TV board (spec 7.2): fixed URL, no sign-in, read-only, 16:9. Cycles every 15 s.
@@ -47,7 +47,7 @@ export default function TvPage() {
         <div className="checker h-4 shrink-0" style={{ backgroundSize: "16px 16px", backgroundPosition: "0 0, 8px 8px" }} />
         <header className="flex items-center justify-between bg-panel px-9 py-3.5">
           <div className="flex items-center gap-5">
-            {heat ? (
+            {heat && board.event.status !== "SETUP" ? (
               <>
                 <TvState state={heat.state} lockedBy={heat.lockedBy} />
                 <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
@@ -68,6 +68,9 @@ export default function TvPage() {
           </div>
         </header>
 
+        {board.event.status === "SETUP" ? (
+          <TvPreRace board={board} qr={qr} shortUrl={shortUrl} />
+        ) : (
         <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-6 px-9 py-4">
           <section className="min-w-0">
             {heat ? <TvHeat heat={heat} board={board} /> : <TvBoard board={board} />}
@@ -91,6 +94,7 @@ export default function TvPage() {
             </div>
           </aside>
         </main>
+        )}
 
         <footer className="flex h-14 shrink-0 items-center overflow-hidden bg-gold text-bg">
           <span className="z-10 h-full shrink-0 bg-bg px-4 py-3 font-display text-lg italic text-gold">LIVE</span>
@@ -209,5 +213,39 @@ function TvBoard({ board }: { board: PublicState }) {
         ))}
       </div>
     </div>
+  );
+}
+
+function TvPreRace({ board, qr, shortUrl }: { board: PublicState; qr: string | null; shortUrl: string }) {
+  const racers = board.users.filter((u) => u.isRacer && u.status === "APPROVED");
+  const joined = board.users.filter((u) => u.status === "APPROVED").length;
+  return (
+    <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-8 px-9 py-5">
+      <section className="flex min-w-0 flex-col gap-4">
+        <div>
+          <div className="text-xl font-extrabold tracking-[0.14em] text-cyan">PRE-RACE</div>
+          <h1 className="font-display text-6xl italic leading-none text-gold [text-shadow:5px_5px_0_#FF3D8B]">STARTS SOON</h1>
+          <p className="mt-2 text-2xl font-bold">{opensText(board.event.startsAt)}</p>
+        </div>
+        <div className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">
+          ON THE GRID · {racers.length} RACERS · {joined} IN
+        </div>
+        <div className="grid min-h-0 grid-cols-4 content-start gap-1.5 overflow-hidden">
+          {racers.slice(0, 32).map((u) => (
+            <div key={u.id} className="flex items-center gap-2 rounded-xl bg-card px-2 py-1">
+              <Avatar user={u} size={26} />
+              <span className="truncate text-base font-bold">{u.name}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <aside className="flex flex-col items-center justify-center gap-4 rounded-3xl bg-ink p-6 text-bg">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {qr && <img src={qr} alt="QR code to join" width={260} height={260} />}
+        <span className="font-display text-4xl italic">SCAN TO JOIN</span>
+        <span className="text-xl font-bold">{shortUrl}</span>
+        <span className="text-center text-base text-[#4A4870]">€25 to join: €15 to charity, €10 to bet with</span>
+      </aside>
+    </main>
   );
 }

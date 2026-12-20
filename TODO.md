@@ -64,6 +64,10 @@ the night (and the reverse).
 5. Shout-outs: **free**, up to **80 characters**, any approved user, one per 30 seconds, admins can delete
    (Admin → Night). TV ticker only, no admin-pinned announcements.
 
+Pre-race mode (added 20/12/2026): the app starts in pre-race (sign-ups, approvals, photos, shout-outs, Round 1
+odds visible; no betting or racing). Admin → Night → **Start the night** opens betting. Optional start time in Settings.
+After pulling new code, run production migrations: `set -a; . ./.env.production; set +a; npx prisma migrate deploy`.
+
 Wii flow (added 16/12/2026):
 - When a result is approved it stays on its Wii (phones and TV) until a marshal or admin taps **Done**.
 - Done loads the first heat from the shared **Up next** queue onto that Wii automatically. The queue fills itself
