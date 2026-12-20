@@ -1,0 +1,125 @@
+# Kart Night: beta test checklist (a full simulated night)
+
+Work down the list in order on the live site. Tick each box when it does what the **Expect** line says.
+If something doesn't, note the step number, the phone and a screenshot.
+
+## Before you start
+
+- **People:** at least 4 test accounts. Use real phones, or separate browser profiles or private windows on a laptop.
+  - **A1:** you, as admin (your email is in `ADMIN_EMAILS`)
+  - **A2:** a second admin, or skip the shared-queue test
+  - **M:** a marshal
+  - **R1, R2, R3, R4:** racers (a heat needs 2 to 4; with 4 racers you get one heat, which is the final)
+  - **B:** a bettor who isn't racing
+  - For a real bracket (2 rounds), make 5 to 8 racers. With 8 racers you get 2 heats of 4, then a final of 4.
+- **Test emails:** if Clerk is still a *development* instance, any address like `kart+r1+clerk_test@example.com` signs in with the code `424242`. No inbox is needed.
+- **Screens:** one laptop or TV on `/tv`, the admin on `/admin`, everyone else on `/`.
+- Settings to use: target €2,000, stakes €2 / €5 / €10. Pretend the money is paid; nothing real moves.
+
+---
+
+## 1. Setup (admin, pre-race)
+
+- [ ] 1.1 Open the site signed out. **Expect:** "PRE-RACE" banner, Join button, charity €0.00 of €2,000. Bracket and Leaderboard open without signing in.
+- [ ] 1.2 Open `/tv`. **Expect:** the "Starts soon" screen, a QR code that opens `/join`, the short URL, and a ticker.
+- [ ] 1.3 A1 joins (Racing tonight? → No → name). **Expect:** the payment page with ref `KART-…` and "Waiting for approval". An ADMIN button in the header.
+- [ ] 1.4 Admin → Queue → approve yourself. **Expect:** the prompt "Have you received €25 from …?". Then your balance is €10.00 and the charity is €15.00.
+- [ ] 1.5 Admin → Settings: Revolut link, target, start time (e.g. today 20:00). Save. **Expect:** phones and TV say "Betting opens at 20:00".
+- [ ] 1.6 Admin → Racer list: paste a CSV (`name,rating`) with the racers' names, one with a blank rating. **Expect:** "Added N". The blank one shows ★5.
+- [ ] 1.7 Admin → People: make M a marshal (after they join in step 2).
+
+## 2. Sign-ups (everyone, pre-race)
+
+- [ ] 2.1 R1 scans the QR on the TV. Racing tonight? → Yes → find their name on the list → take a selfie → Next. **Expect:** the camera opens (not the gallery) and the payment page shows `KART-NAME`.
+- [ ] 2.2 R2 picks a name that's already claimed. **Expect:** "Already claimed · admin will check", and the admin queue shows "NAME ALREADY CLAIMED".
+- [ ] 2.3 R3 taps "Not on the list? Create new". **Expect:** joins as a racer with the default rating.
+- [ ] 2.4 B joins as "No, just betting".
+- [ ] 2.5 Before approval, B taps a bet button. **Expect:** "Waiting for approval". B can still browse everything.
+- [ ] 2.6 A1 and A2 both open the Queue and tap Approve on the same person. **Expect:** one works, the other gets "Already handled by another admin".
+- [ ] 2.7 Reject one test sign-up. **Expect:** that phone shows "Not approved, talk to an admin".
+- [ ] 2.8 Approve everyone else. **Expect:** each gets €10.00, the charity goes up €15 per person, and the TV's racer grid fills with names and photos.
+- [ ] 2.9 Approved user sends a shout-out (My bets → Shout-out on the TV). **Expect:** it scrolls on the TV ticker within a few seconds. A second one inside 30 seconds is refused. An 81-character one is refused.
+- [ ] 2.10 B: My bets → Top up → €20 → "I've paid". Admin → Queue → Credit. **Expect:** B's balance goes up €20, with no fee.
+- [ ] 2.11 Admin → People: fix R2's list match with the dropdown.
+
+## 3. Round 1 (admin, still pre-race)
+
+- [ ] 3.1 Admin → Rounds → Draft Round 1. **Expect:** a random draw of every approved racer in heats of 3 or 4, with ratings and a worst case per heat.
+- [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
+- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal ratings) and "€5 pays". Heat 1 is on Wii 1 and Heat 2 on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
+- [ ] 3.4 Try betting and Start race during pre-race. **Expect:** neither is possible.
+
+## 4. Start the night (admin)
+
+- [ ] 4.1 Admin → Night → Start the night → confirm. **Expect:** the pre-race banner disappears, bet buttons light up, and the TV switches to the Wii 1 heat screen.
+- [ ] 4.2 Tap "Back to pre-race", then Start the night again. **Expect:** it toggles cleanly.
+
+## 5. Betting (racers and bettor)
+
+- [ ] 5.1 B taps a Win button on Wii 1. **Expect:** the sheet shows €2 / €5 / €10 / ALL IN with payouts, the 5% fee to charity, and balance after. €5 is preselected.
+- [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity goes up €0.25, the racer's "+€" goes up, the odds shorten, the bet appears in My bets, and the TV's live bets and ticker show it within 2 seconds.
+- [ ] 5.3 Place €2, €10 and ALL IN bets across Win, Progress and Eliminated. **Expect:** ALL IN takes the whole balance, and Eliminated adds to "−€".
+- [ ] 5.4 A racer in Heat 1 opens Heat 1. **Expect:** only Win and Progress on themselves are allowed, the rest are greyed out, and "You're racing in this GP" shows.
+- [ ] 5.5 That racer bets on a different heat. **Expect:** allowed on anyone.
+- [ ] 5.6 Two phones open the same bet sheet. Phone 1 confirms a big bet, then phone 2 confirms its old quote. **Expect:** phone 2 sees "Odds moved: €X now pays €Y. Confirm?"
+- [ ] 5.7 Spend a balance to €0. **Expect:** "Balance is €0.00, top up with an admin", and no bets.
+- [ ] 5.8 Tap any name. **Expect:** that person's bets and balance are visible.
+
+## 6. Racing Heat 1 (anyone, marshal)
+
+- [ ] 6.1 Anyone taps START RACE · LOCK BETS on Wii 1 → confirm. **Expect:** "🔒 Locked by NAME" everywhere, including the TV and ticker. Bet buttons are off.
+- [ ] 6.2 Another phone tries to bet on Heat 1 straight after. **Expect:** "Betting is closed on this heat."
+- [ ] 6.3 M taps Unlock, then someone locks again. **Expect:** it opens and closes. A normal user has no Unlock button.
+- [ ] 6.4 Someone taps Submit result, taps the racers 1st to 4th, and submits. **Expect:** the heat switches to the results view with a TENTATIVE flag, "Submitted by …" and tentative payouts, on phones and the TV.
+- [ ] 6.5 One person confirms ✓ and another contests ⚑. **Expect:** both names appear on the result.
+- [ ] 6.6 Someone taps "Wrong order? Submit a correction" with a different order. **Expect:** the new order replaces the old one, still tentative.
+- [ ] 6.7 M taps Approve (or Admin → Results → Approve). **Expect:** the TENTATIVE flag goes, winners get a pop-up with their winnings, balances update, and the charity total moves by the house result shown.
+- [ ] 6.8 Check a winning bet. **Expect:** it paid exactly the "pays" amount locked in when the bet was placed.
+- [ ] 6.9 Reload a phone that missed a few settlements. **Expect:** a "While you were away" summary.
+
+## 7. The Wiis
+
+- [ ] 7.1 After approval, Heat 1 stays on Wii 1 showing results. **Expect:** phones and the TV still show it, with Up next below.
+- [ ] 7.2 Try Done while a heat is still tentative. **Expect:** refused.
+- [ ] 7.3 M taps "Done · load the next heat" on Wii 1. **Expect:** the first Up next heat drops onto Wii 1, open for betting, on phones and the TV.
+- [ ] 7.4 Admin → Wiis: move a heat up the Up next queue, then use "Swap Wii 1 ⇄ Wii 2". **Expect:** phones and the TV follow.
+- [ ] 7.5 Let the TV sit for a minute. **Expect:** it cycles Wii 1 → Wii 2 → bracket and leaderboard about every 15 seconds.
+
+## 8. Admin fixes
+
+- [ ] 8.1 Admin → Timeline → filter by a heat → Void a bet. **Expect:** that person gets the stake and fee back, and the bet shows VOIDED.
+- [ ] 8.2 Admin → Rounds → an open heat → Edit racers → swap a racer → Save. **Expect:** every bet on that heat is refunded in full, and the odds reset.
+- [ ] 8.3 Admin → Money → Adjustment: −€1 to someone with the note "test". **Expect:** it needs a note, and it shows in their balance history.
+- [ ] 8.4 Edit an approved result (the heat card's "Edit approved result", admin only) to a different order. **Expect:** payouts reverse and re-settle. If someone goes negative, they show in Money → Negative balances and can't bet.
+- [ ] 8.5 Admin → Money → Ledger check. **Expect:** "Balanced: Yes" at every point in the night.
+
+## 9. Later rounds and the final
+
+- [ ] 9.1 Try Draft next round before every Round 1 heat is approved. **Expect:** refused.
+- [ ] 9.2 Finish Round 1 (lock, submit, approve, Done for each heat). Draft the next round. **Expect:** the top 2 from each heat in bracket order, with b defaulting higher (12, 15, or 20 for the final).
+- [ ] 9.3 Publish it. **Expect:** idle Wiis fill. Editing a Round 1 result is now refused ("frozen").
+- [ ] 9.4 Run to the final. **Expect:** Win, Progress and Eliminated all on the final. After approval there's a champion banner on phones and the TV.
+- [ ] 9.5 Bracket page and TV bracket. **Expect:** every round, with tentative results marked and approved ones final.
+
+## 10. End of night
+
+- [ ] 10.1 Place a bet on a heat that will never run. Admin → Money → Freeze all betting. **Expect:** every open heat locks.
+- [ ] 10.2 Admin → Night → Night over. **Expect:** a warning that bets are still open, with a "Refund all open bets" button. Use it, then confirm Night over.
+- [ ] 10.3 Each user opens My bets → Cash out. Try None, Half and All, and the slider. **Expect:** the donation adds to the charity total straight away, and the rest lands on the admin payout list.
+- [ ] 10.4 Admin → Night → payout list → Paid. **Expect:** that balance becomes €0.00, and you can't cash out twice.
+- [ ] 10.5 Ledger check one last time. **Expect:** Balanced: Yes, with the charity total matching the TV.
+
+## 11. General
+
+- [ ] 11.1 Signed out, every page and the TV still work. Bet buttons send you to Join.
+- [ ] 11.2 Leave the TV and a phone open for 10+ minutes. **Expect:** they keep updating with no reloads.
+- [ ] 11.3 iPhone Safari and Android Chrome, portrait. **Expect:** nothing is cut off, and buttons are easy to tap.
+- [ ] 11.4 Amounts read like €1,250.50, and dates like DD/MM/YYYY.
+
+---
+
+## After the beta
+
+The beta leaves test people, bets and a charity total in the live database. Before the real night, the database
+needs wiping back to empty (the local scripts refuse to touch the live database on purpose). Ask Claude to do a
+production reset when you're ready. It needs your explicit go-ahead, because it deletes everything.
