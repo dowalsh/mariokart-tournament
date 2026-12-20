@@ -26,7 +26,9 @@ the night (and the reverse).
 
 1. **Clerk**: create a **new, separate** application at dashboard.clerk.com (not Rogha's). Turn on whichever sign-in
    methods you want (email code + Google is easiest for guests). Copy the publishable and secret keys.
-2. **Postgres for production**: create a database (Neon, Vercel Postgres or Prisma Postgres, whatever Rogha uses).
+2. ~~**Postgres for production**~~ Done 20/12/2026: a new Prisma Postgres database (not Rogha's), migrations applied.
+   The URL is in the local `.env.production` (gitignored). Copy it into Vercel's `DATABASE_URL`.
+   Future migrations: `set -a; . ./.env.production; set +a; npx prisma migrate deploy`.
 3. **Vercel**: create a project from this folder (push it to a new GitHub repo first, e.g. `dowalsh/kart-night`).
 4. **Environment variables** on Vercel (see `.env.example`):
    - `DATABASE_URL`
