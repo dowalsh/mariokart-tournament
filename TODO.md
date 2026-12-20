@@ -29,7 +29,9 @@ the night (and the reverse).
 2. ~~**Postgres for production**~~ Done 20/12/2026: a new Prisma Postgres database (not Rogha's), migrations applied.
    The URL is in the local `.env.production` (gitignored). Copy it into Vercel's `DATABASE_URL`.
    Future migrations: `set -a; . ./.env.production; set +a; npx prisma migrate deploy`.
-3. **Vercel**: create a project from this folder (push it to a new GitHub repo first, e.g. `dowalsh/kart-night`).
+3. **Vercel**: push this folder to a new GitHub repo (e.g. `dowalsh/kart-night`) and create a **new** Vercel project from it.
+   Add the domain **mk.dylanwalsh.ie** in Vercel and create the DNS record it shows. In Clerk's production
+   instance, add the same domain and create the DNS records Clerk lists.
 4. **Environment variables** on Vercel (see `.env.example`):
    - `DATABASE_URL`
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`
