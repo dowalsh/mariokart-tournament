@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 // Same pattern as Rogha: the native shell loads the deployed web app.
 // Set CAP_SERVER_URL to your deployed URL before `npx cap sync`.
-const serverUrl = process.env.CAP_SERVER_URL || "https://kart-night.example.com";
+const serverUrl = process.env.CAP_SERVER_URL || "https://mk.dylanwalsh.ie";
 
 const config: CapacitorConfig = {
   appId: "ie.dylanwalsh.kartnight",
@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
   server: {
     url: serverUrl,
     cleartext: false,
-    allowNavigation: ["*.vercel.app", "*.clerk.accounts.dev", "*.clerk.dev", "*.clerk.com"],
+    allowNavigation: ["mk.dylanwalsh.ie", "*.mk.dylanwalsh.ie", "*.vercel.app", "*.clerk.accounts.dev", "*.clerk.dev", "*.clerk.com"],
   },
 };
 

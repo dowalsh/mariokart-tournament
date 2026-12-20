@@ -20,7 +20,11 @@ npm run dev
 
 ## 2. Accounts and keys (needs you)
 
-1. **Clerk** (same as Rogha): create a new application at dashboard.clerk.com. Turn on whichever sign-in
+Hosting decision (20/12/2026): **fully standalone at mk.dylanwalsh.ie**. Same stack as Rogha, but its own
+repo, its own database and its own Clerk project. Nothing is shared with Rogha, so a Rogha change can't break
+the night (and the reverse).
+
+1. **Clerk**: create a **new, separate** application at dashboard.clerk.com (not Rogha's). Turn on whichever sign-in
    methods you want (email code + Google is easiest for guests). Copy the publishable and secret keys.
 2. **Postgres for production**: create a database (Neon, Vercel Postgres or Prisma Postgres, whatever Rogha uses).
 3. **Vercel**: create a project from this folder (push it to a new GitHub repo first, e.g. `dowalsh/kart-night`).
@@ -29,7 +33,7 @@ npm run dev
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`
    - `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`
    - `ADMIN_EMAILS` = your email and the other admin's (comma-separated). They become admins when they join.
-   - `NEXT_PUBLIC_APP_URL` = the live URL (shown under the TV's QR code). A short custom domain reads best.
+   - `NEXT_PUBLIC_APP_URL=https://mk.dylanwalsh.ie` (shown under the TV's QR code).
    - Do **not** set `DEV_FAKE_AUTH` in production.
 5. **Migrate production**: `DATABASE_URL=... npx prisma migrate deploy` (or add it to the Vercel build command).
 6. Optional: if you want photos on a CDN later, swap the DB-stored selfies for UploadThing like Rogha. Not needed for 40 people.
@@ -46,7 +50,7 @@ npm run dev
 ## 4. Optional: Capacitor shell (spec says web only for the MVP)
 
 `capacitor.config.ts` loads the deployed site, like Rogha. When you want it:
-`CAP_SERVER_URL=https://your-url npx cap add ios && npx cap sync` (needs Xcode and CocoaPods), then open in Xcode.
+`npx cap add ios && npx cap sync` (it already points at https://mk.dylanwalsh.ie; it needs its own App Store listing, separate from Rogha) (needs Xcode and CocoaPods), then open in Xcode.
 
 ## Defaults I chose for open spec items (section 13)
 
