@@ -72,16 +72,37 @@ export default function TvPage() {
           <TvPreRace board={board} qr={qr} shortUrl={shortUrl} />
         ) : (
         <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-6 px-9 py-4">
-          <section className="min-w-0">
-            {heat ? <TvHeat heat={heat} board={board} /> : <TvBoard board={board} />}
+          {/* All screens sit side by side; the track slides to the current one. */}
+          <section className="min-w-0 overflow-hidden">
+            <div
+              className="flex h-full transition-transform duration-700 ease-in-out"
+              style={{ transform: `translateX(-${avail.indexOf(screen) * 100}%)` }}
+            >
+              {avail.map((s) => {
+                const h = s !== "BOARD" ? board.heats.find((x) => x.wiiSlot === s) : undefined;
+                return (
+                  <div key={s} className="h-full w-full shrink-0 overflow-hidden pr-2" aria-hidden={s !== screen}>
+                    {h ? <TvHeat heat={h} board={board} /> : <TvBoard board={board} />}
+                  </div>
+                );
+              })}
+            </div>
           </section>
           <aside className="flex min-h-0 flex-col gap-3">
-            <UpNext board={board} count={2} big />
-            <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">LIVE BETS</h2>
+            {screen === "BOARD" ? (
+              <>
+                <WiiMini board={board} slot="WII1" />
+                <WiiMini board={board} slot="WII2" />
+              </>
+            ) : (
+              <WiiMini board={board} slot={screen === "WII1" ? "WII2" : "WII1"} />
+            )}
+            <UpNext board={board} count={1} big />
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
-              {board.ticker.filter((t) => t.kind === "bet").slice(0, 3).map((t) => (
-                <div key={t.id} className="rounded-xl bg-card px-3 py-2 text-[15px] font-bold">{t.text}</div>
-              ))}
+              {screen !== "BOARD" &&
+                board.ticker.filter((t) => t.kind === "bet").slice(0, 2).map((t) => (
+                  <div key={t.id} className="rounded-xl bg-card px-3 py-2 text-[14px] font-bold">{t.text}</div>
+                ))}
             </div>
             <div className="flex items-center gap-3 rounded-2xl bg-ink p-3 text-bg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -111,6 +132,46 @@ export default function TvPage() {
           </div>
         </footer>
       </div>
+    </div>
+  );
+}
+
+/** Small panel for a Wii that isn't the main screen: who's on it, and Up next / Live / Complete. */
+function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" }) {
+  const h = board.heats.find((x) => x.wiiSlot === slot);
+  const racer = (id: string) => board.racers.find((r) => r.id === id);
+  const status = !h
+    ? ["IDLE", "bg-line text-muted"]
+    : h.state === "OPEN"
+      ? ["UP NEXT", "bg-cyan text-bg"]
+      : h.state === "LOCKED"
+        ? ["● LIVE", "bg-pink text-bg animate-pulse"]
+        : h.state === "TENTATIVE"
+          ? ["COMPLETE · TENTATIVE", "bg-gold text-bg"]
+          : ["COMPLETE", "bg-go text-bg"];
+  const ids = h?.result ? h.result.order : h?.racers.map((r) => r.id) ?? [];
+  return (
+    <div className="rounded-2xl border-2 border-line bg-panel p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="truncate font-display text-lg italic text-gold">
+          {slot === "WII1" ? "WII 1" : "WII 2"}
+          {h ? ` · ${h.label.toUpperCase()}` : ""}
+        </span>
+        <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wider ${status[1]}`}>{status[0]}</span>
+      </div>
+      {h ? (
+        <div className="flex flex-col gap-1">
+          {ids.map((id, i) => (
+            <div key={id} className="flex items-center gap-2 text-[15px]">
+              {h.result && <span className={`w-5 text-center font-display ${rankColor[i] ?? "text-muted"}`}>{i + 1}</span>}
+              <Avatar user={racer(id)} size={22} />
+              <span className={`truncate font-bold ${h.result && i >= 2 ? "text-muted" : ""}`}>{racer(id)?.name}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted">Nothing on this Wii.</p>
+      )}
     </div>
   );
 }

@@ -87,7 +87,8 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 7.2 Try Done while a heat is still tentative. **Expect:** refused.
 - [ ] 7.3 M taps "Done · load the next heat" on Wii 1. **Expect:** the first Up next heat drops onto Wii 1, open for betting, on phones and the TV.
 - [ ] 7.4 Admin → Wiis: move a heat up the Up next queue, then use "Swap Wii 1 ⇄ Wii 2". **Expect:** phones and the TV follow.
-- [ ] 7.5 Let the TV sit for a minute. **Expect:** it cycles Wii 1 → Wii 2 → bracket and leaderboard about every 15 seconds.
+- [ ] 7.6 TV side panel. **Expect:** while Wii 1 is the main screen, a small panel shows Wii 2's heat with a status (UP NEXT while betting is open, ● LIVE once started, COMPLETE with the finishing order once a result is in), and the other way round. On the bracket screen both Wiis show.
+- [ ] 7.5 Let the TV sit for a minute. **Expect:** it slides sideways from Wii 1 → Wii 2 → bracket and leaderboard about every 15 seconds.
 
 ## 8. Admin fixes
 
