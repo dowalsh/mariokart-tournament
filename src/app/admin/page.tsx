@@ -696,7 +696,7 @@ function PeopleTab({ data }: { data: Admin }) {
             <span className={u.balanceCents < 0 ? "text-pink" : ""}>{euro(u.balanceCents)}</span>
           </div>
           <div className="mt-1 text-xs text-muted">
-            {u.status} · ref {u.paymentRef}
+            {u.status}
             {u.email ? ` · ${u.email}` : ""}
             {u.revolutHandle ? ` · Revolut ${u.revolutHandle}` : ""}
           </div>

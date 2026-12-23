@@ -110,7 +110,7 @@ export default function TvPage() {
               <div className="flex flex-col">
                 <span className="font-display text-xl italic">SCAN TO JOIN</span>
                 <span className="text-sm font-bold">{shortUrl}</span>
-                <span className="text-xs text-[#4A4870]">€25: €15 to charity, €10 to bet</span>
+                <span className="text-xs text-[#4A4870]">€25 Signup Fee - €15 to charity, €10 to bet with!</span>
               </div>
             </div>
           </aside>
@@ -305,7 +305,7 @@ function TvPreRace({ board, qr, shortUrl }: { board: PublicState; qr: string | n
         {qr && <img src={qr} alt="QR code to join" width={260} height={260} />}
         <span className="font-display text-4xl italic">SCAN TO JOIN</span>
         <span className="text-xl font-bold">{shortUrl}</span>
-        <span className="text-center text-base text-[#4A4870]">€25 to join: €15 to charity, €10 to bet with</span>
+        <span className="text-center text-base text-[#4A4870]">€25 Signup Fee - €15 to charity, €10 to bet with!</span>
       </aside>
     </main>
   );

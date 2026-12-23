@@ -53,7 +53,7 @@ export default function MePage() {
           <h1 className="hud-title text-3xl">{u.name.toUpperCase()}</h1>
           <p className="text-sm text-muted">
             {u.role !== "USER" && <b className="text-cyan">{u.role} · </b>}
-            {u.racerId ? `Racing as ${u.listName}` : u.isRacer ? "Racer (waiting to be linked)" : "Bettor"} · ref {u.paymentRef}
+            {u.racerId ? `Racing as ${u.listName}` : u.isRacer ? "Racer (waiting to be linked)" : "Bettor"}
           </p>
         </div>
         <SignOut />
