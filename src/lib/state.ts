@@ -12,6 +12,12 @@ export function photoUrl(u: { id: string; photoVersion: number }) {
   return u.photoVersion > 0 ? `/api/photo/${u.id}?v=${u.photoVersion}` : null;
 }
 
+/** The link in Admin > Settings wins; until one is saved there, REV_LINK is used. */
+export function revolutLink(saved: string, env = process.env.REV_LINK): string {
+  const isPlaceholder = !saved.trim() || saved.includes("your-handle");
+  return isPlaceholder && env?.trim() ? env.trim() : saved;
+}
+
 async function charityCents() {
   const s = await prisma.ledgerEntry.aggregate({ _sum: { amountCents: true }, where: { userId: null } });
   return s._sum.amountCents ?? 0;
@@ -200,7 +206,7 @@ async function buildPublicState() {
       startsAt: ev.startsAt,
       targetCents: ev.targetCents,
       charityCents: charity,
-      revolutUrl: ev.revolutUrl,
+      revolutUrl: revolutLink(ev.revolutUrl),
       stakeButtonsCents: ev.stakeButtonsCents,
       feeBps: ev.feeBps,
       signupCents: ev.signupCents,
