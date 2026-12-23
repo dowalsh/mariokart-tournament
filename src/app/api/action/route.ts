@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAuthEmail, getAuthIdentity, getViewer, isAdminEmail } from "@/lib/auth";
+import { getAuthEmail, getAuthIdentity, getAuthName, getViewer, isAdminEmail } from "@/lib/auth";
 import * as E from "@/lib/engine";
 import { invalidatePublicState } from "@/lib/state";
 
@@ -13,7 +13,10 @@ export async function POST(req: Request) {
     if (!ident) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
     if (body.type === "join") {
       const email = await getAuthEmail();
-      const user = await E.join(ident.clerkId, email, body.input, isAdminEmail(email));
+      // The name comes from the Clerk account when it has one; the typed name is only a fallback.
+      const clerkName = await getAuthName();
+      const input = { ...body.input, displayName: clerkName ?? body.input?.displayName ?? "" };
+      const user = await E.join(ident.clerkId, email, input, isAdminEmail(email));
       invalidatePublicState();
       return NextResponse.json({ ok: true, userId: user.id });
     }

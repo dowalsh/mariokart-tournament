@@ -13,7 +13,7 @@ export function useBoard() {
   return useSWR<PublicState>("/api/state", { refreshInterval: 1500, dedupingInterval: 500 });
 }
 
-export type MeData = { signedIn: boolean; me: Awaited<ReturnType<typeof import("./state").getMe>> };
+export type MeData = { signedIn: boolean; accountName?: string | null; me: Awaited<ReturnType<typeof import("./state").getMe>> };
 export function useMe() {
   return useSWR<MeData>("/api/me", { refreshInterval: 2000, dedupingInterval: 500 });
 }

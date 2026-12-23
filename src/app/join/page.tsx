@@ -41,7 +41,7 @@ export default function JoinPage() {
       </Shell>
     );
 
-  if (!me.me) return <Shell><JoinForm /></Shell>;
+  if (!me.me) return <Shell><JoinForm accountName={me.accountName ?? null} /></Shell>;
 
   const u = me.me.user;
   return (
@@ -80,16 +80,18 @@ export default function JoinPage() {
   );
 }
 
-function JoinForm() {
+function JoinForm({ accountName }: { accountName: string | null }) {
   const { data: list } = useSWR<Entry[]>("/api/racer-list");
   const [racing, setRacing] = useState<boolean | null>(null);
   const [entry, setEntry] = useState<Entry | null>(null);
   const [createNew, setCreateNew] = useState(false);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(accountName ?? "");
   const [search, setSearch] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const ready = racing === false ? !!name.trim() : racing && (entry || (createNew && name.trim()));
+  // With a name on the Clerk account there's nothing to type: it's used as is.
+  const askName = !accountName;
   const filtered = (list ?? []).filter((e) => e.name.toLowerCase().includes(search.toLowerCase()));
 
   async function submit() {
@@ -107,6 +109,7 @@ function JoinForm() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
+      {accountName && <p className="text-muted">Hi <b className="text-ink">{accountName}</b>!</p>}
       <h1 className="hud-title text-4xl">RACING TONIGHT?</h1>
       <div className="grid grid-cols-2 gap-3">
         <button className={racing === true ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => setRacing(true)}>Yes, I&apos;m racing</button>
@@ -130,11 +133,19 @@ function JoinForm() {
             ))}
             {list && filtered.length === 0 && <p className="text-sm text-muted">No match.</p>}
           </div>
-          <button className="text-sm font-bold text-cyan underline" onClick={() => { setCreateNew(true); setEntry(null); }}>Not on the list? Create new</button>
+          <button className="text-sm font-bold text-cyan underline" onClick={() => { setCreateNew(true); setEntry(null); }}>
+            Not on the list?{accountName ? ` Join as ${accountName}` : " Create new"}
+          </button>
         </div>
       )}
 
-      {(racing === false || createNew) && (
+      {racing === true && createNew && !askName && (
+        <div className="flex flex-col gap-1 rounded-xl bg-card p-3 text-sm">
+          <span>You&apos;ll join as a new racer, <b>{accountName}</b>. An admin adds you to the racer list.</span>
+          <button className="text-left text-muted underline" onClick={() => setCreateNew(false)}>Back to the list</button>
+        </div>
+      )}
+      {askName && (racing === false || createNew) && (
         <div className="flex flex-col gap-2">
           <label className="label" htmlFor="name">YOUR NAME</label>
           <input id="name" className="input" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Niamh" />

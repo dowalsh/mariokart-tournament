@@ -167,11 +167,12 @@ export async function join(
   return run(async (tx) => {
     const existing = await tx.user.findUnique({ where: { clerkId } });
     if (existing) throw new ActionError("You've already signed up.");
+    // The account keeps the person's own name; the racer they claim keeps the list name.
     let name = input.displayName.trim().slice(0, 40);
     if (input.racerListEntryId) {
       const entry = await tx.racerListEntry.findUnique({ where: { id: input.racerListEntryId } });
       if (!entry) throw new ActionError("That name isn't on the list.");
-      name = entry.name;
+      if (!name) name = entry.name;
     }
     if (!name) throw new ActionError("Please enter your name.");
     let ref = paymentRefFor(name);

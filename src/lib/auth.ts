@@ -30,6 +30,15 @@ export async function getAuthIdentity(): Promise<{ clerkId: string; email: strin
   return { clerkId: userId, email: null };
 }
 
+/** First and last name from the Clerk account (null if not set, or with fake auth). */
+export async function getAuthName(): Promise<string | null> {
+  if (!clerkEnabled() || fakeAuthEnabled()) return null;
+  const { currentUser } = await import("@clerk/nextjs/server");
+  const u = await currentUser();
+  const name = [u?.firstName, u?.lastName].filter(Boolean).join(" ").trim();
+  return name || null;
+}
+
 export async function getAuthEmail(): Promise<string | null> {
   if (fakeAuthEnabled()) {
     const id = cookies().get(DEV_COOKIE)?.value;
