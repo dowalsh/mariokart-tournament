@@ -35,8 +35,8 @@ export function SwapInSheet({ heat, board, onClose }: { heat: HeatView; board: P
           const wii = board.event.wiiNames[slot];
           const out = board.heats.find((h) => h.wiiSlot === slot);
           const blocked =
-            out?.state === "LOCKED" ? "It has started. Unlock it first to swap it out."
-            : out?.state === "TENTATIVE" ? "Approve its result before swapping it out."
+            out?.state === "LOCKED" ? "Race marked started. Unlock it first to swap it out."
+            : out?.state === "TENTATIVE" ? "Race result is in. Approve it first to swap it out."
             : null;
           return (
             <div key={slot} className="flex flex-col gap-2 rounded-xl bg-card p-3">

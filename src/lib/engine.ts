@@ -666,8 +666,8 @@ export async function swapHeatIn(actor: User, heatId: string, slot: "WII1" | "WI
     if (heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2") throw new ActionError("This heat is already on a Wii.", 409);
     const out = await tx.heat.findFirst({ where: { wiiSlot: slot } });
     if ((out?.id ?? null) !== outHeatId) throw new ActionError("That Wii has just changed. Check it and try again.", 409);
-    if (out?.state === "LOCKED") throw new ActionError("That heat has started. Unlock it first to swap it out.", 409);
-    if (out?.state === "TENTATIVE") throw new ActionError("Approve that heat's result before swapping it out.", 409);
+    if (out?.state === "LOCKED") throw new ActionError("Race marked started. Unlock it first to swap it out.", 409);
+    if (out?.state === "TENTATIVE") throw new ActionError("Race result is in. Approve it first to swap it out.", 409);
     await placeOnWii(tx, heatId, slot);
     await timeline(tx, "wii", actor.id, heatId, { slot, swappedOut: outHeatId });
   });
