@@ -161,7 +161,8 @@ export async function join(
 ) {
   return run(async (tx) => {
     const existing = await tx.user.findUnique({ where: { clerkId } });
-    if (existing) throw new ActionError("You've already signed up.");
+    // Pressing the button again is fine: they just carry on to the payment step.
+    if (existing) return existing;
     // The account keeps the person's own name; the racer they claim keeps the list name.
     let name = input.displayName.trim().slice(0, 40);
     if (input.racerListEntryId) {

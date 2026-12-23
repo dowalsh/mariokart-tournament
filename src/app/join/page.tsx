@@ -89,6 +89,7 @@ function JoinForm({ accountName }: { accountName: string | null }) {
   const [search, setSearch] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [joined, setJoined] = useState(false);
   const ready = racing === false ? !!name.trim() : racing && (entry || (createNew && name.trim()));
   // With a name on the Clerk account there's nothing to type: it's used as is.
   const askName = !accountName;
@@ -100,12 +101,22 @@ function JoinForm({ accountName }: { accountName: string | null }) {
       await act("join", {
         input: { displayName: entry?.name ?? name, isRacer: !!racing, racerListEntryId: entry?.id ?? null, photoData: photo },
       });
+      // The payment step replaces this form as soon as /api/me returns the new account.
+      setJoined(true);
     } catch (e) {
       toast.err(e instanceof ApiError ? e.message : "Something went wrong.");
     } finally {
       setBusy(false);
     }
   }
+
+  if (joined)
+    return (
+      <div className="flex flex-col gap-3 p-6">
+        <h1 className="hud-title text-4xl">YOU&apos;RE SIGNED UP</h1>
+        <p className="text-muted">Loading the payment step…</p>
+      </div>
+    );
 
   return (
     <div className="flex flex-col gap-5 p-6">

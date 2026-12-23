@@ -25,6 +25,7 @@
     "@clerk/nextjs": "^7.15.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@vercel/functions": "^4.0.7",
     "clsx": "^2.1.1",
     "next": "^15.5.31",
     "pg": "^8.23.1",
