@@ -36,7 +36,7 @@ export default function MePage() {
         <div className="flex flex-col items-center gap-4 p-8 text-center">
           <h1 className="hud-title text-3xl">MY BETS</h1>
           <p className="text-muted">Join to bet. Everything else is open to watch.</p>
-          <Link href="/join" className="btn-gold">Join · €25</Link>
+          <Link href="/join" className="btn-gold">Join!</Link>
         </div>
       </Shell>
     );

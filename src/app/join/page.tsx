@@ -24,8 +24,7 @@ export default function JoinPage() {
         <div className="flex flex-col gap-4 p-6">
           <h1 className="hud-title text-4xl">JOIN MK26</h1>
           <p className="text-muted">
-            {euro(board?.event.signupCents ?? 2500)} to join: {euro((board?.event.signupCents ?? 2500) - (board?.event.signupBalanceCents ?? 1000))} goes to the charity and you get{" "}
-            {euro(board?.event.signupBalanceCents ?? 1000)} to bet with.
+            Part of your entry goes to charity and the rest is yours to bet with.
           </p>
           {clerk ? (
             <>
@@ -171,7 +170,7 @@ function JoinForm({ accountName }: { accountName: string | null }) {
         </div>
       )}
 
-      <button className="btn-gold h-12 text-lg" disabled={!ready || busy} onClick={submit}>Next: pay €25</button>
+      <button className="btn-gold h-12 text-lg" disabled={!ready || busy} onClick={submit}>Next</button>
     </div>
   );
 }

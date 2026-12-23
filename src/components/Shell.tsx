@@ -41,7 +41,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span className={`font-display text-xl ${user.balanceCents < 0 ? "text-pink" : ""}`}>{euro(user.balanceCents)}</span>
           </Link>
         ) : (
-          <Link href="/join" className="btn-gold h-9 px-3 text-sm">Join · {"€25"}</Link>
+          <Link href="/join" className="btn-gold h-9 px-3 text-sm">Join!</Link>
         )}
         <div className="flex items-center gap-2">
           {(user?.role === "ADMIN") && (
@@ -57,7 +57,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
       {user?.status === "PENDING" && (
         <Link href="/join" className="bg-gold px-4 py-2 text-center text-sm font-extrabold text-bg">
-          Waiting for approval · pay €25 ref {user.paymentRef}
+          Waiting for approval - Rev €25 to join
         </Link>
       )}
       {user?.status === "REJECTED" && (
