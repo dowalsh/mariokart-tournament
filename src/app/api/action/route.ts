@@ -62,6 +62,7 @@ export async function POST(req: Request) {
       case "nightOver": await E.nightOver(a); break;
       case "startNight": await E.startNight(a); break;
       case "backToPreRace": await E.backToPreRace(a); break;
+      case "resetNight": await E.resetNight(a, String(body.confirm ?? "")); break;
       case "cashOut": await E.cashOut(a, body.donateCents, body.revolut); break;
       case "markPaid": await E.markPaid(a, body.cashOutId); break;
       case "shout": await E.shout(a, String(body.text ?? "")); break;

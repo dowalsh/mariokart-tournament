@@ -1027,6 +1027,39 @@ export async function nightOver(actor: User) {
   });
 }
 
+/** What an admin has to type before a reset goes through. */
+export const RESET_WORD = "RESET";
+
+/**
+ * Wipe the night and go back to pre-race: every bet, race, result, top-up,
+ * payout and ledger entry goes, so all balances and the charity total are €0.
+ * Everyone approved goes back to the sign-up queue, admins included. Admins
+ * keep their role, which is what opens the admin panel, so they can approve
+ * people again. Accounts, photos, roles, racers, settings and shout-outs stay.
+ */
+export async function resetNight(actor: User, confirm: string) {
+  requireAdmin(actor);
+  if (confirm.trim().toUpperCase() !== RESET_WORD) throw new ActionError(`Type ${RESET_WORD} to confirm.`);
+  return run(async (tx) => {
+    await tx.bet.deleteMany();
+    await tx.heat.deleteMany(); // results and votes go with their heat
+    await tx.round.deleteMany();
+    await tx.topUpRequest.deleteMany();
+    await tx.cashOut.deleteMany();
+    await tx.ledgerEntry.deleteMany();
+    await tx.timelineEvent.deleteMany();
+    // A racer's link becomes their claim again, so approving them offers the same racer.
+    await tx.$executeRaw`
+      UPDATE "User"
+      SET "status" = 'PENDING', "approvedAt" = NULL,
+          "claimedRacerId" = COALESCE("racerListEntryId", "claimedRacerId"), "racerListEntryId" = NULL
+      WHERE "status" = 'APPROVED'`;
+    await tx.user.updateMany({ data: { balanceCents: 0 } });
+    await tx.event.update({ where: { id: "default" }, data: { status: "SETUP" } });
+    await timeline(tx, "night_reset", actor.id, null, {});
+  });
+}
+
 /** "@name", "name" or a revolut.me link -> "@name". */
 export function normaliseRevolut(raw: string) {
   const t = raw.trim().replace(/^https?:\/\/(www\.)?revolut\.me\//i, "").replace(/^@+/, "").replace(/\/+$/, "");

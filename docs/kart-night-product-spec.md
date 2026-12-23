@@ -204,6 +204,8 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J16. Night over:** the admin taps Night over (it warns if any bets are still open and offers "Refund all open bets"). Every user's balance button becomes Cash out → the donate dialog → Confirm. The donation goes to the charity at once, and the rest goes onto the admin payout list. The admin pays and taps Paid.
 
+**J16b. Admin: reset the night:** Night tab → RESET → type RESET → Reset. Deletes every bet, round, race, result, top-up, payout, ledger entry and timeline entry, so balances and the charity total go to €0. The night goes back to pre-race and everyone approved goes back to the sign-up queue, admins included; roles stay, so an admin can still open the panel and approve themselves. Racers (names, ratings), accounts, photos, shout-outs and settings stay. A racer's old link is offered again on approval. Can't be undone.
+
 **J17. TV:** open the fixed URL on the TV and leave it running.
 
 ## 9. Business rules and edge cases
@@ -340,3 +342,4 @@ Earlier version with full per-item history: kept at /mnt/project-files/spec/arch
 - 16/12: Approved results stay on their Wii until Done; Up next auto-loads onto the freed Wii.
 - 20/12: Pre-race mode with a global Start the night switch. Hosting: fully standalone at mk.dylanwalsh.ie (own DB and auth).
 - 20/12: Racers come from the admin's list (approval links accounts), fully editable draws, custom races with % win chances or No bets, Revolut handle at cash-out.
+- 23/12: Admin RESET button on Night: €0 balances, everything unapproved (admins too), racers kept.

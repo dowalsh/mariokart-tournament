@@ -249,7 +249,39 @@ async function main() {
   for (const c of await prisma.cashOut.findMany()) await E.markPaid(admin, c.id);
   check((await prisma.user.count({ where: { balanceCents: { gt: 0 } } })) === 0, "every paid balance is €0.00");
   await invariants("at the end");
-  console.log(`\nCharity total: €${((await charity()) / 100).toFixed(2)}`);
+  const finalCharity = await charity();
+
+  console.log("11. Reset");
+  const usersBefore = await prisma.user.findMany({ orderBy: { id: "asc" } });
+  const list = async () => JSON.stringify(await prisma.racerListEntry.findMany({ orderBy: { id: "asc" } }));
+  const racersBefore = await list();
+  const settingsBefore = await prisma.event.findUniqueOrThrow({ where: { id: "default" } });
+  await expectError(E.resetNight(bettors[0], "RESET"), "only admins can reset");
+  await expectError(E.resetNight(admin, ""), "a reset needs the word typed");
+  check((await prisma.bet.count()) > 0, "a refused reset deletes nothing");
+  await E.resetNight(admin, "RESET");
+  const left = await Promise.all([
+    prisma.bet.count(), prisma.heat.count(), prisma.round.count(), prisma.result.count(), prisma.resultVote.count(),
+    prisma.topUpRequest.count(), prisma.cashOut.count(), prisma.ledgerEntry.count(),
+  ]);
+  check(left.every((n) => n === 0), "bets, races, results, top-ups, payouts and ledger are gone");
+  const after = await prisma.user.findMany({ orderBy: { id: "asc" } });
+  check(after.length === usersBefore.length && after.every((x) => x.balanceCents === 0 && x.status !== "APPROVED"), "every account is kept, at €0 and unapproved");
+  check(after.every((x, i) => x.role === usersBefore[i].role && x.photoData === usersBefore[i].photoData && x.displayName === usersBefore[i].displayName), "roles, names and photos kept");
+  check((await list()) === racersBefore, "racer names and ratings kept");
+  const settingsAfter = await prisma.event.findUniqueOrThrow({ where: { id: "default" } });
+  check(settingsAfter.status === "SETUP" && settingsAfter.targetCents === settingsBefore.targetCents && settingsAfter.revolutUrl === settingsBefore.revolutUrl, "back to pre-race, settings kept");
+  await invariants("after the reset");
+  const linked = usersBefore.find((x) => x.racerListEntryId)!;
+  const me = await u(admin.id);
+  await E.approveSignup(me, me.id);
+  await E.approveSignup(me, linked.id);
+  check((await u(me.id)).status === "APPROVED" && (await u(me.id)).balanceCents === 1000, "the admin approves themselves again");
+  check((await u(linked.id)).racerListEntryId === linked.racerListEntryId, "approving a racer again links the same racer");
+  check((await charity()) === 3000, "charity counts only the new approvals");
+  await E.draftRound(me);
+  await invariants("re-approved and Round 1 drafted");
+  console.log(`\nCharity total: €${(finalCharity / 100).toFixed(2)}`);
   console.log(failures ? `\n${failures} CHECK(S) FAILED` : "\nAll checks passed.");
   process.exitCode = failures ? 1 : 0;
 }

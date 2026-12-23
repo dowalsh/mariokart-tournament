@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { Btn, Loading } from "@/components/Btn";
 import { toast } from "@/components/Toast";
-import { Avatar, Confirm, Empty, StateBadge } from "@/components/ui";
+import { Avatar, Confirm, Empty, Sheet, StateBadge } from "@/components/ui";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
 import type { getAdminState, PublicState } from "@/lib/state";
@@ -77,7 +77,7 @@ export default function AdminPage() {
         {tab === "Racers" && <ListTab data={data} />}
         {tab === "Timeline" && <TimelineTab data={data} board={board} />}
         {tab === "Settings" && <SettingsTab data={data} />}
-        {tab === "Night" && <NightTab data={data} />}
+        {tab === "Night" && <NightTab data={data} charityCents={board.event.charityCents} />}
       </div>
     </div>
   );
@@ -898,7 +898,7 @@ function SettingsTab({ data }: { data: Admin }) {
 }
 
 // ---------- Night over ----------
-function NightTab({ data }: { data: Admin }) {
+function NightTab({ data, charityCents }: { data: Admin; charityCents: number }) {
   const [confirm, setConfirm] = useState(false);
   const [start, setStart] = useState(false);
   const over = data.event.status === "NIGHT_OVER";
@@ -970,6 +970,7 @@ function NightTab({ data }: { data: Admin }) {
           </div>
         ))}
       </Card>
+      <ResetCard data={data} charityCents={charityCents} />
       <Confirm
         open={start}
         title="Start the night?"
@@ -996,5 +997,53 @@ function NightTab({ data }: { data: Admin }) {
         onConfirm={() => quiet(run("nightOver", {}, "Night over").then(() => setConfirm(false)))}
       />
     </>
+  );
+}
+
+/** Wipes the night. Typing the word is the guard: a stray tap can't get past it. */
+function ResetCard({ data, charityCents }: { data: Admin; charityCents: number }) {
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState("");
+  const owed = data.users.reduce((s, u) => s + Math.max(0, u.balanceCents), 0);
+  const close = () => { setOpen(false); setWord(""); };
+  return (
+    <Card title="Reset">
+      <p className="mb-3 text-sm text-muted">
+        Start again from scratch: balances go to €0, everyone needs approving again, and every race, result and bet is deleted.
+        Racer names stay.
+      </p>
+      <Btn className="btn border-2 border-pink text-pink" onClick={() => setOpen(true)}>RESET</Btn>
+      <Sheet open={open} onClose={close} title="Reset everything?" back={false}>
+        <div className="mb-4 space-y-3 text-sm text-muted">
+          <p><b className="text-pink">This can&apos;t be undone.</b></p>
+          <p>
+            <b className="text-ink">Deleted:</b> all bets, rounds, races, results, top-ups, payouts and history. That includes{" "}
+            {euro(owed)} in balances and the {euro(charityCents)} raised.
+          </p>
+          <p><b className="text-ink">Unapproved:</b> everyone, admins too. You can still open this panel to approve yourself and the others.</p>
+          <p><b className="text-ink">Kept:</b> racer names and ratings, accounts, roles, photos, shout-outs and settings.</p>
+        </div>
+        <label className="label" htmlFor="reset-word">TYPE RESET TO CONFIRM</label>
+        <input
+          id="reset-word"
+          className="input mb-4 mt-1"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="characters"
+          value={word}
+          onChange={(e) => setWord(e.target.value)}
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <Btn className="btn-ghost" onClick={close}>Cancel</Btn>
+          <Btn
+            className="btn-pink disabled:opacity-40"
+            disabled={word.trim().toUpperCase() !== "RESET"}
+            onClick={() => quiet(run("resetNight", { confirm: word }, "Reset done. Approve yourself in Queue.").then(close))}
+          >
+            Reset
+          </Btn>
+        </div>
+      </Sheet>
+    </Card>
   );
 }
