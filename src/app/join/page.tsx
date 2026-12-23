@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
+import { Btn, LinkBtn, Loading } from "@/components/Btn";
 import { PhotoCapture } from "@/components/PhotoCapture";
 import { useAuthMode } from "@/components/Providers";
 import { Shell } from "@/components/Shell";
@@ -15,7 +16,7 @@ export default function JoinPage() {
   const { data: me, isLoading } = useMe();
   const { data: board } = useBoard();
   const { clerk, fakeAuth } = useAuthMode();
-  if (isLoading || !me) return <Shell><p className="p-6 text-center text-muted">Loading…</p></Shell>;
+  if (isLoading || !me) return <Shell><Loading /></Shell>;
 
   // Step 0: sign in (Clerk, or the local dev picker).
   if (!me.signedIn)
@@ -28,11 +29,11 @@ export default function JoinPage() {
           </p>
           {clerk ? (
             <>
-              <Link href="/sign-up?redirect_url=/join" className="btn-gold">Create an account</Link>
-              <Link href="/sign-in?redirect_url=/join" className="btn-ghost">I already have one</Link>
+              <LinkBtn href="/sign-up?redirect_url=/join" className="btn-gold">Create an account</LinkBtn>
+              <LinkBtn href="/sign-in?redirect_url=/join" className="btn-ghost">I already have one</LinkBtn>
             </>
           ) : fakeAuth ? (
-            <Link href="/dev" className="btn-gold">Dev sign-in</Link>
+            <LinkBtn href="/dev" className="btn-gold">Dev sign-in</LinkBtn>
           ) : (
             <p className="text-orange">Sign-in isn&apos;t configured yet (set the Clerk keys).</p>
           )}
@@ -50,7 +51,7 @@ export default function JoinPage() {
           <>
             <h1 className="hud-title text-4xl">YOU&apos;RE IN!</h1>
             <p className="text-muted">Your balance is {euro(u.balanceCents)}. Good luck.</p>
-            <Link href="/" className="btn-gold">Go racing</Link>
+            <LinkBtn href="/" className="btn-gold">Go racing</LinkBtn>
           </>
         ) : u.status === "REJECTED" ? (
           <>
@@ -71,7 +72,7 @@ export default function JoinPage() {
               <div className="font-display text-lg text-gold">WAITING FOR APPROVAL</div>
               <p className="text-sm text-muted">Once an admin sees your payment you&apos;ll get {euro(board?.event.signupBalanceCents ?? 1000)} to bet with. Browse away meanwhile.</p>
             </div>
-            <Link href="/" className="btn-ghost">Browse the races</Link>
+            <LinkBtn href="/" className="btn-ghost">Browse the races</LinkBtn>
           </>
         )}
       </div>
@@ -113,7 +114,7 @@ function JoinForm({ accountName }: { accountName: string | null }) {
     return (
       <div className="flex flex-col gap-3 p-6 text-center">
         <h1 className="hud-title text-4xl">YOU&apos;RE SIGNED UP</h1>
-        <p className="text-muted">Loading the payment step…</p>
+        <Loading>Loading the payment step…</Loading>
       </div>
     );
 
@@ -122,8 +123,8 @@ function JoinForm({ accountName }: { accountName: string | null }) {
       {accountName && <p className="text-muted">Hi <b className="text-ink">{accountName}</b>!</p>}
       <h1 className="hud-title text-4xl">RACING TONIGHT?</h1>
       <div className="grid grid-cols-2 gap-3">
-        <button className={racing === true ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => setRacing(true)}>Yes, I&apos;m racing</button>
-        <button className={racing === false ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => { setRacing(false); setEntry(null); }}>No, just betting</button>
+        <Btn className={racing === true ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => setRacing(true)}>Yes, I&apos;m racing</Btn>
+        <Btn className={racing === false ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => { setRacing(false); setEntry(null); }}>No, just betting</Btn>
       </div>
 
       {racing === true && !createNew && (
@@ -132,34 +133,34 @@ function JoinForm({ accountName }: { accountName: string | null }) {
           <input id="search" className="input" placeholder="Search the racer list" value={search} onChange={(e) => setSearch(e.target.value)} />
           <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
             {filtered.map((e) => (
-              <button
+              <Btn
                 key={e.id}
                 onClick={() => setEntry(e)}
                 className={`flex items-center justify-between rounded-xl px-3 py-3 text-left font-bold ${entry?.id === e.id ? "bg-cardhi ring-2 ring-gold" : "bg-card"}`}
               >
                 {e.name}
                 {e.claimed && <span className="text-[10px] text-orange">ALREADY CLAIMED · ADMIN WILL CHECK</span>}
-              </button>
+              </Btn>
             ))}
             {list && filtered.length === 0 && <p className="text-sm text-muted">No match.</p>}
           </div>
-          <button className="text-sm font-bold text-cyan underline" onClick={() => { setCreateNew(true); setEntry(null); }}>
+          <Btn className="text-sm font-bold text-cyan underline" onClick={() => { setCreateNew(true); setEntry(null); }}>
             Not on the list?{accountName ? ` Join as ${accountName}` : " Create new"}
-          </button>
+          </Btn>
         </div>
       )}
 
       {racing === true && createNew && !askName && (
         <div className="flex flex-col gap-1 rounded-xl bg-card p-3 text-sm">
           <span>You&apos;ll join as a new racer: <b>{accountName}</b>. Race marshals will soon approve your entry.</span>
-          <button className="text-left text-muted underline" onClick={() => setCreateNew(false)}>Back to the list</button>
+          <Btn className="text-left text-muted underline" onClick={() => setCreateNew(false)}>Back to the list</Btn>
         </div>
       )}
       {askName && (racing === false || createNew) && (
         <div className="flex flex-col gap-2">
           <label className="label" htmlFor="name">YOUR NAME</label>
           <input id="name" className="input" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Niamh" />
-          {createNew && <button className="text-left text-sm text-muted underline" onClick={() => setCreateNew(false)}>Back to the list</button>}
+          {createNew && <Btn className="text-left text-sm text-muted underline" onClick={() => setCreateNew(false)}>Back to the list</Btn>}
         </div>
       )}
 
@@ -170,7 +171,7 @@ function JoinForm({ accountName }: { accountName: string | null }) {
         </div>
       )}
 
-      <button className="btn-gold h-12 text-lg" disabled={!ready || busy} onClick={submit}>Next: signup fee €€€!</button>
+      <Btn className="btn-gold h-12 text-lg" disabled={!ready || busy} onClick={submit}>Next: signup fee €€€!</Btn>
     </div>
   );
 }

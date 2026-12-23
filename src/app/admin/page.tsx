@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import useSWR from "swr";
+import { Btn, Loading } from "@/components/Btn";
 import { toast } from "@/components/Toast";
 import { Avatar, Confirm, Empty, StateBadge } from "@/components/ui";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
@@ -34,7 +35,7 @@ export default function AdminPage() {
   if (me && me.me?.user.role !== "ADMIN")
     return <p className="p-6 text-muted">Admins only. <Link className="text-cyan underline" href="/">Back</Link></p>;
   if (error) return <p className="p-6 text-pink">Couldn&apos;t load the admin panel.</p>;
-  if (!data || !board) return <p className="p-6 text-center text-muted">Loading…</p>;
+  if (!data || !board) return <Loading />;
   const badge: Partial<Record<Tab, number>> = {
     Queue: data.queue.length + data.topUps.length,
     Results: board.heats.filter((h) => h.state === "TENTATIVE").length,
@@ -47,7 +48,7 @@ export default function AdminPage() {
         <Link href="/" className="text-sm font-bold text-muted">← App</Link>
         <h1 className="hud-title text-2xl">ADMIN</h1>
         {data.event.status === "SETUP" && (
-          <button className="rounded-lg bg-cyan px-2 py-1 text-[11px] font-extrabold text-bg" onClick={() => setTab("Night")}>PRE-RACE</button>
+          <Btn className="rounded-lg bg-cyan px-2 py-1 text-[11px] font-extrabold text-bg" onClick={() => setTab("Night")}>PRE-RACE</Btn>
         )}
         <span className="font-display text-pink">{euro(board.event.charityCents)}</span>
       </header>
@@ -56,14 +57,14 @@ export default function AdminPage() {
       )}
       <nav className="flex gap-1 overflow-x-auto p-2">
         {TABS.map((t) => (
-          <button
+          <Btn
             key={t}
             onClick={() => setTab(t)}
             className={`shrink-0 rounded-lg px-3 py-2 text-sm font-extrabold ${tab === t ? "bg-gold text-bg" : "bg-card text-muted"}`}
           >
             {t}
             {badge[t] ? <span className="ml-1 rounded bg-pink px-1.5 text-bg">{badge[t]}</span> : null}
-          </button>
+          </Btn>
         ))}
       </nav>
       <div className="p-3">
@@ -110,7 +111,7 @@ function QueueTab({ data }: { data: Admin }) {
                 {q.duplicateClaim && <b className="text-orange"> · RACER ALREADY CLAIMED</b>}
               </div>
             </div>
-            <button
+            <Btn
               className="btn-gold h-9 text-sm"
               onClick={() => {
                 setLink(q.isRacer ? q.claimedRacerId ?? "new" : "");
@@ -118,8 +119,8 @@ function QueueTab({ data }: { data: Admin }) {
               }}
             >
               Approve
-            </button>
-            <button className="btn-ghost h-9 text-sm" onClick={() => quiet(run("rejectSignup", { userId: q.id }, "Rejected"))}>Reject</button>
+            </Btn>
+            <Btn className="btn-ghost h-9 text-sm" onClick={() => quiet(run("rejectSignup", { userId: q.id }, "Rejected"))}>Reject</Btn>
           </div>
         ))}
       </Card>
@@ -137,15 +138,15 @@ function QueueTab({ data }: { data: Admin }) {
               value={amounts[t.id] ?? (t.amountCents / 100).toFixed(2)}
               onChange={(e) => setAmounts({ ...amounts, [t.id]: e.target.value })}
             />
-            <button
+            <Btn
               className="btn-gold h-9 text-sm"
               onClick={() =>
                 quiet(run("topUp", { userId: t.userId, requestId: t.id, amountCents: toCents(amounts[t.id] ?? String(t.amountCents / 100)) }, "Credited"))
               }
             >
               Credit
-            </button>
-            <button className="btn-ghost h-9 text-sm" onClick={() => quiet(run("dismissTopUp", { requestId: t.id }))}>Dismiss</button>
+            </Btn>
+            <Btn className="btn-ghost h-9 text-sm" onClick={() => quiet(run("dismissTopUp", { requestId: t.id }))}>Dismiss</Btn>
           </div>
         ))}
       </Card>
@@ -195,7 +196,7 @@ function RoundsTab({ data }: { data: Admin }) {
               ? "Round 1 is a random draw of everyone on the Racers list. Edit it freely before publishing."
               : "The draft starts with the top 2 from each heat. Add, remove or move anyone before publishing. Every heat in the last round must be Approved."}
           </p>
-          <button className="btn-gold" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draft {published.length === 0 ? "Round 1" : "next round"}</button>
+          <Btn className="btn-gold" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draft {published.length === 0 ? "Round 1" : "next round"}</Btn>
         </Card>
       )}
       <Risk data={data} />
@@ -340,18 +341,18 @@ function DraftEditor({ draft, data }: { draft: Admin["rounds"][number]; data: Ad
         <select aria-label="Into heat" className="rounded bg-panel px-1 py-2 text-xs" value={newHeat} onChange={(e) => setNewHeat(e.target.value)}>
           {heats.map((x) => <option key={x.id} value={x.id}>Heat {x.number}</option>)}
         </select>
-        <button className="btn-gold h-9 text-sm" disabled={!newName.trim()} onClick={() => quiet(addNew())}>Add</button>
+        <Btn className="btn-gold h-9 text-sm" disabled={!newName.trim()} onClick={() => quiet(addNew())}>Add</Btn>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button className="btn-ghost" onClick={() => quiet(save().then(() => toast.ok("Saved")))}>Save</button>
-        <button className="btn-ghost" onClick={() => quiet(save().then(() => run("addDraftHeat", { roundId: draft.id })))}>Add heat</button>
-        <button className="btn-ghost" onClick={() => quiet(run("draftRound", {}, "Redrawn"))}>Redraw</button>
-        <button
+        <Btn className="btn-ghost" onClick={() => quiet(save().then(() => toast.ok("Saved")))}>Save</Btn>
+        <Btn className="btn-ghost" onClick={() => quiet(save().then(() => run("addDraftHeat", { roundId: draft.id })))}>Add heat</Btn>
+        <Btn className="btn-ghost" onClick={() => quiet(run("draftRound", {}, "Redrawn"))}>Redraw</Btn>
+        <Btn
           className="btn-gold"
           onClick={() => quiet(save().then(() => run("publishRound", { roundId: draft.id }, "Published: all heats are open")))}
         >
           Publish round
-        </button>
+        </Btn>
       </div>
     </Card>
   );
@@ -372,7 +373,7 @@ function PublishedHeat({ heat, data }: { heat: Admin["rounds"][number]["heats"][
       {!editing ? (
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted">{heat.racerIds.map(name).join(", ")} · b {heat.b}</span>
-          {editable && <button className="text-xs text-cyan underline" onClick={() => setEditing(true)}>Edit racers</button>}
+          {editable && <Btn className="text-xs text-cyan underline" onClick={() => setEditing(true)}>Edit racers</Btn>}
         </div>
       ) : (
         <div className="mt-2 flex flex-col gap-1">
@@ -383,8 +384,8 @@ function PublishedHeat({ heat, data }: { heat: Admin["rounds"][number]["heats"][
           ))}
           <p className="text-xs text-orange">Saving refunds every bet on this heat in full, fee included.</p>
           <div className="flex gap-2">
-            <button className="btn-ghost h-9 text-sm" onClick={() => setEditing(false)}>Cancel</button>
-            <button className="btn-gold h-9 text-sm" onClick={() => quiet(run("editHeat", { heatId: heat.id, racerIds: ids }, "Heat edited, bets refunded").then(() => setEditing(false)))}>Save</button>
+            <Btn className="btn-ghost h-9 text-sm" onClick={() => setEditing(false)}>Cancel</Btn>
+            <Btn className="btn-gold h-9 text-sm" onClick={() => quiet(run("editHeat", { heatId: heat.id, racerIds: ids }, "Heat edited, bets refunded").then(() => setEditing(false)))}>Save</Btn>
           </div>
         </div>
       )}
@@ -408,15 +409,15 @@ function WiisTab({ data, board }: { data: Admin; board: PublicState }) {
                 <div className="font-bold">{h ? h.label : "Idle"}</div>
                 {h && <StateBadge state={h.state} lockedBy={h.lockedBy} />}
                 {h?.state === "APPROVED" && (
-                  <button className="btn-gold mt-1 h-9 text-sm" onClick={() => quiet(run("dismissWii", { slot: s }, "Next heat loaded"))}>
+                  <Btn className="btn-gold mt-1 h-9 text-sm" onClick={() => quiet(run("dismissWii", { slot: s }, "Next heat loaded"))}>
                     Done · next heat
-                  </button>
+                  </Btn>
                 )}
               </div>
             );
           })}
         </div>
-        <button className="btn-ghost mt-3 h-9 text-sm" onClick={() => quiet(run("swapWiis"))}>Swap Wii 1 ⇄ Wii 2</button>
+        <Btn className="btn-ghost mt-3 h-9 text-sm" onClick={() => quiet(run("swapWiis"))}>Swap Wii 1 ⇄ Wii 2</Btn>
         <p className="mt-2 text-xs text-muted">
           Approved results stay on their Wii until someone taps Done. Then the first heat in Up next loads automatically.
         </p>
@@ -431,10 +432,10 @@ function WiisTab({ data, board }: { data: Admin; board: PublicState }) {
             </div>
             <p className="mb-2 text-xs text-muted">{h.racers.map((r) => name(r.id)).join(", ")}</p>
             <div className="flex flex-wrap gap-1">
-              <button aria-label="Move up" className="h-9 rounded-lg bg-panel px-3 text-xs font-extrabold" disabled={i === 0} onClick={() => quiet(run("moveInQueue", { heatId: h.id, dir: -1 }))}>↑</button>
-              <button aria-label="Move down" className="h-9 rounded-lg bg-panel px-3 text-xs font-extrabold" disabled={i === queue.length - 1} onClick={() => quiet(run("moveInQueue", { heatId: h.id, dir: 1 }))}>↓</button>
-              <button className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII1" }))}>Put on Wii 1 now</button>
-              <button className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII2" }))}>Put on Wii 2 now</button>
+              <Btn aria-label="Move up" className="h-9 rounded-lg bg-panel px-3 text-xs font-extrabold" disabled={i === 0} onClick={() => quiet(run("moveInQueue", { heatId: h.id, dir: -1 }))}>↑</Btn>
+              <Btn aria-label="Move down" className="h-9 rounded-lg bg-panel px-3 text-xs font-extrabold" disabled={i === queue.length - 1} onClick={() => quiet(run("moveInQueue", { heatId: h.id, dir: 1 }))}>↓</Btn>
+              <Btn className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII1" }))}>Put on Wii 1 now</Btn>
+              <Btn className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII2" }))}>Put on Wii 2 now</Btn>
             </div>
           </div>
         ))}
@@ -523,15 +524,15 @@ function CustomRace({ data }: { data: Admin }) {
       ))}
       <div className="mb-3 flex flex-wrap gap-2">
         {ids.length < 4 && (
-          <button className="btn-ghost h-9 text-sm" onClick={() => { setIds([...ids, ""]); setChances([...chances, ""]); }}>+ Racer</button>
+          <Btn className="btn-ghost h-9 text-sm" onClick={() => { setIds([...ids, ""]); setChances([...chances, ""]); }}>+ Racer</Btn>
         )}
         {ids.length > 2 && (
-          <button className="btn-ghost h-9 text-sm" onClick={() => { setIds(ids.slice(0, -1)); setChances(chances.slice(0, ids.length - 1)); }}>− Racer</button>
+          <Btn className="btn-ghost h-9 text-sm" onClick={() => { setIds(ids.slice(0, -1)); setChances(chances.slice(0, ids.length - 1)); }}>− Racer</Btn>
         )}
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input aria-label="New racer name" className="input h-9 flex-1 py-1 text-sm" placeholder="Someone new? Type their name" value={newName} onChange={(e) => setNewName(e.target.value)} />
-        <button className="btn-ghost h-9 text-sm" disabled={!newName.trim()} onClick={() => quiet(addNew())}>Add to race</button>
+        <Btn className="btn-ghost h-9 text-sm" disabled={!newName.trim()} onClick={() => quiet(addNew())}>Add to race</Btn>
       </div>
       {!noBets && (
         <p className="mb-2 text-xs text-muted">
@@ -555,14 +556,14 @@ function CustomRace({ data }: { data: Admin }) {
       </div>
       <div className="grid grid-cols-3 gap-2">
         {(["WII1", "WII2", "UP_NEXT"] as const).map((p) => (
-          <button
+          <Btn
             key={p}
             className={p === "UP_NEXT" ? "btn-ghost h-10 text-sm" : "btn-gold h-10 text-sm"}
             disabled={picked.length !== ids.length || picked.length < 2}
             onClick={() => quiet(create(p))}
           >
             {p === "WII1" ? "On Wii 1 now" : p === "WII2" ? "On Wii 2 now" : "Top of Up next"}
-          </button>
+          </Btn>
         ))}
       </div>
     </Card>
@@ -592,7 +593,7 @@ function ResultsTab({ board }: { board: PublicState }) {
             <ul className="mt-1 text-xs text-muted">
               {r.payouts.map((p) => <li key={p.betId}>{p.userName}: {LINE_LABEL[p.line as "WIN"]} {p.racerName} → {euro(p.payoutCents)}</li>)}
             </ul>
-            <button className="btn-gold mt-3 w-full" onClick={() => quiet(run("approveResult", { heatId: h.id }, `${h.label} approved and settled`))}>Approve</button>
+            <Btn className="btn-gold mt-3 w-full" onClick={() => quiet(run("approveResult", { heatId: h.id }, `${h.label} approved and settled`))}>Approve</Btn>
           </Card>
         );
       })}
@@ -626,13 +627,13 @@ function MoneyTab({ data }: { data: Admin }) {
             {approved.map((u) => <option key={u.id} value={u.id}>{u.name} ({euro(u.balanceCents)})</option>)}
           </select>
           <input aria-label="Amount" className="input" inputMode="decimal" placeholder="€ amount received" value={amt} onChange={(e) => setAmt(e.target.value)} />
-          <button
+          <Btn
             className="btn-gold"
             disabled={!who || !(toCents(amt) > 0)}
             onClick={() => quiet(run("topUp", { userId: who, amountCents: toCents(amt) }, "Credited").then(() => setAmt("")))}
           >
             Credit {amt && toCents(amt) > 0 ? euro(toCents(amt)) : ""}
-          </button>
+          </Btn>
         </div>
       </Card>
       <Card title="Adjustment (note required)">
@@ -643,7 +644,7 @@ function MoneyTab({ data }: { data: Admin }) {
           </select>
           <input aria-label="Amount, negative to remove" className="input" inputMode="decimal" placeholder="€ amount (use − to remove)" value={adjAmt} onChange={(e) => setAdjAmt(e.target.value)} />
           <input aria-label="Note" className="input" placeholder="Note" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button
+          <Btn
             className="btn-gold"
             disabled={!note.trim() || !toCents(adjAmt)}
             onClick={() =>
@@ -656,13 +657,13 @@ function MoneyTab({ data }: { data: Admin }) {
             }
           >
             Apply adjustment
-          </button>
+          </Btn>
         </div>
       </Card>
       <Card title="Emergency">
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn-pink" onClick={() => setFreeze(true)}>Freeze all betting</button>
-          <button className="btn-ghost" onClick={() => setRefund(true)}>Refund all open bets ({data.openBetCount})</button>
+          <Btn className="btn-pink" onClick={() => setFreeze(true)}>Freeze all betting</Btn>
+          <Btn className="btn-ghost" onClick={() => setRefund(true)}>Refund all open bets ({data.openBetCount})</Btn>
         </div>
       </Card>
       <Card title="Ledger check">
@@ -735,13 +736,13 @@ function ListTab({ data }: { data: Admin }) {
         <div className="flex flex-wrap gap-2">
           <input aria-label="Name" className="input flex-1" placeholder="Name" value={nm} onChange={(e) => setNm(e.target.value)} />
           <input aria-label="Rating" className="input w-24" inputMode="decimal" placeholder="Rating" value={rt} onChange={(e) => setRt(e.target.value)} />
-          <button
+          <Btn
             className="btn-gold"
             disabled={!nm.trim()}
             onClick={() => quiet(run("addRacer", { name: nm, rating: rt ? parseFloat(rt) : null }, `${nm.trim()} added`).then(() => { setNm(""); setRt(""); }))}
           >
             Add
-          </button>
+          </Btn>
         </div>
         <p className="mt-2 text-xs text-muted">This list decides who races. People link to their racer when you approve them.</p>
       </Card>
@@ -752,7 +753,7 @@ function ListTab({ data }: { data: Admin }) {
             Choose file
             <input type="file" accept=".csv,text/csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()); }} />
           </label>
-          <button className="btn-gold" disabled={!csv.trim()} onClick={() => quiet(run<{ added: number; updated: number }>("racerList", { csv }).then((r) => { toast.ok(`Added ${r?.added}, updated ${r?.updated}`); setCsv(""); }))}>Upload</button>
+          <Btn className="btn-gold" disabled={!csv.trim()} onClick={() => quiet(run<{ added: number; updated: number }>("racerList", { csv }).then((r) => { toast.ok(`Added ${r?.added}, updated ${r?.updated}`); setCsv(""); }))}>Upload</Btn>
         </div>
         <p className="mt-2 text-xs text-muted">Ratings must be above 0. Blank means the default (5). Ratings are dummy values for the beta.</p>
       </Card>
@@ -778,7 +779,7 @@ function ListTab({ data }: { data: Admin }) {
               ) : (
                 <span className="rounded bg-orange px-1.5 font-extrabold text-bg">UNLINKED{e.pendingClaims ? ` · ${e.pendingClaims} claim pending` : ""}</span>
               )}
-              <button className="text-pink underline" onClick={() => quiet(run("deleteRacerEntry", { id: e.id }))}>Delete</button>
+              <Btn className="text-pink underline" onClick={() => quiet(run("deleteRacerEntry", { id: e.id }))}>Delete</Btn>
             </span>
           </div>
         ))}
@@ -823,9 +824,9 @@ function TimelineTab({ data, board }: { data: Admin; board: PublicState }) {
                 {describe(t)}
               </span>
               {t.betOpen && (
-                <button className="shrink-0 text-xs font-bold text-pink underline" onClick={() => quiet(run("voidBet", { betId: (t.payload as any).betId }, "Bet voided and refunded"))}>
+                <Btn className="shrink-0 text-xs font-bold text-pink underline" onClick={() => quiet(run("voidBet", { betId: (t.payload as any).betId }, "Bet voided and refunded"))}>
                   Void
-                </button>
+                </Btn>
               )}
             </li>
           );
@@ -869,7 +870,7 @@ function SettingsTab({ data }: { data: Admin }) {
             ))}
           </div>
         </div>
-        <button
+        <Btn
           className="btn-gold"
           onClick={() =>
             quiet(
@@ -890,7 +891,7 @@ function SettingsTab({ data }: { data: Admin }) {
           }
         >
           Save settings
-        </button>
+        </Btn>
       </div>
     </Card>
   );
@@ -912,14 +913,14 @@ function NightTab({ data }: { data: Admin }) {
               Pre-race mode: people can sign up, get approved, top up, add photos and send shout-outs. You can draft and publish
               Round 1 so the odds show, but betting and racing stay off until you start.
             </p>
-            <button className="btn-go" onClick={() => setStart(true)}>Start the night</button>
+            <Btn className="btn-go" onClick={() => setStart(true)}>Start the night</Btn>
           </>
         ) : status === "LIVE" ? (
           <>
             <p className="mb-3 text-sm text-go">The night is live: betting and racing are open.</p>
-            <button className="text-sm text-muted underline" onClick={() => quiet(run("backToPreRace", {}, "Back in pre-race"))}>
+            <Btn className="text-sm text-muted underline" onClick={() => quiet(run("backToPreRace", {}, "Back in pre-race"))}>
               Started by mistake? Back to pre-race
-            </button>
+            </Btn>
           </>
         ) : (
           <p className="text-sm text-muted">The night is over.</p>
@@ -931,7 +932,7 @@ function NightTab({ data }: { data: Admin }) {
         ) : (
           <>
             <p className="mb-3 text-sm text-muted">Ends betting for good. Everything stays viewable, and everyone gets a Cash out button.</p>
-            <button className="btn-pink" onClick={() => setConfirm(true)}>Night over</button>
+            <Btn className="btn-pink" onClick={() => setConfirm(true)}>Night over</Btn>
           </>
         )}
       </Card>
@@ -942,20 +943,20 @@ function NightTab({ data }: { data: Admin }) {
             <span className="min-w-0">
               <b>{c.name}</b> · donated {euro(c.donateCents)}
               {c.revolutHandle && (
-                <button
+                <Btn
                   className="ml-1 font-bold text-cyan underline"
                   onClick={() => navigator.clipboard?.writeText(c.revolutHandle!).then(() => toast.ok(`Copied ${c.revolutHandle}`))}
                 >
                   {c.revolutHandle} ⧉
-                </button>
+                </Btn>
               )}
             </span>
             {c.paidAt ? (
               <span className="text-go">Paid {euro(c.payoutCents)}</span>
             ) : (
-              <button className="btn-gold h-9 text-sm" onClick={() => quiet(run("markPaid", { cashOutId: c.id }, "Marked paid"))}>
+              <Btn className="btn-gold h-9 text-sm" onClick={() => quiet(run("markPaid", { cashOutId: c.id }, "Marked paid"))}>
                 Paid {euro(c.payoutCents)}
-              </button>
+              </Btn>
             )}
           </div>
         ))}
@@ -965,7 +966,7 @@ function NightTab({ data }: { data: Admin }) {
         {data.shouts.map((s) => (
           <div key={s.id} className="flex items-center justify-between border-b border-line py-1.5 text-sm">
             <span><b>{s.name}:</b> {s.text}</span>
-            <button className="text-xs text-pink underline" onClick={() => quiet(run("deleteShout", { id: s.id }, "Removed"))}>Delete</button>
+            <Btn className="text-xs text-pink underline" onClick={() => quiet(run("deleteShout", { id: s.id }, "Removed"))}>Delete</Btn>
           </div>
         ))}
       </Card>
@@ -984,7 +985,7 @@ function NightTab({ data }: { data: Admin }) {
           data.openBetCount > 0 ? (
             <>
               <b className="text-orange">{data.openBetCount} bets are still open.</b> Refund them first, or they stay unsettled.
-              <button className="btn-ghost mt-3 w-full" onClick={() => quiet(run("refundAll", {}, "Open bets refunded"))}>Refund all open bets</button>
+              <Btn className="btn-ghost mt-3 w-full" onClick={() => quiet(run("refundAll", {}, "Open bets refunded"))}>Refund all open bets</Btn>
             </>
           ) : (
             "Betting ends for good. Everyone can cash out."

@@ -6,6 +6,7 @@ html, body { background: #0B0B1A; color: #F4F3FF; }
 body { font-family: Inter, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
+button[aria-busy="true"] { cursor: progress; opacity: 1; }
 
 .checker {
   background-color: #F4F3FF;

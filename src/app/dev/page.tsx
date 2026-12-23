@@ -3,6 +3,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import useSWR, { mutate } from "swr";
 
+import { Btn } from "@/components/Btn";
+
 // Local-only identity switcher (works only with DEV_FAKE_AUTH=1, no Clerk keys, not production).
 export default function DevPage() {
   const router = useRouter();
@@ -20,14 +22,14 @@ export default function DevPage() {
       <p className="mb-4 text-sm text-muted">Pretend to be anyone. Only works locally without Clerk keys.</p>
       <form className="mb-6 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newId.trim()) become(`dev-${newId.trim().toLowerCase()}`); }}>
         <input className="input" placeholder="New identity, e.g. aoife" value={newId} onChange={(e) => setNewId(e.target.value)} />
-        <button className="btn-gold shrink-0">Go</button>
+        <Btn className="btn-gold shrink-0">Go</Btn>
       </form>
       <div className="flex flex-col gap-1">
         {data?.map((u) => (
-          <button key={u.clerkId} className="flex justify-between rounded-xl bg-card px-3 py-2 text-left" onClick={() => become(u.clerkId)}>
+          <Btn key={u.clerkId} className="flex justify-between rounded-xl bg-card px-3 py-2 text-left" onClick={() => become(u.clerkId)}>
             <span className="font-bold">{u.displayName}</span>
             <span className="text-xs text-muted">{u.role} · {u.status}</span>
-          </button>
+          </Btn>
         ))}
       </div>
     </div>

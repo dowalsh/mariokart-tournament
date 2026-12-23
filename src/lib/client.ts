@@ -26,6 +26,10 @@ export class ApiError extends Error {
   }
 }
 
+let refreshing: Promise<unknown> = Promise.resolve();
+/** Resolves once the reload after the last write is in (or after 4 s), so spinners stop when the screen is up to date. */
+export const refreshed = () => Promise.race([refreshing, new Promise((r) => setTimeout(r, 4000))]);
+
 /** Call the single write endpoint, then refresh everything. */
 export async function act<T = unknown>(type: string, payload: Record<string, unknown> = {}): Promise<T> {
   const r = await fetch("/api/action", {
@@ -35,8 +39,6 @@ export async function act<T = unknown>(type: string, payload: Record<string, unk
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new ApiError(data.error ?? "Something went wrong.", data);
-  mutate("/api/state");
-  mutate("/api/me");
-  mutate("/api/admin");
+  refreshing = Promise.allSettled([mutate("/api/state"), mutate("/api/me"), mutate("/api/admin")]);
   return data.result as T;
 }

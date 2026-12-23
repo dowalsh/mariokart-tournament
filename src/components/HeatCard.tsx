@@ -5,6 +5,7 @@ import { act, ApiError, type MeData } from "@/lib/client";
 import { euro, LINE_LABEL, opensText, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
+import { Btn } from "./Btn";
 import { ResultSheet } from "./ResultSheet";
 import { toast } from "./Toast";
 import { Avatar, Confirm, NameLink, StateBadge } from "./ui";
@@ -123,7 +124,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
                         const style =
                           line === "WIN" ? "bg-gold text-bg" : line === "PROGRESS" ? "bg-go text-[#062014]" : "border-2 border-line2 text-ink";
                         return (
-                          <button
+                          <Btn
                             key={line}
                             disabled={disabled}
                             onClick={() => tapBet(r.id, line)}
@@ -133,7 +134,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
                             <span className="text-[10px] font-extrabold tracking-[0.08em]">{line}</span>
                             <span className="font-display text-base leading-none">{L.odds}</span>
                             <span className="text-[11px] font-bold">{euro(L.pays5Cents)}</span>
-                          </button>
+                          </Btn>
                         );
                       })}
                     </div>
@@ -157,41 +158,41 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
       {/* Actions */}
       <div className="flex flex-col gap-2 px-3 pt-3">
         {heat.state === "OPEN" && approved && !nightOver && !preRace && (
-          <button className="btn-pink h-[50px] w-full font-display text-[17px] italic" onClick={() => setConfirmLock(true)}>
+          <Btn className="btn-pink h-[50px] w-full font-display text-[17px] italic" onClick={() => setConfirmLock(true)}>
             🏁 START RACE{heat.noBets ? "" : " · LOCK BETS"}
-          </button>
+          </Btn>
         )}
         {heat.state === "LOCKED" && approved && !preRace && (
-          <button className="btn-gold w-full" onClick={() => setResultOpen("submit")}>Submit result</button>
+          <Btn className="btn-gold w-full" onClick={() => setResultOpen("submit")}>Submit result</Btn>
         )}
         {heat.state === "LOCKED" && marshal && !nightOver && (
-          <button className="btn-ghost w-full" disabled={busy} onClick={() => run("unlock", { heatId: heat.id }, "Unlocked")}>Unlock (marshal)</button>
+          <Btn className="btn-ghost w-full" disabled={busy} onClick={() => run("unlock", { heatId: heat.id }, "Unlocked")}>Unlock (marshal)</Btn>
         )}
         {heat.state === "TENTATIVE" && approved && (
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn-go" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONFIRM" }, "Confirmed ✓")}>Confirm ✓</button>
-            <button className="btn-ghost" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONTEST" }, "Contested ⚑")}>Contest ⚑</button>
+            <Btn className="btn-go" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONFIRM" }, "Confirmed ✓")}>Confirm ✓</Btn>
+            <Btn className="btn-ghost" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONTEST" }, "Contested ⚑")}>Contest ⚑</Btn>
           </div>
         )}
         {heat.state === "TENTATIVE" && approved && (
-          <button className="text-xs font-bold text-muted underline" onClick={() => setResultOpen("submit")}>Wrong order? Submit a correction</button>
+          <Btn className="text-xs font-bold text-muted underline" onClick={() => setResultOpen("submit")}>Wrong order? Submit a correction</Btn>
         )}
         {heat.state === "TENTATIVE" && marshal && (
-          <button className="btn-gold w-full" disabled={busy} onClick={() => run("approveResult", { heatId: heat.id }, "Approved and settled")}>
+          <Btn className="btn-gold w-full" disabled={busy} onClick={() => run("approveResult", { heatId: heat.id }, "Approved and settled")}>
             Approve result (marshal)
-          </button>
+          </Btn>
         )}
         {heat.state === "APPROVED" && marshal && (heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2") && (
-          <button
+          <Btn
             className="btn-gold w-full"
             disabled={busy}
             onClick={() => run("dismissWii", { slot: heat.wiiSlot }, `${heat.wiiSlot === "WII1" ? "Wii 1" : "Wii 2"} cleared, next heat loaded`)}
           >
             Done · load the next heat
-          </button>
+          </Btn>
         )}
         {heat.state === "APPROVED" && admin && (
-          <button className="text-xs font-bold text-muted underline" onClick={() => setResultOpen("edit")}>Edit approved result (admin)</button>
+          <Btn className="text-xs font-bold text-muted underline" onClick={() => setResultOpen("edit")}>Edit approved result (admin)</Btn>
         )}
       </div>
 

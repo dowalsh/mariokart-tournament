@@ -5,6 +5,7 @@ import { euro, LINE_LABEL } from "@/lib/format";
 import * as L from "@/lib/lmsr";
 import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
+import { Btn } from "./Btn";
 import { toast } from "./Toast";
 import { Avatar, Sheet } from "./ui";
 
@@ -63,7 +64,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
           const qq = quoteFor(o.cents);
           const tooMuch = o.cents > balance || o.cents <= 0;
           return (
-            <button
+            <Btn
               key={o.key}
               disabled={tooMuch}
               onClick={() => {
@@ -76,7 +77,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
             >
               <span className="font-display text-sm">{o.label}</span>
               <span className="text-[11px] font-bold text-go">{qq ? `pays ${euro(qq.payoutCents)}` : "—"}</span>
-            </button>
+            </Btn>
           );
         })}
       </div>
@@ -98,12 +99,12 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
           <p className="rounded-xl bg-gold p-3 text-center font-extrabold text-bg">
             Odds moved: {euro(chosen.cents)} now pays {euro(moved)}. Confirm?
           </p>
-          <button className="btn-gold w-full" disabled={busy} onClick={() => place(moved)}>Confirm at {euro(moved)}</button>
+          <Btn className="btn-gold w-full" disabled={busy} onClick={() => place(moved)}>Confirm at {euro(moved)}</Btn>
         </div>
       ) : (
-        <button className="btn-gold h-12 w-full text-lg" disabled={busy || !q || heat.state !== "OPEN"} onClick={() => q && place(q.payoutCents)}>
+        <Btn className="btn-gold h-12 w-full text-lg" disabled={busy || !q || heat.state !== "OPEN"} onClick={() => (q ? place(q.payoutCents) : undefined)}>
           Confirm {euro(chosen.cents)} bet
-        </button>
+        </Btn>
       )}
     </Sheet>
   );

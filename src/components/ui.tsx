@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect } from "react";
 import type { PublicState } from "@/lib/state";
 
+import { Btn } from "./Btn";
+
 const SWATCH = ["#FF3D8B", "#FFD23D", "#3DE0FF", "#A98BFF", "#3DFFA0", "#FF9A55"];
 
 export type BoardUser = PublicState["users"][number];
@@ -70,13 +72,13 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
 
 export function Confirm({
   open, title, body, confirmLabel = "Confirm", onConfirm, onClose, busy,
-}: { open: boolean; title: string; body?: React.ReactNode; confirmLabel?: string; onConfirm: () => void; onClose: () => void; busy?: boolean }) {
+}: { open: boolean; title: string; body?: React.ReactNode; confirmLabel?: string; onConfirm: () => unknown; onClose: () => void; busy?: boolean }) {
   return (
     <Sheet open={open} onClose={onClose} title={title}>
       {body && <div className="mb-5 text-muted">{body}</div>}
       <div className="grid grid-cols-2 gap-3">
-        <button className="btn-ghost" onClick={onClose}>Cancel</button>
-        <button className="btn-gold" onClick={onConfirm} disabled={busy}>{confirmLabel}</button>
+        <Btn className="btn-ghost" onClick={onClose}>Cancel</Btn>
+        <Btn className="btn-gold" onClick={onConfirm} disabled={busy}>{confirmLabel}</Btn>
       </div>
     </Sheet>
   );

@@ -4,6 +4,7 @@ import { act, ApiError } from "@/lib/client";
 import { ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
+import { Btn } from "./Btn";
 import { toast } from "./Toast";
 import { Avatar, Sheet } from "./ui";
 
@@ -36,7 +37,7 @@ export function ResultSheet({ heat, board, mode, onClose }: { heat: HeatView; bo
         {heat.racers.map((r) => {
           const pos = order.indexOf(r.id);
           return (
-            <button
+            <Btn
               key={r.id}
               onClick={() => setOrder((o) => (pos >= 0 ? o.slice(0, pos) : [...o, r.id]))}
               className={`flex h-16 items-center gap-2 rounded-xl border-2 px-2 text-left ${pos >= 0 ? "border-gold bg-cardhi" : "border-line bg-card"}`}
@@ -44,7 +45,7 @@ export function ResultSheet({ heat, board, mode, onClose }: { heat: HeatView; bo
               <Avatar user={user(r.id)} size={36} />
               <span className="flex-1 truncate font-extrabold">{user(r.id)?.name}</span>
               {pos >= 0 && <span className="font-display text-xl italic text-gold">{pos + 1}</span>}
-            </button>
+            </Btn>
           );
         })}
       </div>
@@ -52,8 +53,8 @@ export function ResultSheet({ heat, board, mode, onClose }: { heat: HeatView; bo
         <p className="mb-3 text-xs text-orange">Old payouts and the house result are reversed and recalculated. Balances may go negative.</p>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn-ghost" onClick={() => setOrder([])}>Reset</button>
-        <button className="btn-gold" disabled={!done || busy} onClick={submit}>Submit</button>
+        <Btn className="btn-ghost" onClick={() => setOrder([])}>Reset</Btn>
+        <Btn className="btn-gold" disabled={!done || busy} onClick={submit}>Submit</Btn>
       </div>
     </Sheet>
   );

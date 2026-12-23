@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBoard, useMe } from "@/lib/client";
 import { euro, opensText } from "@/lib/format";
+import { LinkBtn } from "./Btn";
 import { SettleNotifier } from "./SettleNotifier";
 
 const NAV = [
@@ -41,7 +42,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span className={`font-display text-xl ${user.balanceCents < 0 ? "text-pink" : ""}`}>{euro(user.balanceCents)}</span>
           </Link>
         ) : (
-          <Link href="/join" className="btn-gold h-9 px-3 text-sm">Join!</Link>
+          <LinkBtn href="/join" className="btn-gold h-9 px-3 text-sm">Join!</LinkBtn>
         )}
         <div className="flex items-center gap-2">
           {(user?.role === "ADMIN") && (

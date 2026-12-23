@@ -3,6 +3,7 @@ import { use } from "react";
 import useSWR from "swr";
 import { BetList, type BetRow } from "@/components/BetList";
 import { Shell } from "@/components/Shell";
+import { Loading } from "@/components/Btn";
 import { Avatar } from "@/components/ui";
 import { useBoard } from "@/lib/client";
 import { euro } from "@/lib/format";
@@ -13,7 +14,7 @@ export default function UserPage({ params: p }: { params: Promise<{ id: string }
   const params = use(p);
   const { data } = useSWR<Data>(`/api/users/${params.id}`, { refreshInterval: 3000 });
   const { data: board } = useBoard();
-  if (!data) return <Shell><p className="p-6 text-center text-muted">Loading…</p></Shell>;
+  if (!data) return <Shell><Loading /></Shell>;
   const open = data.bets.filter((b) => b.status === "OPEN");
   const settled = data.bets.filter((b) => b.status !== "OPEN");
   return (
