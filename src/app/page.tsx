@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { Loading } from "@/components/Btn";
 import { HeatCard } from "@/components/HeatCard";
 import { Shell } from "@/components/Shell";
@@ -9,10 +10,23 @@ import { useBoard, useMe } from "@/lib/client";
 
 type Tab = "WII1" | "WII2" | "ALL";
 
+// The open tab lives in the URL (/?wii=2), so banners can link straight to a Wii.
+const WII_PARAM: Record<Tab, string> = { WII1: "1", WII2: "2", ALL: "all" };
+
 export default function NowPage() {
+  return (
+    <Suspense fallback={<Shell><Loading /></Shell>}>
+      <Now />
+    </Suspense>
+  );
+}
+
+function Now() {
   const { data: board } = useBoard();
   const { data: me } = useMe();
-  const [tab, setTab] = useState<Tab>("WII1");
+  const param = useSearchParams().get("wii");
+  const tab = (Object.keys(WII_PARAM) as Tab[]).find((t) => WII_PARAM[t] === param) ?? "WII1";
+  const setTab = (t: Tab) => window.history.replaceState(null, "", `/?wii=${WII_PARAM[t]}`);
   if (!board) return <Shell><Loading /></Shell>;
   const wii = (slot: "WII1" | "WII2") => board.heats.find((h) => h.wiiSlot === slot);
   const open = board.heats.filter((h) => h.state !== "APPROVED");

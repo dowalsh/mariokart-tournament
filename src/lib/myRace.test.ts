@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { myRace } from "./myRace";
+
+const heat = (id: string, state: string, wiiSlot: string, lockedAt: string | null = null) =>
+  ({ id, state, wiiSlot, lockedAt, racers: [{ id: `r-${id}` }] }) as never;
+const board = (heats: never[], upNext: string[] = [], status = "LIVE") => ({ event: { status }, heats, upNext });
+const queued = [heat("c", "OPEN", "NONE"), heat("d", "OPEN", "NONE"), heat("e", "OPEN", "NONE")];
+
+describe("myRace", () => {
+  it("says now only while the heat is on a Wii and hasn't started", () => {
+    expect(myRace(board([heat("a", "OPEN", "WII2")]), "r-a")).toEqual({ kind: "now", heatId: "a", wii: "WII2" });
+    for (const s of ["LOCKED", "TENTATIVE", "APPROVED"]) expect(myRace(board([heat("a", s, "WII2")]), "r-a")).toBeNull();
+  });
+  it("points queued heats at the Wii that should free up first, then alternates", () => {
+    const b = board([heat("a", "OPEN", "WII1"), heat("b", "LOCKED", "WII2"), ...queued], ["c", "d", "e"]);
+    expect(myRace(b, "r-c")).toEqual({ kind: "soon", heatId: "c", wii: "WII2", ahead: 0 });
+    expect(myRace(b, "r-d")).toMatchObject({ wii: "WII1", ahead: 1 });
+    expect(myRace(b, "r-e")).toMatchObject({ wii: "WII2", ahead: 2 });
+  });
+  it("breaks a tie by which race started first", () => {
+    const b = board([heat("a", "LOCKED", "WII1", "2026-12-23T20:05:00Z"), heat("b", "LOCKED", "WII2", "2026-12-23T20:00:00Z"), ...queued], ["c"]);
+    expect(myRace(b, "r-c")).toMatchObject({ wii: "WII2" });
+  });
+  it("shows nothing to non-racers, racers without a heat, or outside the live night", () => {
+    const heats = [heat("a", "OPEN", "WII1")];
+    expect(myRace(board(heats), null)).toBeNull();
+    expect(myRace(board(heats), "r-z")).toBeNull();
+    expect(myRace(board(heats, [], "SETUP"), "r-a")).toBeNull();
+    expect(myRace(board(heats, [], "NIGHT_OVER"), "r-a")).toBeNull();
+  });
+});

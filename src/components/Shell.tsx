@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useBoard, useMe } from "@/lib/client";
 import { euro, opensText } from "@/lib/format";
 import { LinkBtn } from "./Btn";
+import { RaceBanner } from "./RaceBanner";
 import { SettleNotifier } from "./SettleNotifier";
 
 const NAV = [
@@ -35,22 +36,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col">
       <div className="checker h-[14px] shrink-0" />
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-panel px-4 py-2.5">
-        {user ? (
-          <Link href="/me" className="flex flex-col">
-            <span className="label">BALANCE</span>
-            <span className={`font-display text-xl ${user.balanceCents < 0 ? "text-pink" : ""}`}>{euro(user.balanceCents)}</span>
-          </Link>
-        ) : (
-          <LinkBtn href="/join" className="btn-gold h-9 px-3 text-sm">Join!</LinkBtn>
-        )}
-        <div className="flex items-center gap-2">
-          {(user?.role === "ADMIN") && (
-            <Link href="/admin" className="rounded-lg border-2 border-line px-2 py-1 text-[11px] font-extrabold text-cyan">ADMIN</Link>
+      <div className="sticky top-0 z-30">
+        <header className="flex items-center justify-between bg-panel px-4 py-2.5">
+          {user ? (
+            <Link href="/me" className="flex flex-col">
+              <span className="label">BALANCE</span>
+              <span className={`font-display text-xl ${user.balanceCents < 0 ? "text-pink" : ""}`}>{euro(user.balanceCents)}</span>
+            </Link>
+          ) : (
+            <LinkBtn href="/join" className="btn-gold h-9 px-3 text-sm">Join!</LinkBtn>
           )}
-          <CharityPill />
-        </div>
-      </header>
+          <div className="flex items-center gap-2">
+            {(user?.role === "ADMIN") && (
+              <Link href="/admin" className="rounded-lg border-2 border-line px-2 py-1 text-[11px] font-extrabold text-cyan">ADMIN</Link>
+            )}
+            <CharityPill />
+          </div>
+        </header>
+        <RaceBanner />
+      </div>
       {board?.event.status === "SETUP" && (
         <div className="bg-cyan px-4 py-2 text-center text-sm font-extrabold text-bg">
           PRE-RACE · {opensText(board.event.startsAt)}
