@@ -4,6 +4,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { BetLine, Heat, LedgerType, Role, User, WiiSlot } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import type { LeaderboardBy } from "./leaderboard";
 import * as L from "./lmsr";
 import { WII_NAME_MAX, wiiNames } from "./wii";
 
@@ -425,11 +426,14 @@ export async function updateSettings(
     startsAt?: string | null;
     wii1Name?: string;
     wii2Name?: string;
+    leaderboardBy?: LeaderboardBy;
   },
 ) {
   requireAdmin(actor);
   if (s.stakeButtonsCents && (s.stakeButtonsCents.length !== 3 || s.stakeButtonsCents.some((x) => !(x > 0))))
     throw new ActionError("Three positive stake amounts, please.");
+  if (s.leaderboardBy !== undefined && !["BALANCE", "PROFIT"].includes(s.leaderboardBy))
+    throw new ActionError("Rank the leaderboard by balance or by betting profit.");
   const { startsAt, ...rest } = s;
   const data = {
     ...rest,

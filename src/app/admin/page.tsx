@@ -896,6 +896,7 @@ function SettingsTab({ data }: { data: Admin }) {
     startsAt: ev.startsAt ? toLocalInput(new Date(ev.startsAt)) : "",
     wii1Name: ev.wii1Name,
     wii2Name: ev.wii2Name,
+    leaderboardBy: ev.leaderboardBy,
   });
   const field = (label: string, value: string, on: (v: string) => void, id: string) => (
     <div>
@@ -921,6 +922,13 @@ function SettingsTab({ data }: { data: Admin }) {
           </div>
         </div>
         <div>
+          <label className="label" htmlFor="rankby">LEADERBOARD RANKS BY (PHONES AND TV)</label>
+          <select id="rankby" className="input" value={s.leaderboardBy} onChange={(e) => setS({ ...s, leaderboardBy: e.target.value as typeof s.leaderboardBy })}>
+            <option value="BALANCE">Balance</option>
+            <option value="PROFIT">Betting profit (winnings minus stakes)</option>
+          </select>
+        </div>
+        <div>
           <span className="label">STAKE BUTTONS (€)</span>
           <div className="grid grid-cols-3 gap-2">
             {s.stakes.map((v, i) => (
@@ -943,6 +951,7 @@ function SettingsTab({ data }: { data: Admin }) {
                     startsAt: s.startsAt ? new Date(s.startsAt).toISOString() : null,
                     wii1Name: s.wii1Name,
                     wii2Name: s.wii2Name,
+                    leaderboardBy: s.leaderboardBy,
                   },
                 },
                 "Saved",
