@@ -6,7 +6,7 @@ const serverUrl = process.env.CAP_SERVER_URL || "https://mk.dylanwalsh.ie";
 
 const config: CapacitorConfig = {
   appId: "ie.dylanwalsh.kartnight",
-  appName: "Kart Night",
+  appName: "MK26",
   webDir: "public",
   backgroundColor: "#0B0B1A",
   server: {

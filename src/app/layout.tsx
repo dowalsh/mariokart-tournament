@@ -3,7 +3,7 @@ import "./globals.css";
 import { clerkEnabled, fakeAuthEnabled } from "@/lib/auth";
 import { Providers } from "@/components/Providers";
 
-export const metadata: Metadata = { title: "Kart Night", description: "Charity Mario Kart betting" };
+export const metadata: Metadata = { title: "MK26", description: "Charity Mario Kart betting" };
 export const viewport: Viewport = { themeColor: "#0B0B1A", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

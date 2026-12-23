@@ -55,7 +55,7 @@ export default function TvPage() {
                 </span>
               </>
             ) : (
-              <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">KART NIGHT</span>
+              <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">MK26</span>
             )}
           </div>
           <div className="flex items-center gap-4">

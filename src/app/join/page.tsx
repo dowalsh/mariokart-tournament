@@ -22,7 +22,7 @@ export default function JoinPage() {
     return (
       <Shell>
         <div className="flex flex-col gap-4 p-6">
-          <h1 className="hud-title text-4xl">JOIN KART NIGHT</h1>
+          <h1 className="hud-title text-4xl">JOIN MK26</h1>
           <p className="text-muted">
             {euro(board?.event.signupCents ?? 2500)} to join: {euro((board?.event.signupCents ?? 2500) - (board?.event.signupBalanceCents ?? 1000))} goes to the charity and you get{" "}
             {euro(board?.event.signupBalanceCents ?? 1000)} to bet with.
