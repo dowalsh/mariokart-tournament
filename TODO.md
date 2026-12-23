@@ -1,7 +1,7 @@
 # Kart Night: setup TODO for Dylan
 
-The MVP is built and runs locally. Nothing has been pushed, deployed or signed up for:
-everything below needs your accounts, keys or permission.
+Status 23/12/2026: live at https://mk.dylanwalsh.ie (Vercel, Prisma Postgres, GitHub dowalsh/mariokart-tournament).
+Still to do: the Clerk app and its keys, the remaining Vercel env vars, then the in-app prep and the beta test.
 
 ## 1. Try it locally (5 minutes, no accounts needed)
 
@@ -29,11 +29,11 @@ the night (and the reverse).
 2. ~~**Postgres for production**~~ Done 20/12/2026: a new Prisma Postgres database (not Rogha's), migrations applied.
    The URL is in the local `.env.production` (gitignored). Copy it into Vercel's `DATABASE_URL`.
    Future migrations: `set -a; . ./.env.production; set +a; npx prisma migrate deploy`.
-3. **Vercel**: push this folder to a new GitHub repo (e.g. `dowalsh/kart-night`) and create a **new** Vercel project from it.
+3. ~~**Vercel**~~ Done: repo pushed, Vercel project live, mk.dylanwalsh.ie pointing at it. Originally: push this folder to a new GitHub repo (e.g. `dowalsh/kart-night`) and create a **new** Vercel project from it.
    Add the domain **mk.dylanwalsh.ie** in Vercel and create the DNS record it shows. In Clerk's production
    instance, add the same domain and create the DNS records Clerk lists.
-4. **Environment variables** on Vercel (see `.env.example`):
-   - `DATABASE_URL`
+4. **Environment variables** on Vercel (see `.env.example`). As of 23/12 only `DATABASE_URL` is set:
+   - ~~`DATABASE_URL`~~ done
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`
    - `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`
    - `ADMIN_EMAILS` = your email and the other admin's (comma-separated). They become admins when they join.
