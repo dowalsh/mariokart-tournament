@@ -26,7 +26,8 @@ function MoneyOn({ plus, minus }: { plus: number; minus: number }) {
 
 const rankColor = ["text-gold [text-shadow:2px_2px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:2px_2px_0_#3DE0FF]", "text-orange", "text-muted"];
 
-export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicState; me: MeData | undefined }) {
+/** `onCollapse` adds a button that folds the card back up (the ALL tab). */
+export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; board: PublicState; me: MeData | undefined; onCollapse?: () => void }) {
   const router = useRouter();
   const viewer = me?.me?.user;
   const approved = viewer?.status === "APPROVED";
@@ -83,6 +84,11 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
           )}
         </div>
       </div>
+      {onCollapse && (
+        <button type="button" aria-expanded onClick={onCollapse} className="flex h-10 w-full items-center justify-center gap-1.5 text-xs font-bold text-muted">
+          Hide details <span aria-hidden>▴</span>
+        </button>
+      )}
 
       {showResult && heat.result ? (
         <ResultView heat={heat} board={board} />
