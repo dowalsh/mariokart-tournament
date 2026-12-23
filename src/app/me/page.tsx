@@ -28,7 +28,7 @@ export default function MePage() {
   const [donate, setDonate] = useState(0);
   const [revolut, setRevolut] = useState("");
 
-  if (!data) return <Shell><p className="p-6 text-muted">Loading…</p></Shell>;
+  if (!data) return <Shell><p className="p-6 text-center text-muted">Loading…</p></Shell>;
   const me = data.me;
   if (!me)
     return (

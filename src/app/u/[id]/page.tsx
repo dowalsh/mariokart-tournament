@@ -13,7 +13,7 @@ export default function UserPage({ params: p }: { params: Promise<{ id: string }
   const params = use(p);
   const { data } = useSWR<Data>(`/api/users/${params.id}`, { refreshInterval: 3000 });
   const { data: board } = useBoard();
-  if (!data) return <Shell><p className="p-6 text-muted">Loading…</p></Shell>;
+  if (!data) return <Shell><p className="p-6 text-center text-muted">Loading…</p></Shell>;
   const open = data.bets.filter((b) => b.status === "OPEN");
   const settled = data.bets.filter((b) => b.status !== "OPEN");
   return (

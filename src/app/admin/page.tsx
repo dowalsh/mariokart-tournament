@@ -34,7 +34,7 @@ export default function AdminPage() {
   if (me && me.me?.user.role !== "ADMIN")
     return <p className="p-6 text-muted">Admins only. <Link className="text-cyan underline" href="/">Back</Link></p>;
   if (error) return <p className="p-6 text-pink">Couldn&apos;t load the admin panel.</p>;
-  if (!data || !board) return <p className="p-6 text-muted">Loading…</p>;
+  if (!data || !board) return <p className="p-6 text-center text-muted">Loading…</p>;
   const badge: Partial<Record<Tab, number>> = {
     Queue: data.queue.length + data.topUps.length,
     Results: board.heats.filter((h) => h.state === "TENTATIVE").length,

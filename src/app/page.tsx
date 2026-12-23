@@ -12,7 +12,7 @@ export default function NowPage() {
   const { data: board } = useBoard();
   const { data: me } = useMe();
   const [tab, setTab] = useState<Tab>("WII1");
-  if (!board) return <Shell><p className="p-6 text-muted">Loading…</p></Shell>;
+  if (!board) return <Shell><p className="p-6 text-center text-muted">Loading…</p></Shell>;
   const wii = (slot: "WII1" | "WII2") => board.heats.find((h) => h.wiiSlot === slot);
   const open = board.heats.filter((h) => h.state !== "APPROVED");
   const shown = tab === "ALL" ? open : [wii(tab)].filter(Boolean);

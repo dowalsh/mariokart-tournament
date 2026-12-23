@@ -15,7 +15,7 @@ export default function JoinPage() {
   const { data: me, isLoading } = useMe();
   const { data: board } = useBoard();
   const { clerk, fakeAuth } = useAuthMode();
-  if (isLoading || !me) return <Shell><p className="p-6 text-muted">Loading…</p></Shell>;
+  if (isLoading || !me) return <Shell><p className="p-6 text-center text-muted">Loading…</p></Shell>;
 
   // Step 0: sign in (Clerk, or the local dev picker).
   if (!me.signedIn)
@@ -111,7 +111,7 @@ function JoinForm({ accountName }: { accountName: string | null }) {
 
   if (joined)
     return (
-      <div className="flex flex-col gap-3 p-6">
+      <div className="flex flex-col gap-3 p-6 text-center">
         <h1 className="hud-title text-4xl">YOU&apos;RE SIGNED UP</h1>
         <p className="text-muted">Loading the payment step…</p>
       </div>
