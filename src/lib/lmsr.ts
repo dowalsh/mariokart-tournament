@@ -116,13 +116,28 @@ const FRACTIONS: [number, number][] = [
   [12, 1], [14, 1], [16, 1], [20, 1], [25, 1], [33, 1], [40, 1], [50, 1], [66, 1], [100, 1],
 ];
 
-/** Fractional odds at a bundle price, after the fee, rounded DOWN to a standard fraction. */
-export function fractionalOdds(price: number, feeBps = 500): string {
-  const decimal = (1 - feeBps / 10000) / price;
-  const x = decimal - 1 + 1e-9;
+/** Round a profit multiple (decimal odds - 1) DOWN to the nearest standard fraction. */
+export function toFraction(profitPerEuro: number): string {
+  const x = profitPerEuro + 1e-9;
   let best: [number, number] | null = null;
   for (const f of FRACTIONS) if (f[0] / f[1] <= x) best = f;
   if (!best) return "1/10";
   if (best[0] === 1 && best[1] === 1) return "Evens";
   return `${best[0]}/${best[1]}`;
+}
+
+/** Fractional odds at a bundle price, after the fee, rounded DOWN to a standard fraction.
+ *  This is the price before a bet moves it; the board and bet sheet use stakeOdds instead. */
+export function fractionalOdds(price: number, feeBps = 500): string {
+  return toFraction((1 - feeBps / 10000) / price - 1);
+}
+
+/**
+ * The odds a bet actually gets: its payout against the stake that buys shares
+ * (stake less the fee, so the fee isn't counted in the odds), after its own
+ * price impact. So "€5 pays €12.33" shows as 6/4, and €2 or €10 show their own.
+ */
+export function stakeOdds(payoutCents: number, netCents: number): string {
+  if (netCents <= 0) return "—";
+  return toFraction(payoutCents / netCents - 1);
 }

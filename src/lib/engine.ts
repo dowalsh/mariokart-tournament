@@ -820,7 +820,7 @@ export async function placeBet(
       line: input.line,
       stakeCents,
       payoutCents: qt.payoutCents,
-      odds: L.fractionalOdds(L.bundlePrice(heat.q, heat.b, idx), ev.feeBps),
+      odds: L.stakeOdds(qt.payoutCents, qt.netCents),
     });
     return bet;
   });
