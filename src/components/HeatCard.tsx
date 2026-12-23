@@ -198,8 +198,8 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
 
       <Confirm
         open={confirmLock}
-        title={`Start ${heat.label}?`}
-        body={heat.noBets ? "The race starts. Marshals can unlock it if it was a mistake." : "Betting on this heat locks for everyone. Marshals can unlock it if it was a mistake."}
+        title={heat.noBets ? `Start ${heat.label}?` : `Lock ${heat.label}?`}
+        body={heat.noBets ? "The race starts. Marshals can unlock it if it was a mistake." : "Please lock this heat if it has started! This freezes betting for everyone"}
         confirmLabel="Start race"
         busy={busy}
         onClose={() => setConfirmLock(false)}
