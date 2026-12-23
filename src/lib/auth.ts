@@ -19,7 +19,7 @@ export const DEV_COOKIE = "kart_dev_identity";
 /** The signed-in identity (Clerk user id, or the fake dev id), or null. */
 export async function getAuthIdentity(): Promise<{ clerkId: string; email: string | null } | null> {
   if (fakeAuthEnabled()) {
-    const id = cookies().get(DEV_COOKIE)?.value;
+    const id = (await cookies()).get(DEV_COOKIE)?.value;
     return id ? { clerkId: id, email: `${id}@dev.local` } : null;
   }
   if (!clerkEnabled()) return null;
@@ -41,7 +41,7 @@ export async function getAuthName(): Promise<string | null> {
 
 export async function getAuthEmail(): Promise<string | null> {
   if (fakeAuthEnabled()) {
-    const id = cookies().get(DEV_COOKIE)?.value;
+    const id = (await cookies()).get(DEV_COOKIE)?.value;
     return id ? `${id}@dev.local` : null;
   }
   if (!clerkEnabled()) return null;

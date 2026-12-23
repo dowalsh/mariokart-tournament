@@ -88,14 +88,9 @@ async function fresh(tx: Tx, userId: string) {
   return u;
 }
 
-export function paymentRefFor(name: string) {
-  const slug = name
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "")
-    .slice(0, 12);
-  return `KART-${slug || "PLAYER"}`;
+/** Everyone pays with the same Revolut reference. */
+export function paymentRefFor(_name: string) {
+  return "MK26";
 }
 
 export function roundLabel(heatCount: number, number: number) {
@@ -175,9 +170,7 @@ export async function join(
       if (!name) name = entry.name;
     }
     if (!name) throw new ActionError("Please enter your name.");
-    let ref = paymentRefFor(name);
-    const clash = await tx.user.count({ where: { paymentRef: { startsWith: ref } } });
-    if (clash) ref = `${ref}${clash + 1}`;
+    const ref = paymentRefFor(name);
     const user = await tx.user.create({
       data: {
         clerkId,

@@ -22,7 +22,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 - [ ] 1.1 Open the site signed out. **Expect:** "PRE-RACE" banner, Join button, charity €0.00 of €2,000. Bracket and Leaderboard open without signing in.
 - [ ] 1.2 Open `/tv`. **Expect:** the "Starts soon" screen, a QR code that opens `/join`, the short URL, and a ticker.
-- [ ] 1.3 A1 joins (Racing tonight? → No → name). **Expect:** the payment page with ref `KART-…` and "Waiting for approval". An ADMIN button in the header.
+- [ ] 1.3 A1 joins (Racing tonight? → No → name). **Expect:** the payment page with ref `MK26` and "Waiting for approval". An ADMIN button in the header.
 - [ ] 1.4 Admin → Queue → approve yourself. **Expect:** the prompt "Have you received €25 from …?". Then your balance is €10.00 and the charity is €15.00.
 - [ ] 1.5 Admin → Settings: Revolut link, target, start time (e.g. today 20:00). Save. **Expect:** phones and TV say "Betting opens at 20:00".
 - [ ] 1.6 Admin → Racers: paste a CSV (`name,rating`) with the racers' names, one with a blank rating. Add one more by hand with "Add a racer". **Expect:** "Added N". The blank one shows rating 5. Every racer shows an orange UNLINKED flag until someone links to them.
@@ -30,7 +30,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 ## 2. Sign-ups (everyone, pre-race)
 
-- [ ] 2.1 R1 scans the QR on the TV. Racing tonight? → Yes → find their name on the list → take a selfie → Next. **Expect:** the camera opens (not the gallery) and the payment page shows `KART-NAME`.
+- [ ] 2.1 R1 scans the QR on the TV. Racing tonight? → Yes → find their name on the list → take a selfie → Next. **Expect:** the camera opens (not the gallery) and the payment page shows reference `MK26`.
 - [ ] 2.2 R2 picks a name that's already claimed. **Expect:** "Already claimed · admin will check", and the admin queue shows "RACER ALREADY CLAIMED".
 - [ ] 2.3 R3 taps "Not on the list? Create new". **Expect:** on approval, the link dropdown defaults to "New racer: R3", which adds them to the Racers list.
 - [ ] 2.3b Approve R1. **Expect:** the dialog's LINK TO RACER dropdown is preselected to the racer they picked. After approving, Admin → Racers shows ✓ R1 next to that racer, and their photo replaces the initials on heats and the TV.

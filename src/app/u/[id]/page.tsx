@@ -1,4 +1,5 @@
 "use client";
+import { use } from "react";
 import useSWR from "swr";
 import { BetList, type BetRow } from "@/components/BetList";
 import { Shell } from "@/components/Shell";
@@ -8,7 +9,8 @@ import { euro } from "@/lib/format";
 
 type Data = { user: { id: string; name: string; isRacer: boolean; balanceCents: number; photo: string | null }; bets: BetRow[] };
 
-export default function UserPage({ params }: { params: { id: string } }) {
+export default function UserPage({ params: p }: { params: Promise<{ id: string }> }) {
+  const params = use(p);
   const { data } = useSWR<Data>(`/api/users/${params.id}`, { refreshInterval: 3000 });
   const { data: board } = useBoard();
   if (!data) return <Shell><p className="p-6 text-muted">Loading…</p></Shell>;
