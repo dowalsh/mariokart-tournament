@@ -190,7 +190,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J9. Admin: before the night:** upload the racer CSV (name, rating), set the Revolut link, fundraising target, risk budget and stake buttons, and make marshals.
 
-**J10. Admin: approve a sign-up:** the shared queue shows the name, racing yes/no, the racer they picked and the reference. Prompt: "Received €25?" with a **Link to racer** dropdown (their pick, "New racer: NAME", any racer, or "Not racing") → Approve (+€10 balance, +€15 charity, and the link) or Reject. Links can be changed later in People.
+**J10. Admin: approve a sign-up:** the shared queue shows the name, racing yes/no, the racer they picked and the reference. Prompt: "Received €25?" with a **Link to racer** dropdown (their pick, "New racer: NAME", any racer, or "Not racing") → Approve (+€10 balance, +€15 charity, and the link) or Reject. Anyone who asked to join as a new racer has an orange NEW RACER flag in the queue and the prompt. If their name also looks like an unlinked racer on the list, the prompt warns the admin, who must say which racer they are, or that they really are new, before approving. Linking someone to a racer they didn't pick themselves renames that racer to the name on the account; heats, rating and bets carry on. The racer keeps its old name if another racer already has the new one. Links can be changed later in People.
 
 **J11. Admin: top-up:** pick a person, enter the amount, confirm → balance credited.
 

@@ -171,6 +171,20 @@ async function main() {
   await expectError(E.approveSignup(admin, late.id, racers[0].racerListEntryId), "can't link to a racer already linked to someone else");
   await E.approveSignup(admin, late.id);
   check((await u(late.id)).racerListEntryId === ghost.id, "approval links the account to the racer they claimed");
+  check((await prisma.racerListEntry.findUniqueOrThrow({ where: { id: ghost.id } })).name === "Ghost Racer", "a racer they picked themselves keeps the list name");
+  // Asked to join as new, but the admin spots them on the list: that racer takes their name.
+  const typo = await E.addRacer(admin, "Shevawn", 7);
+  const siobhan = await E.join("dev-siobhan", null, { displayName: "Siobhán", isRacer: true }, false);
+  const listSize = await prisma.racerListEntry.count();
+  await E.approveSignup(admin, siobhan.id, typo.id);
+  const renamed = await prisma.racerListEntry.findUniqueOrThrow({ where: { id: typo.id } });
+  check(renamed.name === "Siobhán" && renamed.rating === 7 && (await u(siobhan.id)).racerListEntryId === typo.id, "mapping a new sign-up to a listed racer renames that racer and keeps its rating");
+  check((await prisma.racerListEntry.count()) === listSize, "no duplicate racer is created");
+  // ...unless another racer already has that name.
+  const other = await E.addRacer(admin, "Shiv", 5);
+  const second = await E.join("dev-siobhan2", null, { displayName: "siobhán", isRacer: true }, false);
+  await E.approveSignup(admin, second.id, other.id);
+  check((await prisma.racerListEntry.findUniqueOrThrow({ where: { id: other.id } })).name === "Shiv", "a rename never makes two racers with the same name");
   // Custom race with % chances: 70/20/10.
   const trio = [ghost.id, open[5].racerIds[0], open[6].racerIds[0]];
   const cr = await E.createCustomRace(admin, { label: "Tie-breaker", racerIds: trio, chances: [70, 20, 10], place: "UP_NEXT" });

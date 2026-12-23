@@ -7,6 +7,7 @@ import { toast } from "@/components/Toast";
 import { Avatar, Confirm, Empty, Sheet, StateBadge } from "@/components/ui";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
+import { similarRacers } from "@/lib/names";
 import type { getAdminState, PublicState } from "@/lib/state";
 
 type Admin = Awaited<ReturnType<typeof getAdminState>>;
@@ -93,10 +94,21 @@ function Card({ title, children }: { title?: string; children: React.ReactNode }
 }
 
 // ---------- Queue ----------
+const askedAsNew = (q: Admin["queue"][number]) => q.isRacer && !q.claimedRacerId;
+const NewRacerTag = () => <span className="rounded bg-orange px-1.5 py-0.5 text-[11px] font-extrabold text-bg">NEW RACER</span>;
+
 function QueueTab({ data }: { data: Admin }) {
   const [ask, setAsk] = useState<Admin["queue"][number] | null>(null);
-  const [link, setLink] = useState<string>(""); // racer id, "new", or "" (not racing)
+  const [link, setLink] = useState<string>(""); // racer id, "new", "" (not racing), or "?" (not chosen yet)
   const [amounts, setAmounts] = useState<Record<string, string>>({});
+  // Someone joining as a new racer may be on the list already under another spelling.
+  const lookalikes = (q: Admin["queue"][number]) =>
+    askedAsNew(q) ? similarRacers(q.name, data.racerList.filter((r) => !r.linkedTo)) : [];
+  const alike = ask ? lookalikes(ask) : [];
+  const alikeLinked = ask && askedAsNew(ask) ? similarRacers(ask.name, data.racerList.filter((r) => r.linkedTo)) : [];
+  // Linking them to a racer they didn't pick themselves renames that racer (engine: approveSignup).
+  const target = ask && link !== ask.claimedRacerId ? data.racerList.find((r) => r.id === link) : undefined;
+  const nameTaken = !!ask && data.racerList.some((r) => r.id !== link && r.name.toLowerCase() === ask.name.toLowerCase());
   return (
     <>
       <Card title={`Sign-ups (${data.queue.length})`}>
@@ -104,17 +116,18 @@ function QueueTab({ data }: { data: Admin }) {
         {data.queue.map((q) => (
           <div key={q.id} className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-bg p-3">
             <div className="min-w-0 flex-1">
-              <div className="font-bold">{q.name}</div>
+              <div className="flex flex-wrap items-center gap-2 font-bold">{q.name}{askedAsNew(q) && <NewRacerTag />}</div>
               <div className="text-xs text-muted">
                 {q.isRacer ? "Racing" : "Betting only"}
                 {q.listName && ` · says they're ${q.listName}`}
                 {q.duplicateClaim && <b className="text-orange"> · RACER ALREADY CLAIMED</b>}
+                {lookalikes(q).length > 0 && <b className="text-orange"> · LOOKS LIKE {lookalikes(q)[0].name.toUpperCase()}</b>}
               </div>
             </div>
             <Btn
               className="btn-gold h-9 text-sm"
               onClick={() => {
-                setLink(q.isRacer ? q.claimedRacerId ?? "new" : "");
+                setLink(!q.isRacer ? "" : q.claimedRacerId ?? (lookalikes(q).length ? "?" : "new"));
                 setAsk(q);
               }}
             >
@@ -157,8 +170,33 @@ function QueueTab({ data }: { data: Admin }) {
           <>
             Approving credits {euro(data.event.signupBalanceCents)} to them and{" "}
             {euro(data.event.signupCents - data.event.signupBalanceCents)} to the charity.
+            {ask && askedAsNew(ask) && (
+              <div className="mt-3 rounded-xl border-2 border-orange p-3">
+                <NewRacerTag />
+                <p className="mt-2 font-bold text-orange">
+                  {ask.name} asked to be added as a new racer.{" "}
+                  {alike.length > 0 ? "Is this them?" : alikeLinked.length > 0 ? "" : "No similar names found, but check the list below before you approve."}
+                </p>
+                {alikeLinked.map((r) => (
+                  <p key={r.id} className="mt-1 text-sm">{r.name} is on the list too, but linked to {r.linkedTo}&apos;s account.</p>
+                ))}
+                {alike.length > 0 && <div className="mt-2 flex flex-col gap-2">
+                  {[...alike.map((r) => ({ id: r.id, label: `Yes, they're ${r.name}` })), { id: "new", label: `No, add ${ask.name} as a new racer` }].map((o) => (
+                    <Btn
+                      key={o.id}
+                      aria-pressed={link === o.id}
+                      className={`rounded-xl px-3 py-2 text-left font-bold text-ink ${link === o.id ? "bg-cardhi ring-2 ring-gold" : "bg-bg"}`}
+                      onClick={() => setLink(o.id)}
+                    >
+                      {o.label}
+                    </Btn>
+                  ))}
+                </div>}
+              </div>
+            )}
             <label className="label mt-3 block" htmlFor="link">LINK TO RACER</label>
             <select id="link" className="input" value={link} onChange={(e) => setLink(e.target.value)}>
+              {link === "?" && <option value="?" disabled>Choose…</option>}
               <option value="">Not racing (betting only)</option>
               <option value="new">New racer: {ask?.name}</option>
               {data.racerList.map((r) => (
@@ -168,8 +206,18 @@ function QueueTab({ data }: { data: Admin }) {
                 </option>
               ))}
             </select>
+            {ask && target && !target.linkedTo && target.name !== ask.name && (
+              <p className="mt-2 text-sm">
+                {nameTaken ? (
+                  <>Another racer is already called {ask.name}, so this one stays <b className="text-ink">{target.name}</b>.</>
+                ) : (
+                  <><b className="text-ink">{target.name}</b> will be renamed <b className="text-ink">{ask.name}</b>. Same racer, so their heats, rating and bets stay.</>
+                )}
+              </p>
+            )}
           </>
         }
+        busy={link === "?"}
         confirmLabel="Yes, approve"
         onClose={() => setAsk(null)}
         onConfirm={async () => {

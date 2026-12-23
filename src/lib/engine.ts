@@ -203,6 +203,11 @@ export async function updatePhoto(actor: User, photoData: string | null) {
  * Approval = "we got your €25". For a racer it also links the account to a racer
  * on the list: `racer` is a list id, "new" (add them to the list by name), or
  * omitted to use the racer they picked at sign-up.
+ *
+ * If the admin links them to a racer they didn't pick themselves (they couldn't
+ * find their name, say), that racer takes the name on the account. It's the same
+ * racer, so heats, rating and bets carry on. Someone who picked their own racer
+ * leaves the list name as it is.
  */
 export async function approveSignup(actor: User, userId: string, racer?: string | null) {
   requireAdmin(actor);
@@ -224,12 +229,24 @@ export async function approveSignup(actor: User, userId: string, racer?: string 
       data: { status: "APPROVED", approvedAt: new Date(), racerListEntryId: link, isRacer: link ? true : u.isRacer },
     });
     if (res.count !== 1) throw new ActionError("Already handled by another admin.", 409);
+    let renamedFrom: string | undefined;
+    if (link && racer !== "new" && link !== u.claimedRacerId) {
+      const entry = await tx.racerListEntry.findUnique({ where: { id: link } });
+      // Two racers with one name would be impossible to tell apart when betting.
+      const clash = await tx.racerListEntry.findFirst({
+        where: { id: { not: link }, name: { equals: u.displayName, mode: "insensitive" } },
+      });
+      if (entry && !clash && entry.name !== u.displayName) {
+        await tx.racerListEntry.update({ where: { id: link }, data: { name: u.displayName } });
+        renamedFrom = entry.name;
+      }
+    }
     const charity = ev.signupCents - ev.signupBalanceCents;
     await post(tx, [
       { userId, type: "SIGNUP_BALANCE", amountCents: ev.signupBalanceCents, actorId: actor.id },
       { userId: null, type: "SIGNUP_CHARITY", amountCents: charity, actorId: actor.id, note: `Sign-up ${userId}` },
     ]);
-    await timeline(tx, "approve_signup", actor.id, null, { userId });
+    await timeline(tx, "approve_signup", actor.id, null, { userId, ...(renamedFrom && { renamedFrom, renamedTo: u.displayName }) });
   });
 }
 
