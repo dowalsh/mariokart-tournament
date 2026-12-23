@@ -6,6 +6,7 @@ import { euro, LINE_LABEL, opensText, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
+import { HeatThread } from "./FeedList";
 import { ResultSheet } from "./ResultSheet";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
@@ -207,6 +208,8 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
           <Btn className="text-xs font-bold text-muted underline" onClick={() => setResultOpen("edit")}>Edit approved result (admin)</Btn>
         )}
       </div>
+
+      {!heat.noBets && <HeatThread heatId={heat.id} />}
 
       <Confirm
         open={confirmLock && onWii}

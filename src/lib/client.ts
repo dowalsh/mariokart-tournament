@@ -1,5 +1,6 @@
 "use client";
 import useSWR, { mutate } from "swr";
+import type { Feed } from "./feed";
 import type { PublicState } from "./state";
 
 export const fetcher = async (url: string) => {
@@ -11,6 +12,12 @@ export const fetcher = async (url: string) => {
 /** Public board data. Polled so every phone updates within 2 seconds (spec 10). */
 export function useBoard() {
   return useSWR<PublicState>("/api/state", { refreshInterval: 1500, dedupingInterval: 500 });
+}
+
+/** Bets and their messages, newest first: one heat's thread, or everything. */
+export function useFeed(opts: { heatId?: string; limit?: number }) {
+  const key = opts.heatId ? `/api/feed?heat=${encodeURIComponent(opts.heatId)}` : `/api/feed?limit=${opts.limit ?? 50}`;
+  return useSWR<Feed>(key, { refreshInterval: 2000, dedupingInterval: 500, keepPreviousData: true });
 }
 
 export type MeData = { signedIn: boolean; accountName?: string | null; me: Awaited<ReturnType<typeof import("./state").getMe>> };
@@ -39,6 +46,6 @@ export async function act<T = unknown>(type: string, payload: Record<string, unk
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new ApiError(data.error ?? "Something went wrong.", data);
-  refreshing = Promise.allSettled([mutate("/api/state"), mutate("/api/me"), mutate("/api/admin")]);
+  refreshing = Promise.allSettled([mutate("/api/state"), mutate("/api/me"), mutate("/api/admin"), mutate((k) => typeof k === "string" && k.startsWith("/api/feed"))]);
   return data.result as T;
 }

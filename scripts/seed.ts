@@ -3,6 +3,8 @@
 // `npm run db:seed -- --demo` also starts the night, publishes Round 1, places some bets and sets up the Wiis.
 import { assertLocalDb, E, prisma, seedPeople, wipe } from "./_common";
 
+const MESSAGES = ["Up the Dubs!", "Easy money", "Blue shell incoming", "This is for charity, honest", "Sorry in advance"];
+
 async function main() {
   assertLocalDb();
   await wipe();
@@ -23,6 +25,7 @@ async function main() {
         racerId: h.racerIds[k % h.racerIds.length],
         line: (["WIN", "PROGRESS", "ELIMINATED"] as const)[k % 3],
         stake: [200, 500, 1000][k % 3],
+        message: MESSAGES[k % 5 === 0 ? (k / 5) % MESSAGES.length : -1],
       });
     }
     await E.setWii(admin, heats[0].id, "WII1");
@@ -32,7 +35,6 @@ async function main() {
     await E.submitResult(bettors[0], heats[1].id, heats[1].racerIds);
     await E.voteResult(bettors[1], heats[1].id, "CONFIRM");
     await E.approveResult(admin, heats[1].id); // stays on Wii 2 until someone taps Done
-    await E.shout(bettors[2], "Up the Dubs! Go on Niamh!");
   }
   console.log(`Seeded admin + ${racers.length} racers + ${bettors.length} bettors. Sign in at /dev as "Admin Dylan".`);
 }

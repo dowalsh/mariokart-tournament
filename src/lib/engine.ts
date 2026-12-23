@@ -6,6 +6,7 @@ import type { BetLine, Heat, LedgerType, Role, User, WiiSlot } from "@/generated
 import { prisma } from "./db";
 import * as L from "./lmsr";
 import { WII_NAME_MAX, wiiNames } from "./wii";
+import { MESSAGE_MAX } from "./format";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -761,10 +762,18 @@ export async function createCustomRace(
 
 // ---------- betting ----------
 
+/** Tidy a bet's message: single spaces, null when there's nothing in it. */
+export function cleanMessage(raw: unknown): string | null {
+  const t = typeof raw === "string" ? raw.trim().replace(/\s+/g, " ") : "";
+  if (t.length > MESSAGE_MAX) throw new ActionError(`Keep the message under ${MESSAGE_MAX} characters.`);
+  return t || null;
+}
+
 export async function placeBet(
   actor: User,
-  input: { heatId: string; racerId: string; line: BetLine; stake: number | "ALL_IN"; seenPayoutCents?: number },
+  input: { heatId: string; racerId: string; line: BetLine; stake: number | "ALL_IN"; seenPayoutCents?: number; message?: string | null },
 ) {
+  const message = cleanMessage(input.message);
   return run(async (tx) => {
     const ev = await getEvent(tx);
     const user = await fresh(tx, actor.id);
@@ -805,6 +814,7 @@ export async function placeBet(
         netCents: qt.netCents,
         shares: qt.shares,
         quotedPayoutCents: qt.payoutCents,
+        message,
       },
     });
     await tx.heat.update({ where: { id: heat.id }, data: { q: L.applyShares(heat.q, idx, qt.shares) } });
@@ -1089,7 +1099,8 @@ export const RESET_WORD = "RESET";
  * payout and ledger entry goes, so all balances and the charity total are €0.
  * Everyone approved goes back to the sign-up queue, admins included. Admins
  * keep their role, which is what opens the admin panel, so they can approve
- * people again. Accounts, photos, roles, racers, settings and shout-outs stay.
+ * people again. Accounts, photos, roles, racers, settings and old shout-outs stay;
+ * bet messages go with their bets.
  */
 export async function resetNight(actor: User, confirm: string) {
   requireAdmin(actor);
@@ -1159,24 +1170,15 @@ export async function markPaid(actor: User, cashOutId: string) {
   });
 }
 
-// ---------- shout-outs (TV ticker only) ----------
+// ---------- messages ----------
 
-export const SHOUT_MAX = 80;
-
-export async function shout(actor: User, text: string) {
-  const t = text.trim().replace(/\s+/g, " ");
-  if (!t) throw new ActionError("Say something!");
-  if (t.length > SHOUT_MAX) throw new ActionError(`Keep it under ${SHOUT_MAX} characters.`);
-  return run(async (tx) => {
-    requireApproved(await fresh(tx, actor.id));
-    const recent = await tx.shout.count({
-      where: { userId: actor.id, createdAt: { gt: new Date(Date.now() - 30_000) } },
-    });
-    if (recent) throw new ActionError("One shout-out every 30 seconds.");
-    await tx.shout.create({ data: { userId: actor.id, text: t } });
-  });
+/** Admin takes a bet's message down everywhere. The bet itself stands. */
+export async function deleteMessage(actor: User, betId: string) {
+  requireAdmin(actor);
+  await prisma.bet.update({ where: { id: betId }, data: { messageDeletedAt: new Date() } });
 }
 
+/** Standalone shout-outs can't be posted any more, but old ones can still be taken down. */
 export async function deleteShout(actor: User, id: string) {
   requireAdmin(actor);
   await prisma.shout.update({ where: { id }, data: { deletedAt: new Date() } });

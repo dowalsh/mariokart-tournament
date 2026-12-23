@@ -222,6 +222,8 @@ model Bet {
   status            BetStatus @default(OPEN)
   createdAt         DateTime  @default(now())
   settledAt         DateTime?
+  message           String?   // optional, up to 80 characters; shown on the TV, the heat and the Feed
+  messageDeletedAt  DateTime? // an admin took the message down; the bet stands
 
   @@index([heatId])
   @@index([userId])
@@ -276,6 +278,7 @@ model CashOut {
   paidById    String?
 }
 
+// Old standalone shout-outs. New messages come with a bet (Bet.message); these are kept and still shown.
 model Shout {
   id        String    @id @default(cuid())
   userId    String

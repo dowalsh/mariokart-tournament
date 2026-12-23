@@ -23,8 +23,6 @@ export default function MePage() {
   const { data: board } = useBoard();
   const [topUp, setTopUp] = useState("");
   const [sendingTopUp, sendTopUp] = usePending();
-  const [sendingShout, sendShout] = usePending();
-  const [shout, setShout] = useState("");
   const [photoOpen, setPhotoOpen] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [cashOpen, setCashOpen] = useState(false);
@@ -100,25 +98,6 @@ export default function MePage() {
           {me.pendingTopUps.map((t) => (
             <p key={t.id} className="mt-2 text-xs text-muted">Waiting: {euro(t.amountCents)} at {timeIE(t.at)}</p>
           ))}
-        </div>
-      )}
-
-      {u.status === "APPROVED" && (
-        <div className="mx-4 mb-4 rounded-2xl bg-card p-4">
-          <div className="label mb-2">SHOUT-OUT ON THE TV</div>
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendShout(async () => {
-                try { await act("shout", { text: shout }); setShout(""); toast.ok("📣 On the TV ticker"); } catch (x) { err(x); }
-              });
-            }}
-          >
-            <label className="sr-only" htmlFor="shout">Shout-out</label>
-            <input id="shout" className="input" maxLength={80} placeholder="Up to 80 characters" value={shout} onChange={(e) => setShout(e.target.value)} />
-            <Btn className="btn-pink shrink-0" busy={sendingShout} disabled={!shout.trim()}>Send</Btn>
-          </form>
         </div>
       )}
 

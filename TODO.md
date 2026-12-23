@@ -61,10 +61,10 @@ the night (and the reverse).
 1. Opening odds: Plackett–Luce from ratings, **no** 2% floor.
 2. The final defaults to **b = 20** (keeps the default worst case under the €450 budget). Editable per round.
 3. Phone screens as listed in 7.1. 4. Only admins can make marshals or admins.
-5. Shout-outs: **free**, up to **80 characters**, any approved user, one per 30 seconds, admins can delete
-   (Admin → Night). TV ticker only, no admin-pinned announcements.
+5. Messages come with a bet: optional, up to **80 characters**, admins can delete (Admin → Night).
+   On the TV ticker, the heat's card and the Feed tab. No standalone shout-outs.
 
-Pre-race mode (added 20/12/2026): the app starts in pre-race (sign-ups, approvals, photos, shout-outs, Round 1
+Pre-race mode (added 20/12/2026): the app starts in pre-race (sign-ups, approvals, photos, Round 1
 odds visible; no betting or racing). Admin → Night → **Start the night** opens betting. Optional start time in Settings.
 After pulling new code, run production migrations: `set -a; . ./.env.production; set +a; npx prisma migrate deploy`.
 

@@ -27,6 +27,9 @@ export function ordinal(n: number): string {
   return ["1st", "2nd", "3rd", "4th"][n - 1] ?? `${n}th`;
 }
 
+/** Longest message a bet can carry. */
+export const MESSAGE_MAX = 80;
+
 export const LINE_LABEL = { WIN: "Win", PROGRESS: "Progress", ELIMINATED: "Eliminated" } as const;
 
 /** "Betting opens at 20:00" (adds the date if it isn't today). */

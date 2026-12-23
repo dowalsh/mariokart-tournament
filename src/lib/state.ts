@@ -164,6 +164,12 @@ async function buildPublicState() {
     ...customHeats.map((h) => heatView(h, null)),
   ];
 
+  const messages = new Map(
+    [...rounds.flatMap((r) => r.heats), ...customHeats]
+      .flatMap((h) => h.bets)
+      .filter((b) => b.message && !b.messageDeletedAt)
+      .map((b) => [b.id, b.message]),
+  );
   const ticker = [
     ...events.map((e) => {
       const p = (e.payload ?? {}) as Record<string, unknown>;
@@ -173,6 +179,8 @@ async function buildPublicState() {
       if (e.type === "bet") {
         const line = p.line === "WIN" ? "Win" : p.line === "PROGRESS" ? "Progress" : "Eliminated";
         text = `${p.user} €${((p.stakeCents as number) / 100).toFixed(2).replace(/\.00$/, "")} ${line} ${p.racer} @ ${p.odds}`;
+        const said = messages.get(p.betId as string);
+        if (said) text += ` 💬 “${said}”`;
       } else if (e.type === "lock") text = `🔒 ${hn} locked by ${p.by}`;
       else if (e.type === "result_submitted") {
         const order = (p.order as string[]) ?? [];
@@ -322,7 +330,7 @@ export async function getUserBets(userId: string) {
 // ---------- admin ----------
 
 export async function getAdminState() {
-  const [ev, users, list, topUps, rounds, cashOuts, events, shouts, openBets] = await Promise.all([
+  const [ev, users, list, topUps, rounds, cashOuts, events, shouts, openBets, messageBets] = await Promise.all([
     getEvent(),
     prisma.user.findMany({ orderBy: { createdAt: "asc" }, include: { racerListEntry: true } }),
     prisma.racerListEntry.findMany({ orderBy: { name: "asc" } }),
@@ -332,6 +340,12 @@ export async function getAdminState() {
     prisma.timelineEvent.findMany({ orderBy: { createdAt: "desc" }, take: 400 }),
     prisma.shout.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
     prisma.bet.findMany({ where: { status: "OPEN" }, select: { id: true, heatId: true } }),
+    prisma.bet.findMany({
+      where: { message: { not: null }, messageDeletedAt: null },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: { id: true, userId: true, message: true, createdAt: true },
+    }),
   ]);
   const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "—";
   const ratingOf = (id: string) => list.find((r) => r.id === id)?.rating ?? DEFAULT_RATING;
@@ -450,7 +464,10 @@ export async function getAdminState() {
       at: e.createdAt,
       betOpen: e.type === "bet" && openBetIds.has(((e.payload ?? {}) as { betId?: string }).betId ?? ""),
     })),
-    shouts: shouts.map((s) => ({ id: s.id, name: name(s.userId), text: s.text, at: s.createdAt })),
+    messages: [
+      ...messageBets.map((b) => ({ id: b.id, kind: "bet" as const, name: name(b.userId), text: b.message!, at: b.createdAt })),
+      ...shouts.map((s) => ({ id: s.id, kind: "shout" as const, name: name(s.userId), text: s.text, at: s.createdAt })),
+    ].sort((a, b) => +b.at - +a.at),
     openBetCount: openBets.length,
   };
 }

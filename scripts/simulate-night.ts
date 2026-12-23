@@ -1,6 +1,7 @@
 // The spec's "scripted night" (section 12), run against a LOCAL database.
 // Wipes the database first. Checks the ledger invariants after every step.
 import { assertLocalDb, E, prisma, seedPeople, wipe } from "./_common";
+import { getFeed } from "../src/lib/feed";
 import * as L from "../src/lib/lmsr";
 
 let failures = 0;
@@ -85,6 +86,14 @@ async function main() {
   await expectError(E.placeBet(inA, { heatId: A.id, racerId: mineA, line: "ELIMINATED", stake: 200 }), "own GP: no Eliminated on yourself");
   await E.placeBet(inA, { heatId: A.id, racerId: mineA, line: "WIN", stake: 200 });
   check(true, "own GP: Win on yourself is fine");
+  const chatty = await E.placeBet(inA, { heatId: A.id, racerId: mineA, line: "PROGRESS", stake: 200, message: "  Up   the Dubs! " });
+  check(chatty.message === "Up the Dubs!", "a bet can carry a message");
+  check((await E.placeBet(inA, { heatId: A.id, racerId: mineA, line: "PROGRESS", stake: 200, message: "  " })).message === null, "the message is optional");
+  await expectError(E.placeBet(inA, { heatId: A.id, racerId: mineA, line: "PROGRESS", stake: 200, message: "x".repeat(81) }), "an 81-character message is refused, and so is its bet");
+  check((await getFeed({ heatId: A.id })).items.some((x) => x.text === "Up the Dubs!"), "it shows in the heat's thread");
+  await expectError(E.deleteMessage(bettors[0], chatty.id), "only admins can take a message down");
+  await E.deleteMessage(admin, chatty.id);
+  check((await getFeed({ heatId: A.id })).items.every((x) => x.text !== "Up the Dubs!"), "an admin took it down; the bet stands");
   await invariants("after bets");
 
   console.log("4. Same line twice, and a price move");

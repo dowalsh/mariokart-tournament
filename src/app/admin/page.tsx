@@ -970,7 +970,7 @@ function NightTab({ data, charityCents }: { data: Admin; charityCents: number })
         {status === "SETUP" ? (
           <>
             <p className="mb-3 text-sm text-muted">
-              Pre-race mode: people can sign up, get approved, top up, add photos and send shout-outs. You can draft and publish
+              Pre-race mode: people can sign up, get approved, top up and add photos. You can draft and publish
               Round 1 so the odds show, but betting and racing stay off until you start.
             </p>
             <Btn className="btn-go" onClick={() => setStart(true)}>Start the night</Btn>
@@ -1021,12 +1021,12 @@ function NightTab({ data, charityCents }: { data: Admin; charityCents: number })
           </div>
         ))}
       </Card>
-      <Card title="Shout-outs on the TV">
-        {data.shouts.length === 0 && <p className="text-sm text-muted">None yet.</p>}
-        {data.shouts.map((s) => (
+      <Card title="Messages">
+        {data.messages.length === 0 && <p className="text-sm text-muted">None yet.</p>}
+        {data.messages.map((s) => (
           <div key={s.id} className="flex items-center justify-between border-b border-line py-1.5 text-sm">
             <span><b>{s.name}:</b> {s.text}</span>
-            <Btn className="text-xs text-pink underline" onClick={() => quiet(run("deleteShout", { id: s.id }, "Removed"))}>Delete</Btn>
+            <Btn className="text-xs text-pink underline" onClick={() => quiet(run(s.kind === "bet" ? "deleteMessage" : "deleteShout", s.kind === "bet" ? { betId: s.id } : { id: s.id }, "Removed"))}>Delete</Btn>
           </div>
         ))}
       </Card>
@@ -1077,11 +1077,11 @@ function ResetCard({ data, charityCents }: { data: Admin; charityCents: number }
         <div className="mb-4 space-y-3 text-sm text-muted">
           <p><b className="text-pink">This can&apos;t be undone.</b></p>
           <p>
-            <b className="text-ink">Deleted:</b> all bets, rounds, races, results, top-ups, payouts and history. That includes{" "}
+            <b className="text-ink">Deleted:</b> all bets and their messages, rounds, races, results, top-ups, payouts and history. That includes{" "}
             {euro(owed)} in balances and the {euro(charityCents)} raised.
           </p>
           <p><b className="text-ink">Unapproved:</b> everyone, admins too. You can still open this panel to approve yourself and the others.</p>
-          <p><b className="text-ink">Kept:</b> racer names and ratings, accounts, roles, photos, shout-outs and settings.</p>
+          <p><b className="text-ink">Kept:</b> racer names and ratings, accounts, roles, photos, settings and old shout-outs.</p>
         </div>
         <label className="label" htmlFor="reset-word">TYPE RESET TO CONFIRM</label>
         <input

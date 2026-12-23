@@ -71,11 +71,11 @@ function Now() {
               {tab === "ALL"
                 ? board.heats.length === 0
                   ? board.event.status === "SETUP"
-                    ? "Pre-race! Join, add your photo and send a shout-out to the TV. The heats appear once Round 1 is drawn."
+                    ? "Pre-race! Join and add your photo. The heats appear once Round 1 is drawn."
                     : "No heats yet. The admin publishes Round 1 soon."
                   : "No open heats right now."
                 : board.event.status === "SETUP" && board.heats.length === 0
-                  ? "Pre-race! Join, add your photo and send a shout-out to the TV. The heats appear once Round 1 is drawn."
+                  ? "Pre-race! Join and add your photo. The heats appear once Round 1 is drawn."
                   : `Nothing on ${board.event.wiiNames[tab]}. Waiting for the next round.`}
             </Empty>
           </div>

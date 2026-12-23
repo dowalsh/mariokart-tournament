@@ -41,7 +41,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 2.6 A1 and A2 both open the Queue and tap Approve on the same person. **Expect:** one works, the other gets "Already handled by another admin".
 - [ ] 2.7 Reject one test sign-up. **Expect:** that phone shows "Not approved, talk to an admin".
 - [ ] 2.8 Approve everyone else. **Expect:** each gets €10.00, the charity goes up €15 per person, and the TV's racer grid fills with names and photos.
-- [ ] 2.9 Approved user sends a shout-out (My bets → Shout-out on the TV). **Expect:** it scrolls on the TV ticker within a few seconds. A second one inside 30 seconds is refused. An 81-character one is refused.
+- [ ] 2.9 My bets has no shout-out box. **Expect:** messages only come with a bet (5.2b).
 - [ ] 2.10 B: My bets → Top up → €20 → "I've paid". Admin → Queue → Credit. **Expect:** B's balance goes up €20, with no fee.
 - [ ] 2.11 Admin → People: fix R2's racer link with the dropdown. Racers already linked to someone else are greyed out.
 
@@ -62,6 +62,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 - [ ] 5.1 B taps a Win button on Wii 1. **Expect:** the sheet shows €2 / €5 / €10 / ALL IN with payouts, the 5% fee to charity, and balance after. €5 is preselected.
 - [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity goes up €0.25, the racer's "+€" goes up, the odds shorten, the bet appears in My bets, and the TV's live bets and ticker show it within 2 seconds.
+- [ ] 5.2b Place a bet with a message. **Expect:** it shows with the bet on the TV ticker, under BETS & MESSAGES on the heat, and at the top of the Feed tab. The box stops at 80 characters. Admin → Night → Messages → Delete takes the message down and leaves the bet.
 - [ ] 5.3 Place €2, €10 and ALL IN bets across Win, Progress and Eliminated. **Expect:** ALL IN takes the whole balance, and Eliminated adds to "−€".
 - [ ] 5.4 A racer in Heat 1 opens Heat 1. **Expect:** only Win and Progress on themselves are allowed, the rest are greyed out, and "You're racing in this GP" shows.
 - [ ] 5.5 That racer bets on a different heat. **Expect:** allowed on anyone.

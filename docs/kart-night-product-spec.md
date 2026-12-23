@@ -139,7 +139,8 @@ No other bet types in the MVP. No long-range bets.
 |---|---|
 | Sign up | "Racing tonight?" Yes: pick your name from the list or tap "Create new". No: type a name. Optional live selfie (camera, not gallery). Final page: "Pay €25 to [Revolut link] with reference KART-NAME", then "Waiting for approval" |
 | Now (home) | Tabs for Wii 1 / Wii 2 (plus "All open heats"). Each heat: state (Open / 🔒 Locked by X / Tentative / Approved), racers with photo, "+€ · −€", and Win / Progress / Eliminated buttons with fractional odds and "€5 pays €X". Lock button. Submit result button when Locked. Confirm / Contest on a tentative result. Your balance and the charity total vs target in the header |
-| Confirm bet | Racer, line, €2 / €5 / €10 / ALL IN with exact payouts, the €-fee to charity, balance after, Confirm |
+| Confirm bet | Racer, line, €2 / €5 / €10 / ALL IN with exact payouts, the €-fee to charity, balance after, an optional message, Confirm |
+| Feed | Every bet and message, newest first (7.3) |
 | Bracket | All rounds and heats, with tentative results marked and approved results final |
 | Leaderboard | Everyone by current balance, highest first |
 | My bets | Open bets with their locked payout, settled bets (won, lost, refunded, voided), balance history |
@@ -204,7 +205,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J16. Night over:** the admin taps Night over (it warns if any bets are still open and offers "Refund all open bets"). Every user's balance button becomes Cash out → the donate dialog → Confirm. The donation goes to the charity at once, and the rest goes onto the admin payout list. The admin pays and taps Paid.
 
-**J16b. Admin: reset the night:** Night tab → RESET → type RESET → Reset. Deletes every bet, round, race, result, top-up, payout, ledger entry and timeline entry, so balances and the charity total go to €0. The night goes back to pre-race and everyone approved goes back to the sign-up queue, admins included; roles stay, so an admin can still open the panel and approve themselves. Racers (names, ratings), accounts, photos, shout-outs and settings stay. A racer's old link is offered again on approval. Can't be undone.
+**J16b. Admin: reset the night:** Night tab → RESET → type RESET → Reset. Deletes every bet, round, race, result, top-up, payout, ledger entry and timeline entry, so balances and the charity total go to €0. The night goes back to pre-race and everyone approved goes back to the sign-up queue, admins included; roles stay, so an admin can still open the panel and approve themselves. Racers (names, ratings), accounts, photos, old shout-outs and settings stay; bet messages go with their bets. A racer's old link is offered again on approval. Can't be undone.
 
 **J17. TV:** open the fixed URL on the TV and leave it running.
 
@@ -302,16 +303,17 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 ### 7.4 Pre-race mode (added 20/12)
 
 - The event starts in **pre-race** mode. An admin taps **Start the night** (admin panel, Night) to open betting and racing. An admin can switch back to pre-race if it was started by mistake; open bets stay as they are.
-- **Allowed in pre-race:** sign-ups, approvals, top-ups, photos, shout-outs, racer list, settings, roles, drafting and publishing Round 1 (heats and opening odds are visible).
+- **Allowed in pre-race:** sign-ups, approvals, top-ups, photos, racer list, settings, roles, drafting and publishing Round 1 (heats and opening odds are visible).
 - **Off in pre-race:** betting, Start race (lock), submitting results. Bet buttons show greyed out.
 - **Optional start time** in settings, shown as "Betting opens at 20:00" on phones (a banner) and the TV.
-- **TV in pre-race:** a "Starts soon" screen with a large QR code, the charity total, the start time and everyone on the Racers list (photos where linked). The ticker runs as normal (shout-outs).
+- **TV in pre-race:** a "Starts soon" screen with a large QR code, the charity total, the start time and everyone on the Racers list (photos where linked). The ticker runs as normal.
 
-### 7.3 Shout-outs (message feature)
+### 7.3 Messages (changed 23/12: part of the bet, no separate shout-outs)
 
-- Any approved user can post a short message.
-- It appears **only in the TV's bottom ticker**, mixed with results and bets. No banner and no phone pop-ups.
-- Built with defaults: free, up to 80 characters, any approved user, one every 30 seconds per person, admins can delete. No pinned admin announcements.
+- A bet can carry an optional message, up to 80 characters. There's no way to post a message without a bet, so none can be sent in pre-race.
+- Bets and their messages appear in the TV's bottom ticker, in a thread on the heat's card (oldest first, last 3 shown until opened up), and in the **Feed** tab (every heat, newest first).
+- Admins can take a message down (Night tab). The bet stands. Voiding a bet doesn't remove its message from the thread or the Feed.
+- Shout-outs sent before this change are kept, and still show on the ticker and in the Feed.
 
 ## 13. To confirm in final review
 
@@ -319,7 +321,6 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 2. Default risk budget of €450, given that the defaults with a full final come to ~€455. Lower the final to b = 20 (≈ €50) to fit, or raise the budget?
 3. The phone screen list in section 7.1 (no objections so far).
 4. A user can make others marshals or admins only if they're an admin (assumed).
-5. Shout-outs (7.3): Q81 to Q84.
 
 ## 14. v2 backlog
 

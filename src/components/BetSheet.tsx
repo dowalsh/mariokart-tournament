@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { act, ApiError, type MeData } from "@/lib/client";
-import { euro, LINE_LABEL } from "@/lib/format";
+import { euro, LINE_LABEL, MESSAGE_MAX } from "@/lib/format";
 import * as L from "@/lib/lmsr";
 import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
@@ -25,6 +25,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
   ];
   const [sel, setSel] = useState(String(board.event.stakeButtonsCents[1] ?? options[0].key));
   const [moved, setMoved] = useState<number | null>(null);
+  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const chosen = options.find((o) => o.key === sel) ?? options[0];
   const quoteFor = (cents: number) => (cents > 0 ? L.quote(heat.q, heat.b, idx, cents, fee) : null);
@@ -35,7 +36,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
     setBusy(true);
     try {
       await act("bet", {
-        input: { heatId: heat.id, racerId: pick.racerId, line: pick.line, stake: chosen.allIn ? "ALL_IN" : chosen.cents, seenPayoutCents: seen },
+        input: { heatId: heat.id, racerId: pick.racerId, line: pick.line, stake: chosen.allIn ? "ALL_IN" : chosen.cents, seenPayoutCents: seen, message },
       });
       toast.ok(`Bet placed: ${euro(chosen.cents)} pays ${euro(seen)} if ${racer?.name} ${pick.line === "WIN" ? "wins" : pick.line === "PROGRESS" ? "progresses" : "is eliminated"}`);
       onClose();
@@ -93,6 +94,21 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
           <dd className="text-right font-bold">{euro(balance - chosen.cents)}</dd>
         </dl>
       )}
+      <div className="mb-4">
+        <div className="mb-1 flex justify-between">
+          <label className="label" htmlFor="bet-message">MESSAGE (OPTIONAL)</label>
+          <span className="text-xs text-muted">{message.length}/{MESSAGE_MAX}</span>
+        </div>
+        <input
+          id="bet-message"
+          className="input"
+          maxLength={MESSAGE_MAX}
+          autoComplete="off"
+          placeholder="Shown with your bet, on the TV too"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+      </div>
       <p className="mb-4 text-xs text-muted">The payout is locked when you confirm. Bigger stakes get a slightly lower multiple.</p>
       {moved != null ? (
         <div className="space-y-3">
