@@ -170,7 +170,7 @@ function JoinForm({ accountName }: { accountName: string | null }) {
         </div>
       )}
 
-      <button className="btn-gold h-12 text-lg" disabled={!ready || busy} onClick={submit}>Next</button>
+      <button className="btn-gold h-12 text-lg" disabled={!ready || busy} onClick={submit}>Next: signup fee €€€!</button>
     </div>
   );
 }

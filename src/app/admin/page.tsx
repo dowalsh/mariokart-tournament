@@ -105,7 +105,7 @@ function QueueTab({ data }: { data: Admin }) {
             <div className="min-w-0 flex-1">
               <div className="font-bold">{q.name}</div>
               <div className="text-xs text-muted">
-                {q.isRacer ? "Racing" : "Betting only"} · ref <b className="text-cyan">{q.paymentRef}</b>
+                {q.isRacer ? "Racing" : "Betting only"}
                 {q.listName && ` · says they're ${q.listName}`}
                 {q.duplicateClaim && <b className="text-orange"> · RACER ALREADY CLAIMED</b>}
               </div>
@@ -154,7 +154,7 @@ function QueueTab({ data }: { data: Admin }) {
         title={`Have you received ${euro(data.event.signupCents)} from ${ask?.name}?`}
         body={
           <>
-            Reference <b className="text-cyan">{ask?.paymentRef}</b>. Approving credits {euro(data.event.signupBalanceCents)} to them and{" "}
+            Approving credits {euro(data.event.signupBalanceCents)} to them and{" "}
             {euro(data.event.signupCents - data.event.signupBalanceCents)} to the charity.
             <label className="label mt-3 block" htmlFor="link">LINK TO RACER</label>
             <select id="link" className="input" value={link} onChange={(e) => setLink(e.target.value)}>
