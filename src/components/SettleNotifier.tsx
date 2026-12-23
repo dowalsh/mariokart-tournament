@@ -35,7 +35,7 @@ export function SettleNotifier() {
     first.current = false;
   }, [data, board]);
   return (
-    <Sheet open={!!away} onClose={() => setAway(null)} title="While you were away">
+    <Sheet open={!!away} onClose={() => setAway(null)} title="While you were away" back={false}>
       <ul className="mb-5 space-y-2">
         {away?.map((l, i) => (
           <li key={i} className={`rounded-xl bg-card px-3 py-2 font-bold ${l.won ? "text-go" : "text-muted"}`}>{l.text}</li>
