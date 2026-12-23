@@ -621,27 +621,55 @@ export async function dismissWii(actor: User, slot: "WII1" | "WII2") {
   });
 }
 
+/** Put a heat on a Wii. Whatever was there goes back to the front of the queue (or Done if finished). */
+async function placeOnWii(tx: Tx, heatId: string, slot: "WII1" | "WII2") {
+  const prev = await tx.heat.findFirst({ where: { wiiSlot: slot, id: { not: heatId } } });
+  if (prev) {
+    const minOrder = (await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0;
+    await tx.heat.update({
+      where: { id: prev.id },
+      data: prev.state === "APPROVED" ? { wiiSlot: "DONE" } : { wiiSlot: "NONE", wiiOrder: minOrder - 1 },
+    });
+  }
+  await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot } });
+}
+
 /** Admin override: put a heat on a Wii, or back in the queue. */
 export async function setWii(actor: User, heatId: string, slot: WiiSlot) {
   requireAdmin(actor);
   return run(async (tx) => {
-    const minOrder = (await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0;
     if (slot === "WII1" || slot === "WII2") {
-      // Whatever was on that Wii goes back to the front of the queue (or Done if finished).
-      const prev = await tx.heat.findFirst({ where: { wiiSlot: slot, id: { not: heatId } } });
-      if (prev)
-        await tx.heat.update({
-          where: { id: prev.id },
-          data: prev.state === "APPROVED" ? { wiiSlot: "DONE" } : { wiiSlot: "NONE", wiiOrder: minOrder - 1 },
-        });
-      await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot } });
+      await placeOnWii(tx, heatId, slot);
     } else if (slot === "UP_NEXT") {
+      const minOrder = (await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0;
       await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: "NONE", wiiOrder: minOrder - 1 } });
     } else {
       await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot } });
     }
     await timeline(tx, "wii", actor.id, heatId, { slot });
     await fillWiis(tx);
+  });
+}
+
+/**
+ * Marshal or admin swaps a queued heat onto a Wii. `outHeatId` is the heat they
+ * saw on that Wii (null if empty), so a stale screen can't push off another one.
+ * A heat that is racing or waiting on its result can't be swapped out.
+ */
+export async function swapHeatIn(actor: User, heatId: string, slot: "WII1" | "WII2", outHeatId: string | null) {
+  requireMarshal(actor);
+  if (!WIIS.includes(slot)) throw new ActionError("Pick Wii 1 or Wii 2.");
+  return run(async (tx) => {
+    if ((await getEvent(tx)).status !== "LIVE") throw new ActionError("Heats can only be swapped in while the night is on.");
+    const heat = await tx.heat.findFirst({ where: { ...LIVE_HEAT, id: heatId } });
+    if (!heat || heat.state !== "OPEN") throw new ActionError("This heat isn't open.", 409);
+    if (heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2") throw new ActionError("This heat is already on a Wii.", 409);
+    const out = await tx.heat.findFirst({ where: { wiiSlot: slot } });
+    if ((out?.id ?? null) !== outHeatId) throw new ActionError("That Wii has just changed. Check it and try again.", 409);
+    if (out?.state === "LOCKED") throw new ActionError("That heat has started. Unlock it first to swap it out.", 409);
+    if (out?.state === "TENTATIVE") throw new ActionError("Approve that heat's result before swapping it out.", 409);
+    await placeOnWii(tx, heatId, slot);
+    await timeline(tx, "wii", actor.id, heatId, { slot, swappedOut: outHeatId });
   });
 }
 

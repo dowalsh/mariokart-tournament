@@ -7,6 +7,7 @@ import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
 import { ResultSheet } from "./ResultSheet";
+import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
 import { Avatar, Confirm, NameLink, StateBadge } from "./ui";
 
@@ -36,6 +37,8 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
   const racer = (id: string) => board.racers.find((r) => r.id === id);
   const [pick, setPick] = useState<BetPick | null>(null);
   const [confirmLock, setConfirmLock] = useState(false);
+  const [swapOpen, setSwapOpen] = useState(false);
+  const onWii = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2";
   const [resultOpen, setResultOpen] = useState<null | "submit" | "edit">(null);
   const [busy, setBusy] = useState(false);
   const nightOver = board.event.status === "NIGHT_OVER";
@@ -157,10 +160,13 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
 
       {/* Actions */}
       <div className="flex flex-col gap-2 px-3 pt-3">
-        {heat.state === "OPEN" && approved && !nightOver && !preRace && (
+        {heat.state === "OPEN" && onWii && approved && !nightOver && !preRace && (
           <Btn className="btn-pink h-[50px] w-full font-display text-[17px] italic" onClick={() => setConfirmLock(true)}>
             🏁 START RACE{heat.noBets ? "" : " · LOCK BETS"}
           </Btn>
+        )}
+        {heat.state === "OPEN" && !onWii && marshal && approved && !nightOver && !preRace && (
+          <Btn className="btn-gold w-full" onClick={() => setSwapOpen(true)}>Swap this heat in now</Btn>
         )}
         {heat.state === "LOCKED" && approved && !preRace && (
           <Btn className="btn-gold w-full" onClick={() => setResultOpen("submit")}>Submit result</Btn>
@@ -182,7 +188,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
             Approve result (marshal)
           </Btn>
         )}
-        {heat.state === "APPROVED" && marshal && (heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2") && (
+        {heat.state === "APPROVED" && marshal && onWii && (
           <Btn
             className="btn-gold w-full"
             disabled={busy}
@@ -197,7 +203,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
       </div>
 
       <Confirm
-        open={confirmLock}
+        open={confirmLock && onWii}
         title={heat.noBets ? `Start ${heat.label}?` : `Lock ${heat.label}?`}
         body={heat.noBets ? "The race starts. Marshals can unlock it if it was a mistake." : "Please lock this heat if it has started! This freezes betting for everyone"}
         confirmLabel="Start race"
@@ -209,6 +215,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
         }}
       />
       {pick && <BetSheet pick={pick} board={board} me={me} onClose={() => setPick(null)} />}
+      {swapOpen && <SwapInSheet heat={heat} board={board} onClose={() => setSwapOpen(false)} />}
       {resultOpen && (
         <ResultSheet heat={heat} board={board} mode={resultOpen} onClose={() => setResultOpen(null)} />
       )}
