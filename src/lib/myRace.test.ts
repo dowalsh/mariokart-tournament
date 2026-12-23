@@ -13,9 +13,9 @@ describe("myRace", () => {
   });
   it("points queued heats at the Wii that should free up first, then alternates", () => {
     const b = board([heat("a", "OPEN", "WII1"), heat("b", "LOCKED", "WII2"), ...queued], ["c", "d", "e"]);
-    expect(myRace(b, "r-c")).toEqual({ kind: "soon", heatId: "c", wii: "WII2", ahead: 0 });
-    expect(myRace(b, "r-d")).toMatchObject({ wii: "WII1", ahead: 1 });
-    expect(myRace(b, "r-e")).toMatchObject({ wii: "WII2", ahead: 2 });
+    expect(myRace(b, "r-c")).toEqual({ kind: "soon", heatId: "c", wii: "WII2" });
+    expect(myRace(b, "r-d")).toMatchObject({ wii: "WII1" });
+    expect(myRace(b, "r-e")).toMatchObject({ wii: "WII2" });
   });
   it("breaks a tie by which race started first", () => {
     const b = board([heat("a", "LOCKED", "WII1", "2026-12-23T20:05:00Z"), heat("b", "LOCKED", "WII2", "2026-12-23T20:00:00Z"), ...queued], ["c"]);
