@@ -137,6 +137,22 @@ async function main() {
   check(loaded.id === queueBefore[0].id, `Done loads the first Up next heat (Heat ${loaded.number}) onto Wii 1`);
   await expectError(E.dismissWii(marshal, "WII2"), "can't clear a Wii before its result is approved");
 
+  console.log("6b. Swap a queued heat onto a Wii");
+  const queued = (await E.upNextQueue())[0];
+  const out = await prisma.heat.findFirstOrThrow({ where: { wiiSlot: "WII1" } });
+  const outBets = await prisma.bet.count({ where: { heatId: out.id, status: "OPEN" } });
+  await expectError(E.swapHeatIn(bettors[0], queued.id, "WII1", out.id), "a normal user can't swap a heat in");
+  await expectError(E.swapHeatIn(marshal, queued.id, "WII1", queued.id), "a stale screen can't swap out the wrong heat");
+  await E.lockHeat(marshal, out.id);
+  await expectError(E.swapHeatIn(marshal, queued.id, "WII1", out.id), "a heat that has started can't be swapped out");
+  await E.unlockHeat(marshal, out.id);
+  await E.swapHeatIn(marshal, queued.id, "WII1", out.id);
+  check((await prisma.heat.findFirstOrThrow({ where: { wiiSlot: "WII1" } })).id === queued.id, "marshal swapped a queued heat onto Wii 1");
+  check((await E.upNextQueue())[0].id === out.id, "the swapped-out heat is first in Up next");
+  check((await prisma.bet.count({ where: { heatId: out.id, status: "OPEN" } })) === outBets, `its ${outBets} open bet(s) stay on`);
+  await E.swapHeatIn(marshal, out.id, "WII1", queued.id); // put it back
+  await invariants("after swapping heats");
+
   console.log("7. Edit an approved result");
   const flipped = [order[3], order[2], order[1], order[0]];
   await E.editApprovedResult(admin, A.id, flipped);

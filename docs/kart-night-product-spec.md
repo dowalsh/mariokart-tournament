@@ -64,7 +64,7 @@ Four levels. A racer is any user with a place in the bracket; racing doesn't cha
 
 Wii assignment ("Up next", "Wii 1", "Wii 2", "Done") is separate from the heat state and only affects what's shown where.
 
-**Wii flow (added 16/12):** an Approved heat stays on its Wii (results view) until a marshal or admin taps **Done**. Done is only allowed once the result is Approved. The first heat in the shared **Up next** queue then drops onto that Wii automatically. The queue fills itself with every published heat not yet on a Wii, in heat order; admins can reorder it or put a heat on a Wii by hand (the heat it replaces goes back to the front of the queue). The next manual step is **Start race** (the Lock button). Publishing a round fills any idle Wii. Phones and the TV show the next 2 heats in Up next.
+**Wii flow (added 16/12):** an Approved heat stays on its Wii (results view) until a marshal or admin taps **Done**. Done is only allowed once the result is Approved. The first heat in the shared **Up next** queue then drops onto that Wii automatically. The queue fills itself with every published heat not yet on a Wii, in heat order; admins can reorder it or put a heat on a Wii by hand (the heat it replaces goes back to the front of the queue). The next manual step is **Start race** (the Lock button). It only shows on a heat that is on a Wii. An open heat still in the queue shows marshals and admins **Swap this heat in now** instead: they pick which Wii's heat to swap out, and that heat goes to the front of the queue with its bets kept (or to Done if its result is approved). A heat that has started or is waiting on its result can't be swapped out. Publishing a round fills any idle Wii. Phones and the TV show the next 2 heats in Up next.
 
 ## 4. Betting
 
