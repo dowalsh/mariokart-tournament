@@ -360,6 +360,14 @@ export async function getAdminState() {
     .flatMap((r) => r.heats)
     .filter((h) => h.state !== "APPROVED")
     .reduce((s, h) => s + h.worstCaseCents, 0);
+  // Custom races with betting that haven't been approved: worst case from their own opening odds.
+  const customOpen = await prisma.heat.findMany({
+    where: { roundId: null, noBets: false, state: { not: "APPROVED" } },
+    select: { b: true, openingQ: true, racerIds: true },
+  });
+  const customCents = customOpen
+    .filter((h) => h.racerIds.length >= 2 && h.openingQ.length)
+    .reduce((s, h) => s + Math.round(L.worstCase(h.b, h.openingQ) * 100), 0);
   const draft = roundViews.find((r) => r.status === "DRAFT");
   let projectedLater = 0;
   if (draft) {
@@ -433,6 +441,7 @@ export async function getAdminState() {
       budgetCents: ev.riskBudgetCents,
       draftCents: draft ? draft.heats.reduce((s, h) => s + h.worstCaseCents, 0) : 0,
       unsettledCents: unsettled,
+      customCents,
       projectedLaterCents: projectedLater,
       houseSoFarCents: settledHouse._sum.amountCents ?? 0,
     },
