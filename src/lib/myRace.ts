@@ -4,8 +4,8 @@ export type Wii = "WII1" | "WII2";
 type Heat = Pick<PublicState["heats"][number], "id" | "state" | "wiiSlot" | "lockedAt"> & { racers: { id: string }[] };
 type Board = { event: { status: string }; upNext: string[]; heats: Heat[] };
 
-/** `now`: the heat is on this Wii and hasn't started. `soon`: it's still in Up next, `ahead` races away from the front. */
-export type MyRace = { kind: "now"; heatId: string; wii: Wii } | { kind: "soon"; heatId: string; wii: Wii; ahead: number };
+/** `now`: the heat is on this Wii and hasn't started. `soon`: it's still in Up next. */
+export type MyRace = { kind: "now" | "soon"; heatId: string; wii: Wii };
 
 // How far a Wii is from being free, in rough quarters of a race.
 const LEFT: Record<string, number> = { APPROVED: 0, TENTATIVE: 1, LOCKED: 3, OPEN: 4 };
@@ -29,11 +29,11 @@ export function myRace(board: Board, racerId: string | null | undefined): MyRace
     const h = on(wii);
     return { wii, left: h ? LEFT[h.state] ?? 0 : 0, since: h?.lockedAt ? +new Date(h.lockedAt) : Infinity };
   });
-  for (const [ahead, id] of board.upNext.entries()) {
+  for (const id of board.upNext) {
     // Level? The race that started first should finish first, then Wii 1.
     const [a, b] = wiis;
     const next = b.left < a.left || (b.left === a.left && b.since < a.since) ? b : a;
-    if (mine(board.heats.find((h) => h.id === id))) return { kind: "soon", heatId: id, wii: next.wii, ahead };
+    if (mine(board.heats.find((h) => h.id === id))) return { kind: "soon", heatId: id, wii: next.wii };
     next.left += 4;
     next.since = Infinity; // its last race hasn't started yet
   }

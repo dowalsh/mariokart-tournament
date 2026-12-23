@@ -16,12 +16,7 @@ export function RaceBanner() {
       href={`/?wii=${n}`}
       className={`flex items-center justify-center gap-2 px-4 text-center font-extrabold text-bg ${now ? "bg-go py-3 text-base" : "bg-gold py-2 text-sm"}`}
     >
-      <span>
-        {now ? `Your Race Up Next: GO TO WII ${n} NOW` : `Your race soon: go to Wii ${n}`}
-        {!now && race.ahead > 0 && (
-          <span className="block text-[11px]">{race.ahead === 1 ? "1 race" : `${race.ahead} races`} ahead of you in the queue</span>
-        )}
-      </span>
+      <span>{now ? `Your Race Up Next: GO TO WII ${n} NOW` : `Your race soon: go to Wii ${n}`}</span>
       <span aria-hidden>→</span>
     </Link>
   );
