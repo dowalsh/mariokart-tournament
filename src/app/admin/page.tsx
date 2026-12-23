@@ -9,6 +9,7 @@ import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
 import { similarRacers } from "@/lib/names";
 import type { getAdminState, PublicState } from "@/lib/state";
+import { WII_NAME_MAX } from "@/lib/wii";
 
 type Admin = Awaited<ReturnType<typeof getAdminState>>;
 const TABS = ["Queue", "Rounds", "Wiis", "Results", "Money", "People", "Racers", "Timeline", "Settings", "Night"] as const;
@@ -453,7 +454,7 @@ function WiisTab({ data, board }: { data: Admin; board: PublicState }) {
             const h = board.heats.find((x) => x.wiiSlot === s);
             return (
               <div key={s} className="flex flex-col gap-1 rounded-xl bg-bg p-3">
-                <div className="font-display text-gold">{s === "WII1" ? "WII 1" : "WII 2"}</div>
+                <div className="font-display text-gold">{board.event.wiiNames[s].toUpperCase()}</div>
                 <div className="font-bold">{h ? h.label : "Idle"}</div>
                 {h && <StateBadge state={h.state} lockedBy={h.lockedBy} />}
                 {h?.state === "APPROVED" && (
@@ -465,7 +466,7 @@ function WiisTab({ data, board }: { data: Admin; board: PublicState }) {
             );
           })}
         </div>
-        <Btn className="btn-ghost mt-3 h-9 text-sm" onClick={() => quiet(run("swapWiis"))}>Swap Wii 1 ⇄ Wii 2</Btn>
+        <Btn className="btn-ghost mt-3 h-9 text-sm" onClick={() => quiet(run("swapWiis"))}>Swap {board.event.wiiNames.WII1} ⇄ {board.event.wiiNames.WII2}</Btn>
         <p className="mt-2 text-xs text-muted">
           Approved results stay on their Wii until someone taps Done. Then the first heat in Up next loads automatically.
         </p>
@@ -482,18 +483,18 @@ function WiisTab({ data, board }: { data: Admin; board: PublicState }) {
             <div className="flex flex-wrap gap-1">
               <Btn aria-label="Move up" className="h-9 rounded-lg bg-panel px-3 text-xs font-extrabold" disabled={i === 0} onClick={() => quiet(run("moveInQueue", { heatId: h.id, dir: -1 }))}>↑</Btn>
               <Btn aria-label="Move down" className="h-9 rounded-lg bg-panel px-3 text-xs font-extrabold" disabled={i === queue.length - 1} onClick={() => quiet(run("moveInQueue", { heatId: h.id, dir: 1 }))}>↓</Btn>
-              <Btn className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII1" }))}>Put on Wii 1 now</Btn>
-              <Btn className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII2" }))}>Put on Wii 2 now</Btn>
+              <Btn className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII1" }))}>Put on {board.event.wiiNames.WII1} now</Btn>
+              <Btn className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId: h.id, slot: "WII2" }))}>Put on {board.event.wiiNames.WII2} now</Btn>
             </div>
           </div>
         ))}
       </Card>
-      <CustomRace data={data} />
+      <CustomRace data={data} names={board.event.wiiNames} />
     </>
   );
 }
 
-function CustomRace({ data }: { data: Admin }) {
+function CustomRace({ data, names }: { data: Admin; names: PublicState["event"]["wiiNames"] }) {
   const [label, setLabel] = useState("Tie-breaker");
   const [ids, setIds] = useState<string[]>(["", ""]);
   const [chances, setChances] = useState<string[]>(["", ""]);
@@ -521,7 +522,7 @@ function CustomRace({ data }: { data: Admin }) {
           place,
         },
       },
-      `${label} ${place === "UP_NEXT" ? "is first in Up next" : `is on ${place === "WII1" ? "Wii 1" : "Wii 2"}`}`,
+      `${label} ${place === "UP_NEXT" ? "is first in Up next" : `is on ${names[place]}`}`,
     );
     setIds(["", ""]);
     setChances(["", ""]);
@@ -610,7 +611,7 @@ function CustomRace({ data }: { data: Admin }) {
             disabled={picked.length !== ids.length || picked.length < 2}
             onClick={() => quiet(create(p))}
           >
-            {p === "WII1" ? "On Wii 1 now" : p === "WII2" ? "On Wii 2 now" : "Top of Up next"}
+            {p === "UP_NEXT" ? "Top of Up next" : `On ${names[p]} now`}
           </Btn>
         ))}
       </div>
@@ -893,6 +894,8 @@ function SettingsTab({ data }: { data: Admin }) {
     budget: (ev.riskBudgetCents / 100).toString(),
     stakes: ev.stakeButtonsCents.map((c) => (c / 100).toString()),
     startsAt: ev.startsAt ? toLocalInput(new Date(ev.startsAt)) : "",
+    wii1Name: ev.wii1Name,
+    wii2Name: ev.wii2Name,
   });
   const field = (label: string, value: string, on: (v: string) => void, id: string) => (
     <div>
@@ -909,6 +912,13 @@ function SettingsTab({ data }: { data: Admin }) {
         <div>
           <label className="label" htmlFor="starts">START TIME (OPTIONAL, SHOWN IN PRE-RACE)</label>
           <input id="starts" type="datetime-local" className="input" value={s.startsAt} onChange={(e) => setS({ ...s, startsAt: e.target.value })} />
+        </div>
+        <div>
+          <span className="label">WII NAMES (WHAT EVERYONE SEES, E.G. BIG TV)</span>
+          <div className="grid grid-cols-2 gap-2">
+            <input aria-label="Name for Wii 1" className="input" placeholder="Wii 1" maxLength={WII_NAME_MAX} value={s.wii1Name} onChange={(e) => setS({ ...s, wii1Name: e.target.value })} />
+            <input aria-label="Name for Wii 2" className="input" placeholder="Wii 2" maxLength={WII_NAME_MAX} value={s.wii2Name} onChange={(e) => setS({ ...s, wii2Name: e.target.value })} />
+          </div>
         </div>
         <div>
           <span className="label">STAKE BUTTONS (€)</span>
@@ -931,6 +941,8 @@ function SettingsTab({ data }: { data: Admin }) {
                     riskBudgetCents: toCents(s.budget),
                     stakeButtonsCents: s.stakes.map(toCents),
                     startsAt: s.startsAt ? new Date(s.startsAt).toISOString() : null,
+                    wii1Name: s.wii1Name,
+                    wii2Name: s.wii2Name,
                   },
                 },
                 "Saved",

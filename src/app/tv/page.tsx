@@ -51,7 +51,7 @@ export default function TvPage() {
               <>
                 <TvState state={heat.state} lockedBy={heat.lockedBy} />
                 <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
-                  {screen === "WII1" ? "WII 1" : "WII 2"} · {heat.roundLabel.toUpperCase()} · {heat.label.toUpperCase()}
+                  {board.event.wiiNames[heat.wiiSlot as "WII1" | "WII2"].toUpperCase()} · {heat.roundLabel.toUpperCase()} · {heat.label.toUpperCase()}
                 </span>
               </>
             ) : (
@@ -154,7 +154,7 @@ function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" })
     <div className="rounded-2xl border-2 border-line bg-panel p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="truncate font-display text-lg italic text-gold">
-          {slot === "WII1" ? "WII 1" : "WII 2"}
+          {board.event.wiiNames[slot].toUpperCase()}
           {h ? ` · ${h.label.toUpperCase()}` : ""}
         </span>
         <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wider ${status[1]}`}>{status[0]}</span>
@@ -170,7 +170,7 @@ function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" })
           ))}
         </div>
       ) : (
-        <p className="text-sm text-muted">Nothing on this Wii.</p>
+        <p className="text-sm text-muted">Nothing on {board.event.wiiNames[slot]}.</p>
       )}
     </div>
   );

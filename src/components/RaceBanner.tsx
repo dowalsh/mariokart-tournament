@@ -10,6 +10,7 @@ export function RaceBanner() {
   const race = board && myRace(board, me?.me?.user.racerId);
   if (!race) return null;
   const n = race.wii === "WII1" ? 1 : 2;
+  const name = board.event.wiiNames[race.wii];
   const now = race.kind === "now";
   return (
     <Link
@@ -17,7 +18,7 @@ export function RaceBanner() {
       className={`flex items-center justify-center gap-2 px-4 text-center font-extrabold text-bg ${now ? "bg-go py-3 text-base" : "bg-gold py-2 text-sm"}`}
     >
       <span>
-        {now ? `Your Race Up Next: GO TO WII ${n} NOW` : `Your race soon: go to Wii ${n}`}
+        {now ? `Your Race Up Next: GO TO ${name.toUpperCase()} NOW` : `Your race soon: go to ${name}`}
         {!now && race.ahead > 0 && (
           <span className="block text-[11px]">{race.ahead === 1 ? "1 race" : `${race.ahead} races`} ahead of you in the queue</span>
         )}

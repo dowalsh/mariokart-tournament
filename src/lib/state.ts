@@ -1,6 +1,7 @@
 // Read side: builds the JSON that phones, the TV and the admin panel poll.
 import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { wiiNames } from "./wii";
 import * as L from "./lmsr";
 import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants } from "./engine";
 import type { Heat as HeatRow, Bet, Result, ResultVote } from "@/generated/prisma/client";
@@ -204,6 +205,7 @@ async function buildPublicState() {
     event: {
       status: ev.status,
       startsAt: ev.startsAt,
+      wiiNames: wiiNames(ev),
       targetCents: ev.targetCents,
       charityCents: charity,
       revolutUrl: revolutLink(ev.revolutUrl),

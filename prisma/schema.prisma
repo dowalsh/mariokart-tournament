@@ -103,6 +103,8 @@ model Event {
   signupCents       Int         @default(2500)
   signupBalanceCents Int        @default(1000)
   startsAt          DateTime?   // optional, shown as "Betting opens at 20:00" in pre-race
+  wii1Name          String      @default("") // what people see WII1 called, e.g. "Big TV"; blank = "Wii 1"
+  wii2Name          String      @default("")
   updatedAt         DateTime    @updatedAt
 }
 

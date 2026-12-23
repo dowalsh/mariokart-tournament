@@ -51,12 +51,12 @@ function Now() {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(t)}
-              className={`flex h-11 items-center justify-center gap-1.5 rounded-[10px] border-2 text-[13px] font-extrabold ${
+              className={`flex h-12 min-w-0 flex-col items-center justify-center px-1 leading-tight rounded-[10px] border-2 text-[13px] font-extrabold ${
                 active ? "border-gold bg-cardhi text-ink" : "border-line bg-panel text-muted"
               }`}
             >
-              <span className={`font-display ${active ? "text-gold" : ""}`}>{t === "ALL" ? "ALL" : t === "WII1" ? "WII 1" : "WII 2"}</span>
-              {t === "ALL" ? `${open.length} open` : h ? h.label : "—"}
+              <span className={`max-w-full truncate font-display ${active ? "text-gold" : ""}`}>{t === "ALL" ? "ALL" : board.event.wiiNames[t].toUpperCase()}</span>
+              <span className="max-w-full truncate text-xs">{t === "ALL" ? `${open.length} open` : h ? h.label : "—"}</span>
             </button>
           );
         })}
@@ -73,7 +73,7 @@ function Now() {
                   : "No open heats right now."
                 : board.event.status === "SETUP" && board.heats.length === 0
                   ? "Pre-race! Join, add your photo and send a shout-out to the TV. The heats appear once Round 1 is drawn."
-                  : "Nothing on this Wii. Waiting for the next round."}
+                  : `Nothing on ${board.event.wiiNames[tab]}. Waiting for the next round.`}
             </Empty>
           </div>
         ) : (

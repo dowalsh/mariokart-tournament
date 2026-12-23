@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Event" ADD COLUMN     "wii1Name" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "wii2Name" TEXT NOT NULL DEFAULT '';

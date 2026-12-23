@@ -68,7 +68,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
       <div className="flex items-center justify-between px-4 pb-1.5 pt-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-[11px] font-extrabold tracking-[0.14em] text-cyan">
-            {heat.roundLabel.toUpperCase()} · ONE GP{heat.wiiSlot === "WII1" ? " · WII 1" : heat.wiiSlot === "WII2" ? " · WII 2" : ""}
+            {heat.roundLabel.toUpperCase()} · ONE GP{heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? ` · ${board.event.wiiNames[heat.wiiSlot].toUpperCase()}` : ""}
           </span>
           <h2 className="hud-title text-4xl leading-none">{heat.label.toUpperCase()}</h2>
         </div>
@@ -186,7 +186,7 @@ export function HeatCard({ heat, board, me }: { heat: HeatView; board: PublicSta
           <Btn
             className="btn-gold w-full"
             disabled={busy}
-            onClick={() => run("dismissWii", { slot: heat.wiiSlot }, `${heat.wiiSlot === "WII1" ? "Wii 1" : "Wii 2"} cleared, next heat loaded`)}
+            onClick={() => run("dismissWii", { slot: heat.wiiSlot }, `${board.event.wiiNames[heat.wiiSlot as "WII1" | "WII2"]} cleared, next heat loaded`)}
           >
             Done · load the next heat
           </Btn>

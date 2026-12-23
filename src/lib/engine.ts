@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import type { BetLine, Heat, LedgerType, Role, User, WiiSlot } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import * as L from "./lmsr";
+import { WII_NAME_MAX, wiiNames } from "./wii";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -422,6 +423,8 @@ export async function updateSettings(
     riskBudgetCents?: number;
     stakeButtonsCents?: number[];
     startsAt?: string | null;
+    wii1Name?: string;
+    wii2Name?: string;
   },
 ) {
   requireAdmin(actor);
@@ -433,8 +436,14 @@ export async function updateSettings(
     ...(startsAt !== undefined ? { startsAt: startsAt ? new Date(startsAt) : null } : {}),
   };
   if (data.startsAt && isNaN(+data.startsAt)) throw new ActionError("That start time isn't valid.");
+  for (const k of ["wii1Name", "wii2Name"] as const) {
+    if (data[k] === undefined) continue;
+    data[k] = String(data[k]).trim();
+    if (data[k].length > WII_NAME_MAX) throw new ActionError(`Wii names can be up to ${WII_NAME_MAX} characters.`);
+  }
   return run(async (tx) => {
-    await tx.event.update({ where: { id: "default" }, data });
+    const names = wiiNames(await tx.event.update({ where: { id: "default" }, data }));
+    if (names.WII1.toLowerCase() === names.WII2.toLowerCase()) throw new ActionError("Give the two Wiis different names.");
     await timeline(tx, "settings", actor.id, null, s);
   });
 }
