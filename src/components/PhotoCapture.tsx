@@ -25,13 +25,15 @@ export async function compressPhoto(file: File, size = 256): Promise<string> {
 export function PhotoCapture({ value, onChange, label = "Take a selfie" }: { value: string | null; onChange: (v: string | null) => void; label?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
-    <div className="flex items-center gap-3">
-      {value ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={value} alt="Your selfie" className="h-20 w-20 rounded-xl object-cover" />
-      ) : (
-        <div className="flex h-20 w-20 items-center justify-center rounded-xl border-2 border-dashed border-line text-3xl text-dim" aria-hidden>📷</div>
-      )}
+    <div className="flex items-center justify-center gap-3">
+      <button type="button" aria-label={value ? "Retake photo" : label} onClick={() => ref.current?.click()} className="shrink-0 rounded-xl">
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="Your selfie" className="h-20 w-20 rounded-xl object-cover" />
+        ) : (
+          <span className="flex h-20 w-20 items-center justify-center rounded-xl border-2 border-dashed border-line text-3xl text-dim">📷</span>
+        )}
+      </button>
       <div className="flex flex-col gap-2">
         <button type="button" className="btn-ghost h-10 text-sm" onClick={() => ref.current?.click()}>{value ? "Retake" : label}</button>
         {value && <button type="button" className="text-xs text-muted underline" onClick={() => onChange(null)}>Remove</button>}

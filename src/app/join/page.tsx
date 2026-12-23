@@ -141,7 +141,7 @@ function JoinForm({ accountName }: { accountName: string | null }) {
 
       {racing === true && createNew && !askName && (
         <div className="flex flex-col gap-1 rounded-xl bg-card p-3 text-sm">
-          <span>You&apos;ll join as a new racer, <b>{accountName}</b>. An admin adds you to the racer list.</span>
+          <span>You&apos;ll join as a new racer: <b>{accountName}</b>. Race marshals will soon approve your entry.</span>
           <button className="text-left text-muted underline" onClick={() => setCreateNew(false)}>Back to the list</button>
         </div>
       )}
@@ -154,8 +154,8 @@ function JoinForm({ accountName }: { accountName: string | null }) {
       )}
 
       {racing !== null && (
-        <div className="flex flex-col gap-2">
-          <span className="label">PHOTO (OPTIONAL)</span>
+        <div className="flex flex-col items-center gap-2">
+          <span className="label">PHOTO</span>
           <PhotoCapture value={photo} onChange={setPhoto} />
         </div>
       )}
