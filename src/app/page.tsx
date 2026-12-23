@@ -1,8 +1,9 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { Loading } from "@/components/Btn";
 import { HeatCard } from "@/components/HeatCard";
+import { HeatSummary } from "@/components/HeatSummary";
 import { Shell } from "@/components/Shell";
 import { Empty } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
@@ -27,6 +28,8 @@ function Now() {
   const param = useSearchParams().get("wii");
   const tab = (Object.keys(WII_PARAM) as Tab[]).find((t) => WII_PARAM[t] === param) ?? "WII1";
   const setTab = (t: Tab) => window.history.replaceState(null, "", `/?wii=${WII_PARAM[t]}`);
+  // Races on the ALL tab start folded up; these are the ones tapped open.
+  const [expanded, setExpanded] = useState<string[]>([]);
   if (!board) return <Shell><Loading /></Shell>;
   const wii = (slot: "WII1" | "WII2") => board.heats.find((h) => h.wiiSlot === slot);
   const open = board.heats.filter((h) => h.state !== "APPROVED");
@@ -77,7 +80,12 @@ function Now() {
             </Empty>
           </div>
         ) : (
-          shown.map((h) => <HeatCard key={h!.id} heat={h!} board={board} me={me} />)
+          shown.map((h) => {
+            if (tab !== "ALL") return <HeatCard key={h!.id} heat={h!} board={board} me={me} />;
+            if (!expanded.includes(h!.id))
+              return <HeatSummary key={h!.id} heat={h!} board={board} myRacerId={me?.me?.user.racerId} onOpen={() => setExpanded((x) => [...x, h!.id])} />;
+            return <HeatCard key={h!.id} heat={h!} board={board} me={me} onCollapse={() => setExpanded((x) => x.filter((id) => id !== h!.id))} />;
+          })
         )}
       </div>
       {tab !== "ALL" && (

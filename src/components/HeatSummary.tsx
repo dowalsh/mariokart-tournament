@@ -1,0 +1,48 @@
+"use client";
+import { euro } from "@/lib/format";
+import type { PublicState } from "@/lib/state";
+import type { HeatView } from "./HeatCard";
+import { Avatar, StateBadge } from "./ui";
+
+/** One race folded up: who's racing and how much money is on it. Tapping it opens the full card. */
+export function HeatSummary({ heat, board, myRacerId, onOpen }: { heat: HeatView; board: PublicState; myRacerId?: string | null; onOpen: () => void }) {
+  const total = heat.racers.reduce((s, r) => s + r.plusCents + r.minusCents, 0);
+  const wii = heat.wiiSlot === "WII1" ? " · WII 1" : heat.wiiSlot === "WII2" ? " · WII 2" : "";
+  return (
+    <button type="button" aria-expanded={false} onClick={onOpen} className="mx-3 flex flex-col gap-2.5 rounded-2xl bg-panel p-3 text-left">
+      <span className="flex w-full items-start justify-between gap-3">
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="font-display text-xl leading-none text-gold">{heat.label.toUpperCase()}</span>
+          <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">{heat.roundLabel.toUpperCase()}{wii}</span>
+          {board.event.status === "SETUP" && heat.state === "OPEN" ? (
+            <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>
+          ) : (
+            <StateBadge state={heat.state} lockedBy={heat.lockedBy} />
+          )}
+        </span>
+        <span className="flex shrink-0 items-center gap-3">
+          {heat.noBets ? (
+            <span className="text-xs font-bold text-muted">No betting</span>
+          ) : (
+            <span className="flex flex-col items-end gap-1">
+              <span className="font-display text-xl leading-none text-go">{euro(total, { whole: true })}</span>
+              <span className="text-[10px] font-bold tracking-[0.08em] text-muted">MONEY ON</span>
+            </span>
+          )}
+          <span aria-hidden className="text-lg text-muted">▾</span>
+        </span>
+      </span>
+      <span className="grid w-full grid-cols-2 gap-x-3 gap-y-1.5">
+        {heat.racers.map((r) => {
+          const u = board.racers.find((x) => x.id === r.id);
+          return (
+            <span key={r.id} className="flex min-w-0 items-center gap-2">
+              <Avatar user={u} size={24} />
+              <span className={`truncate text-sm font-bold ${r.id === myRacerId ? "text-pinksoft" : ""}`}>{u?.name ?? "?"}</span>
+            </span>
+          );
+        })}
+      </span>
+    </button>
+  );
+}
