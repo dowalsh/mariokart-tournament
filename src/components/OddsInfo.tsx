@@ -1,27 +1,34 @@
-/** "How the odds work", opened from the bet page. Dylan owns this copy. */
-export function OddsInfo({ feeBps }: { feeBps: number }) {
-  const fee = `${feeBps / 100}%`;
+import { euro } from "@/lib/format";
+
+const BETS = { WIN: "to win", PROGRESS: "to progress", ELIMINATED: "to be eliminated" };
+
+/** "How the odds work", opened from the bet page. Dylan's own copy: the first answer uses the bet being placed. */
+export function OddsInfo({ odds, stakeCents, payoutCents, racer, line, feeBps }: { odds: string; stakeCents: number; payoutCents: number; racer: string; line: keyof typeof BETS; feeBps: number }) {
+  const [win, on] = odds === "Evens" ? ["1", "1"] : odds.split("/");
   return (
-    <div className="flex flex-col gap-4 [&_h3]:mb-0.5 [&_h3]:font-extrabold [&_h3]:text-gold [&_p]:text-[15px]">
+    <div className="flex flex-col gap-4 [&_h3]:mb-0.5 [&_h3]:font-extrabold [&_h3]:text-gold [&_p+p]:mt-1.5 [&_p]:text-[15px]">
       <section>
-        <h3>What 9/4 means</h3>
-        <p>You win €9 for every €4 you have on, and get that €4 back too.</p>
+        <h3>{odds === "Evens" ? "What does Evens mean?" : `What does ${odds} mean?`}</h3>
+        <p>Win €{win} for every €{on} you put on; you get your €{on} back too.</p>
+        <p>Your {euro(stakeCents)} on {racer} {BETS[line]} pays <b className="text-go">{euro(payoutCents)}</b>.</p>
       </section>
       <section>
-        <h3>The odds move</h3>
-        <p>They start from each racer&apos;s Kart IQ. They shorten as people back a racer, and drift out as people back the others.</p>
+        <h3>Why do they keep moving?</h3>
+        <p>Previous race data is used to seed the odds. An algorithm adjusts these as bets come in.</p>
       </section>
       <section>
-        <h3>Bigger bets get shorter odds</h3>
-        <p>Your own bet moves the odds too, so €10 pays less per euro than €2.</p>
+        <h3>Why are the odds worse on a bigger bet?</h3>
+        <p>Your own bet moves the odds too, so heavier bets will swing the odds. A €10 bet will pay more total than a €2 bet, but will pay less per euro. On the main pages, we show the payout for the default €5 bet.</p>
       </section>
       <section>
-        <h3>{fee} goes to charity</h3>
-        <p>It comes off every bet first, and the odds apply to the rest.</p>
+        <h3>{feeBps / 100}% fee</h3>
+        <p>The betting fee goes to the charity pot.</p>
       </section>
       <section>
-        <h3>Your payout is locked</h3>
-        <p>Once you confirm, it doesn&apos;t change, whatever the odds do after. If the race is redrawn, you get your bet back in full.</p>
+        <h3>Can my payout change?</h3>
+        <p>No, it&apos;s locked once you confirm. If for some reason the race is cancelled, all bets are refunded.</p>
+        {/* 5%: the check in placeBet, lib/engine.ts */}
+        <p>If multiple people bet at the same time, bets go in one by one, so the odds can move just before yours lands. If your payout drops by more than 5%, we&apos;ll ask you to confirm again.</p>
       </section>
     </div>
   );

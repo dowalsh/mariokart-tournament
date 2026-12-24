@@ -50,7 +50,16 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
   }
 
   // Swaps the sheet's content, so going back finds the stake and message as they were.
-  if (info) return <Sheet key="info" open onClose={() => setInfo(false)} title="How the odds work"><OddsInfo feeBps={fee} /></Sheet>;
+  if (info) {
+    // Nothing to stake on ALL IN with an empty balance: explain the €5 odds from the board instead.
+    const stakeCents = q ? chosen.cents : 500;
+    const shown = q ?? L.quote(heat.q, heat.b, idx, stakeCents, fee);
+    return (
+      <Sheet key="info" open onClose={() => setInfo(false)} title="How the odds work">
+        <OddsInfo odds={L.stakeOdds(shown.payoutCents, shown.netCents)} stakeCents={stakeCents} payoutCents={shown.payoutCents} racer={racer?.name ?? "this racer"} line={pick.line} feeBps={fee} />
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet open onClose={onClose} title="Confirm bet">
