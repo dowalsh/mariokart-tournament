@@ -30,8 +30,8 @@ function MoneyOn({ plus, minus }: { plus: number; minus: number }) {
   );
 }
 
-/** `onCollapse` adds a button that folds the card back up (the ALL tab). */
-export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; board: PublicState; me: MeData | undefined; onCollapse?: () => void }) {
+/** `bare` leaves out the heading, for the ALL tab, where HeatSummary sits above it. */
+export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: PublicState; me: MeData | undefined; bare?: boolean }) {
   const router = useRouter();
   const viewer = me?.me?.user;
   const approved = viewer?.status === "APPROVED";
@@ -93,7 +93,8 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
   const sorted = byOdds(heat.racers);
 
   return (
-    <section className="rounded-2xl bg-panel/60 pb-3">
+    <section className={bare ? "pb-3 pt-3" : "rounded-2xl bg-panel/60 pb-3"}>
+      {!bare && (
       <div className="flex items-center justify-between px-4 pb-1.5 pt-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-[11px] font-extrabold tracking-[0.14em] text-cyan">
@@ -113,12 +114,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
           {!heat.noBets && <MoneyTotal heat={heat} />}
         </div>
       </div>
-      {onCollapse && (
-        <button type="button" aria-expanded onClick={onCollapse} className="flex h-10 w-full items-center justify-center gap-1.5 text-xs font-bold text-muted">
-          Hide details <span aria-hidden>▴</span>
-        </button>
       )}
-
       {showResult && heat.result ? (
         <ResultView heat={heat} board={board} />
       ) : (

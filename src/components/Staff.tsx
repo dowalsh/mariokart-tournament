@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { act, ApiError, useMe } from "@/lib/client";
 import type { getAdminState } from "@/lib/state";
 import { toast } from "./Toast";
+import { FoldArrow } from "./ui";
 
 // Everything only admins or marshals can see is violet, and nothing else in the app is.
 // Wrap it in <StaffBox>, and use btn-staff / btn-staff-ghost for the buttons inside.
@@ -64,7 +65,7 @@ export function StaffBox({ role, title, fold, className = "", children }: { role
       {fold ? (
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="-m-3 flex w-[calc(100%+1.5rem)] items-center gap-2 p-3">
           {head}
-          <span aria-hidden className="ml-auto text-violet">{open ? "▴" : "▾"}</span>
+          <FoldArrow open={open} className="ml-auto text-violet" />
         </button>
       ) : (
         <div className="flex items-center gap-2">{head}</div>

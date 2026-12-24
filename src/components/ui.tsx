@@ -164,3 +164,12 @@ export function StateBadge({ state, lockedBy, noBets }: { state: string; lockedB
 export function Empty({ children }: { children: React.ReactNode }) {
   return <div className="rounded-2xl border-2 border-dashed border-line p-6 text-center text-muted">{children}</div>;
 }
+
+/** The triangle on anything that opens and closes. It turns in place, so it never moves under your thumb. */
+export function FoldArrow({ open, className = "" }: { open: boolean; className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 10 10" className={`inline-block h-2.5 w-2.5 shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""} ${className}`} fill="currentColor">
+      <path d="M0 2h10L5 8.5z" />
+    </svg>
+  );
+}

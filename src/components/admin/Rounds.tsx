@@ -11,7 +11,7 @@ import * as L from "@/lib/lmsr";
 import { TRACK_MAX } from "@/lib/phase";
 import { raceName } from "@/lib/raceName";
 import { BRACKET } from "@/lib/timeTrial";
-import { Card, FoldCard } from "./Card";
+import { Card, FoldCard, FoldList } from "./Card";
 
 /** Draw the next round, then edit it and publish it. On Admin > Races and on the bracket. */
 export function NextRound({ data }: { data: Admin }) {
@@ -96,8 +96,7 @@ export function MoveRacers({ round, data, sd }: { round: Admin["rounds"][number]
         ))}
       </div>
       {out.length > 0 && (
-        <details className="mt-3 rounded-xl border-2 border-dashed border-line2 p-3">
-          <summary className="label mb-2">{outLabel.toUpperCase()} ({out.length})</summary>
+        <FoldList title={`${outLabel} (${out.length})`}>
           {out.map((r) => (
             <div key={r.id} className="mb-1 flex items-center gap-2 text-sm">
               <span className="flex-1 truncate">{r.name}</span>
@@ -107,7 +106,7 @@ export function MoveRacers({ round, data, sd }: { round: Admin["rounds"][number]
               </select>
             </div>
           ))}
-        </details>
+        </FoldList>
       )}
       {changed.length > 0 && (
         <p className="mt-3 text-sm text-orange">
@@ -279,8 +278,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
         ))}
       </div>
       {unplaced.length > 0 && (
-        <details open={!sd} className={`mt-3 rounded-xl border-2 border-dashed p-3 ${sd ? "border-line2" : "border-orange"}`}>
-          <summary className={`label mb-2 ${sd ? "" : "text-orange"}`}>{sd ? "STRAIGHT THROUGH" : "RACERS NOT IN A HEAT"} ({unplaced.length})</summary>
+        <FoldList title={`${sd ? "Straight through" : "Racers not in a heat"} (${unplaced.length})`} warn={!sd}>
           {unplaced.map((u) => (
             <div key={u.id} className="mb-1 flex items-center gap-2 text-sm">
               <span className="flex-1">{u.name}</span>
@@ -290,7 +288,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
               </select>
             </div>
           ))}
-        </details>
+        </FoldList>
       )}
       {sd && (
         <p className={`mt-3 text-sm font-bold ${places > BRACKET ? "text-pink" : "text-muted"}`}>

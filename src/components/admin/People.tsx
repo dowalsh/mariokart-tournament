@@ -194,7 +194,7 @@ export function people(data: Admin): (Someone & { id: string; name: string })[] 
 export function People({ data }: { data: Admin }) {
   const [q, setQ] = useState("");
   const [all, setAll] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string[]>([]); // several at once: closing another above would move the one you tapped
   const everyone = people(data);
   const find = q.trim().toLowerCase();
   // Searching looks through everyone, past racers too.
@@ -211,7 +211,7 @@ export function People({ data }: { data: Admin }) {
         {rows.map((p) => (
           <div key={p.id} className="border-b border-line py-1.5">
             <div className="grid grid-cols-[minmax(0,1fr)_64px_56px] items-center gap-2">
-              <button type="button" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)} className="flex min-h-10 min-w-0 items-center gap-2 text-left">
+              <button type="button" aria-expanded={open.includes(p.id)} onClick={() => setOpen(open.includes(p.id) ? open.filter((x) => x !== p.id) : [...open, p.id])} className="flex min-h-10 min-w-0 items-center gap-2 text-left">
                 <Avatar user={{ id: p.id, name: p.name, photo: null }} size={26} />
                 <span className="min-w-0">
                   <b className="block truncate text-sm">{p.name}</b>
@@ -229,7 +229,7 @@ export function People({ data }: { data: Admin }) {
               <span className={`text-right text-sm ${p.user && p.user.balanceCents < 0 ? "text-pink" : "text-muted"}`}>{p.user ? euro(p.user.balanceCents) : ""}</span>
               {p.racer ? <KartIqBox racer={p.racer} /> : <span />}
             </div>
-            {open === p.id && (
+            {open.includes(p.id) && (
               <div className="my-2 rounded-xl border-2 border-violet p-3">
                 <PersonControls person={p} data={data} showIq={false} />
                 <Link href={p.racer ? `/racer/${p.racer.id}` : `/u/${p.user!.id}`} className="mt-3 block text-sm font-bold text-cyan">See their profile ›</Link>
