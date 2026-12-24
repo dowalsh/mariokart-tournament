@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Event" ADD COLUMN     "tvSeconds" INTEGER NOT NULL DEFAULT 15;

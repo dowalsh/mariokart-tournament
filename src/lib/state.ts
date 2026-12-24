@@ -269,6 +269,7 @@ async function buildPublicState() {
       status: ev.status,
       test: ev.testFrom !== null,
       trialTrack: ev.trialTrack,
+      tvSeconds: ev.tvSeconds,
       wiiNames: wiiNames(ev),
       leaderboardBy: ev.leaderboardBy,
       targetCents: ev.targetCents,

@@ -16,6 +16,7 @@ import { euro, LINE_LABEL, timeIE } from "@/lib/format";
 import { nextUp, type Place } from "@/lib/nextUp";
 import { beforeNight, PHASE, TRACK_MAX } from "@/lib/phase";
 import type { PublicState } from "@/lib/state";
+import { TV_SECONDS_MAX, TV_SECONDS_MIN } from "@/lib/tvScreens";
 import { WII_NAME_MAX } from "@/lib/wii";
 
 // Most admin controls sit where they're used (profiles, heats, bets, the bracket). This panel is
@@ -353,6 +354,7 @@ function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
     wii2Name: ev.wii2Name,
     leaderboardBy: ev.leaderboardBy,
     trialTrack: ev.trialTrack,
+    tvSeconds: ev.tvSeconds.toString(),
   });
   const field = (label: string, value: string, on: (v: string) => void, id: string) => (
     <div>
@@ -376,6 +378,10 @@ function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
             <input aria-label="Name for Wii 1" className="input" placeholder="Wii 1" maxLength={WII_NAME_MAX} value={s.wii1Name} onChange={(e) => setS({ ...s, wii1Name: e.target.value })} />
             <input aria-label="Name for Wii 2" className="input" placeholder="Wii 2" maxLength={WII_NAME_MAX} value={s.wii2Name} onChange={(e) => setS({ ...s, wii2Name: e.target.value })} />
           </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="tvSeconds">SECONDS EACH TV SCREEN STAYS UP ({TV_SECONDS_MIN} TO {TV_SECONDS_MAX})</label>
+          <input id="tvSeconds" className="input" inputMode="numeric" value={s.tvSeconds} onChange={(e) => setS({ ...s, tvSeconds: e.target.value })} />
         </div>
         <div>
           <label className="label" htmlFor="rankby">LEADERBOARD RANKS BY (PHONES AND TV)</label>
@@ -408,6 +414,7 @@ function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
                     wii2Name: s.wii2Name,
                     leaderboardBy: s.leaderboardBy,
                     trialTrack: s.trialTrack,
+                    tvSeconds: Number(s.tvSeconds),
                   },
                 },
                 "Saved",

@@ -19,7 +19,7 @@ import { formatTime } from "@/lib/timeTrial";
 import { euro, LINE_LABEL } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 
-// TV board (spec 7.2): fixed URL, no sign-in, read-only, 16:9. Cycles every 15 s.
+// TV board (spec 7.2): fixed URL, no sign-in, read-only, 16:9. How long each screen stays up is an admin setting.
 const rankColor = ["text-gold [text-shadow:3px_3px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:3px_3px_0_#3DE0FF]", "text-orange", "text-muted"];
 
 export default function TvPage() {
@@ -29,10 +29,11 @@ export default function TvPage() {
   const [scale, setScale] = useState(1);
   const url = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "");
 
+  const seconds = board?.event.tvSeconds ?? 15;
   useEffect(() => {
-    const t = setInterval(() => setI((x) => x + 1), 15000);
+    const t = setInterval(() => setI((x) => x + 1), seconds * 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [seconds]);
   useEffect(() => {
     QRCode.toDataURL(`${url}/join`, { margin: 1, width: 240, color: { dark: "#0B0B1A", light: "#F4F3FF" } }).then(setQr);
   }, [url]);

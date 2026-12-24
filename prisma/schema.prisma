@@ -113,6 +113,7 @@ model Event {
   wii1Name          String      @default("") // what people see WII1 called, e.g. "Big TV"; blank = "Wii 1"
   wii2Name          String      @default("")
   leaderboardBy     LeaderboardBy @default(BALANCE) // what the leaderboard and TV rank by
+  tvSeconds         Int         @default(15) // how long each TV screen stays up
   testFrom          EventStatus? // set while a test run is on: the phase to go back to when it ends
   updatedAt         DateTime    @updatedAt
 }

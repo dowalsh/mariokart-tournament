@@ -16,6 +16,7 @@ import { beforeNight, canRace, TRACK_MAX } from "./phase";
 import { DRAW_USER, inDraw, racerLabel } from "./racing";
 import { CHOSEN_NAME_MAX, shownNames, tidyName } from "./shownName";
 import { WII_NAME_MAX, wiiNames } from "./wii";
+import { TV_SECONDS_MAX, TV_SECONDS_MIN } from "./tvScreens";
 import { COMMENT_MAX, MESSAGE_MAX } from "./format";
 
 export type Tx = Prisma.TransactionClient;
@@ -543,6 +544,7 @@ export async function updateSettings(
     wii2Name?: string;
     leaderboardBy?: LeaderboardBy;
     trialTrack?: string;
+    tvSeconds?: number;
   },
 ) {
   requireAdmin(actor);
@@ -550,6 +552,8 @@ export async function updateSettings(
     throw new ActionError("Three positive stake amounts, please.");
   if (s.leaderboardBy !== undefined && !["BALANCE", "PROFIT"].includes(s.leaderboardBy))
     throw new ActionError("Rank the leaderboard by balance or by betting profit.");
+  if (s.tvSeconds !== undefined && !(Number.isInteger(s.tvSeconds) && s.tvSeconds >= TV_SECONDS_MIN && s.tvSeconds <= TV_SECONDS_MAX))
+    throw new ActionError(`Each TV screen can stay up for ${TV_SECONDS_MIN} to ${TV_SECONDS_MAX} seconds, in whole seconds.`);
   const data = { ...s };
   for (const k of ["wii1Name", "wii2Name"] as const) {
     if (data[k] === undefined) continue;
