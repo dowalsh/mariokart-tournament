@@ -13,7 +13,7 @@ export default function BracketPage() {
     <Shell>
       <h1 className="sr-only">Bracket</h1>
       {admin && (
-        <StaffBox role="ADMIN" title={admin.rounds.some((r) => r.status === "DRAFT") ? "Draft to publish" : admin.rounds.length ? "Draw or cancel a round" : "Draw Round 1"} fold className="mx-4 mt-3">
+        <StaffBox role="ADMIN" title={admin.rounds.some((r) => r.status === "DRAFT") ? "Draft to publish" : admin.rounds.length ? "Manage rounds" : "Draw Round 1"} fold className="mx-4 mt-3">
           <NextRound data={admin} />
         </StaffBox>
       )}

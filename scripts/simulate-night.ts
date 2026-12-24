@@ -48,6 +48,21 @@ async function cancelRoundCheck(admin: Awaited<ReturnType<typeof u>>, roundId: s
   for (const h of [done, started, tentative]) await E.lockHeat(admin, h.id);
   for (const h of [done, tentative]) await E.submitResult(admin, h.id, h.racerIds);
   await E.approveResult(admin, done.id);
+  // Move people while the first three heats are finished or under way. Only the last one here is still open.
+  const [, , , last] = await heats();
+  const spare = await prisma.racerListEntry.findFirstOrThrow({ where: { id: { notIn: (await heats()).flatMap((h) => h.racerIds) } } });
+  const at = (id: string, racerIds: string[]) => ({ id, racerIds });
+  const withSpare = [spare.id, ...last.racerIds.slice(1)];
+  await expectError(E.moveRacers((await prisma.user.findFirstOrThrow({ where: { role: "USER" } })), roundId, [at(last.id, withSpare)]), "only admins move racers");
+  await expectError(E.moveRacers(admin, roundId, [at(started.id, [spare.id, ...started.racerIds.slice(1)])]), "a started heat's racers can't be moved");
+  await expectError(E.moveRacers(admin, roundId, [at(last.id, [done.racerIds[0], ...last.racerIds.slice(1)])]), "nobody can be in two heats");
+  await expectError(E.moveRacers(admin, roundId, [at(last.id, last.racerIds.slice(0, 1))]), "a heat can't drop to 1 racer");
+  await expectError(E.moveRacers(admin, roundId, [at(last.id, [...last.racerIds].reverse())]), "nothing moved is refused, so no bets are refunded for it");
+  const held = await prisma.bet.count({ where: { heat: { roundId }, status: "OPEN" } });
+  const moved = await E.moveRacers(admin, roundId, [at(last.id, withSpare)]);
+  check(moved.heats === 1 && (await heats())[3].racerIds.includes(spare.id), "an open heat can change while others have started");
+  check((await prisma.bet.count({ where: { heat: { roundId }, status: "OPEN" } })) === held - moved.refunded, "only that heat's bets are touched");
+  await E.moveRacers(admin, roundId, [at(last.id, last.racerIds)]);
   await E.editApprovedResult(admin, done.id, [...done.racerIds].reverse());
   check((await money()) !== before, "bets and payouts have moved money");
   await expectError(E.cancelRound((await prisma.user.findFirstOrThrow({ where: { role: "USER" } })), roundId), "only admins can cancel a round");
@@ -100,6 +115,18 @@ async function main() {
   await E.startNight(admin);
   await E.backToTimeTrials(admin);
   await E.startNight(admin);
+  // Swap two people between open heats: only those two heats lose their bets.
+  const three = open.slice(5, 8);
+  const swapper = await u(bettors[7].id);
+  for (const h of three) await E.placeBet(await u(swapper.id), { heatId: h.id, racerId: h.racerIds[1], line: "WIN", stake: 200 });
+  const swap = await E.moveRacers(admin, draft.id, [
+    { id: three[0].id, racerIds: [three[1].racerIds[0], ...three[0].racerIds.slice(1)] },
+    { id: three[1].id, racerIds: [three[0].racerIds[0], ...three[1].racerIds.slice(1)] },
+  ]);
+  check(swap.refunded === 2 && (await prisma.bet.count({ where: { heatId: three[2].id, status: "OPEN" } })) === 1, "swapping racers between two heats refunds those two only");
+  await E.moveRacers(admin, draft.id, three.slice(0, 2).map((h) => ({ id: h.id, racerIds: h.racerIds })));
+  await E.voidBet(admin, (await prisma.bet.findFirstOrThrow({ where: { heatId: three[2].id, status: "OPEN" } })).id);
+  await invariants("after swapping racers");
   check((await E.getEvent()).status === "LIVE", "admin starts the night (and can undo once)");
   const risk = open.reduce((s, h) => s + L.worstCase(h.b, h.openingQ), 0);
   console.log(`  risk for round 1: €${risk.toFixed(2)} (Kart IQs vary, so above the ~€199 equal-odds figure)`);
@@ -494,6 +521,13 @@ async function main() {
   check((await prisma.bet.count({ where: { heatId: s1.id, status: "REFUNDED" } })) === 1 && (await E.upNextQueue()).every((h) => !h.suddenDeath), "back to a draft: bets refunded, races off the queue");
   await invariants("after reopening sudden death");
   await E.publishRound(me, sdr.id);
+  // Move racers between published races, all at once.
+  const swapped = [{ id: s1.id, racerIds: [s2.racerIds[0], ...s1.racerIds.slice(1)] }, { id: s2.id, racerIds: [s1.racerIds[0], ...s2.racerIds.slice(1)] }];
+  await E.lockHeat(bettor, s1.id);
+  await expectError(E.moveRacers(me, sdr.id, swapped), "a started sudden death race can't change");
+  await E.unlockHeat(me, s1.id);
+  check((await E.moveRacers(me, sdr.id, swapped)).heats === 2, "racers move between sudden death races");
+  await E.moveRacers(me, sdr.id, [s1, s2].map((h) => ({ id: h.id, racerIds: h.racerIds })));
   // Result is the draft order: [0] wins, [1] is 2nd and out.
   await bet(s1.racerIds[0], "WIN");
   await bet(s1.racerIds[1], "WIN");

@@ -6,7 +6,7 @@ import { quiet, run, type Admin } from "@/components/Staff";
 import { Confirm, StateBadge } from "@/components/ui";
 import type { PublicState } from "@/lib/state";
 import { Card } from "./Card";
-import { DraftEditor } from "./Rounds";
+import { DraftEditor, MoveRacers } from "./Rounds";
 
 /** Draw sudden death, then edit and publish it like a round. On Admin > Races and on the Time Trial page. */
 export function SuddenDeathRound({ data, board }: { data: Admin; board: PublicState }) {
@@ -44,9 +44,10 @@ export function SuddenDeathRound({ data, board }: { data: Admin; board: PublicSt
       {t.open && t.stale && !done && <p className="mb-2 text-sm font-bold text-orange">Who&apos;s in it doesn&apos;t match the times. Fine if you changed it yourself.</p>}
       {t.open && (
         <p className="text-sm text-muted">
-          {done ? "All raced. Draft Round 1 next, in Admin, Races." : started ? "A race has started. To change who's in another one, open it and use Edit this heat." : "Tap a race to edit it on its own, or take them all back to a draft."}
+          {done ? "All raced. Draft Round 1 next, in Admin, Races." : started ? "A race has started, so only the others can change." : "Tap a race to edit it on its own, or take them all back to a draft."}
         </p>
       )}
+      {t.open && started && sd.heats.some((h) => h.state === "OPEN") && <div className="mt-3"><MoveRacers sd round={sd} data={data} /></div>}
       {t.open && !started && <Btn className="btn-staff-ghost mt-3 w-full" onClick={() => setReopen(true)}>Edit the draw</Btn>}
       <Confirm
         open={reopen}
