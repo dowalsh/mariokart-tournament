@@ -26,14 +26,23 @@ export function formatTime(ms: number): string {
 }
 
 /**
- * How many go straight through and how many race for what's left. Sudden death
- * races have up to 4 racers and one winner, so each one knocks out up to 3:
- * 38 racers = 30 through + 8 racing for 2 places; 35 = 31 through + 4 for 1.
+ * Sudden death for this many racers: as few races as possible, up to 4 in each, with the top 2
+ * going through wherever that still knocks enough people out. A race of 4 knocks out 2 with 2
+ * through, or 3 with 1 through. So 34 racers = 1 race of 4 for 2 places; 35 = 1 race of 4 for 1.
  */
+export function plan(racers: number): { racers: number; through: 1 | 2 }[] {
+  const tooMany = Math.max(0, racers - BRACKET);
+  if (tooMany === 1) return [{ racers: 3, through: 2 }];
+  const races = Math.ceil(tooMany / 3);
+  const winnerOnly = tooMany - 2 * races;
+  return Array.from({ length: races }, (_, i) => ({ racers: 4, through: i < winnerOnly ? 1 : 2 }));
+}
+
+/** How many go straight through, and how many race in sudden death for how many places. */
 export function cut(racers: number) {
-  const races = Math.ceil(Math.max(0, racers - BRACKET) / 3);
-  const through = Math.min(racers, BRACKET) - races;
-  return { through, races, suddenDeath: races ? racers - through : 0 };
+  const races = plan(racers);
+  const suddenDeath = races.reduce((s, r) => s + r.racers, 0);
+  return { through: racers - suddenDeath, races: races.length, places: races.reduce((s, r) => s + r.through, 0), suddenDeath };
 }
 
 type Entry = { id: string; name: string; ms: number | null; at: Date | null };
@@ -47,7 +56,7 @@ export function standings<T extends Entry>(racers: T[]): T[] {
 }
 
 export type TrialStatus = "THROUGH" | "SUDDEN_DEATH" | "OUT" | null;
-type Race = { id: string; racerIds: string[]; winner: string | null };
+type Race = { id: string; racerIds: string[]; through: number; order: string[] | null }; // order: the approved result
 
 /** The table everyone sees. Once sudden death is drawn, who's in it comes from the races, not the times. */
 export function trialView<T extends Entry>(racers: T[], races: Race[]) {
@@ -57,14 +66,14 @@ export function trialView<T extends Entry>(racers: T[], races: Race[]) {
   const inRace = (id: string) => races.find((h) => h.racerIds.includes(id));
   const status = (id: string, i: number, ms: number | null): TrialStatus => {
     const race = inRace(id);
-    if (race) return !race.winner ? "SUDDEN_DEATH" : race.winner === id ? "THROUGH" : "OUT";
+    if (race) return !race.order ? "SUDDEN_DEATH" : race.order.slice(0, race.through).includes(id) ? "THROUGH" : "OUT";
     if (ms === null) return null;
     return races.length || i < c.through ? "THROUGH" : "SUDDEN_DEATH";
   };
   const drawn = races.flatMap((h) => h.racerIds);
   return {
     /** Once drawn, the real numbers: an admin may have changed the races by hand. */
-    cut: races.length ? { through: field.filter((r) => !inRace(r.id)).length, races: races.length, suddenDeath: drawn.length } : c,
+    cut: races.length ? { through: field.filter((r) => !inRace(r.id)).length, races: races.length, places: races.reduce((s, h) => s + h.through, 0), suddenDeath: drawn.length } : c,
     rows: field.map((r, i) => ({ racerId: r.id, ms: r.ms, by: "by" in r ? (r.by as string | null) : null, status: status(r.id, i, r.ms) })),
     missing: field.filter((r) => r.ms === null).length,
     races: races.length,

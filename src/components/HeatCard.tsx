@@ -71,9 +71,9 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
 
   const slot = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? heat.wiiSlot : null;
   const canEdit = admin && (heat.state === "APPROVED" || heat.state === "OPEN" || heat.state === "LOCKED");
-  const open = openLines(heat.racers.length, heat.suddenDeath);
-  const lines: Line[] = heat.suddenDeath ? open : ["WIN", "PROGRESS", "ELIMINATED"];
-  const through = heat.suddenDeath ? 1 : 2;
+  const open = openLines(heat.racers.length, heat.through);
+  const { through } = heat;
+  const lines: Line[] = through === 1 ? open : ["WIN", "PROGRESS", "ELIMINATED"];
   const marshalTools = !marshal ? [] : [
     heat.state === "OPEN" && !onWii && approved && !nightOver && !preRace && (
       <Btn key="swap" className="btn-staff w-full" onClick={() => setSwapOpen(true)}>Swap this heat in now</Btn>
@@ -119,7 +119,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
         <ResultView heat={heat} board={board} />
       ) : (
         <>
-          {heat.suddenDeath && <p className="px-4 pb-2 text-sm font-bold text-orange">The winner goes into Round 1. Everyone else is out.</p>}
+          {heat.suddenDeath && <p className="px-4 pb-2 text-sm font-bold text-orange">{through === 1 ? "The winner goes" : "The top 2 go"} into Round 1. Everyone else is out.</p>}
           <div className="flex justify-between px-4 pb-1.5 text-[10px] font-bold tracking-[0.08em] text-muted">
             <span>ODDS · €5 PAYS</span>
             <span>MONEY ON</span>
@@ -133,7 +133,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
                   {i === through && (
                     <div className="mb-1.5 flex items-center gap-2 px-1">
                       <div className="flex-1 border-t-[3px] border-dashed border-gold" />
-                      <span className="text-[10px] font-extrabold tracking-[0.12em] text-gold">{heat.suddenDeath ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
+                      <span className="text-[10px] font-extrabold tracking-[0.12em] text-gold">{through === 1 ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
                       <div className="flex-1 border-t-[3px] border-dashed border-gold" />
                     </div>
                   )}
@@ -150,7 +150,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
                       </div>
                       <MoneyOn plus={r.plusCents} minus={r.minusCents} />
                     </div>
-                    <div className={`grid gap-1.5 ${heat.suddenDeath ? "grid-cols-2" : "grid-cols-3"}`}>
+                    <div className={`grid gap-1.5 ${through === 1 ? "grid-cols-2" : "grid-cols-3"}`}>
                       {lines.map((line) => {
                         const L = r.lines[line];
                         const blockedOwnGp = racingHere && (r.id !== myRacer || line === "ELIMINATED");
@@ -185,7 +185,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
             <p className="px-4 pt-2 text-xs font-bold text-cyan">Pre-race: {opensText(board.event.startsAt).toLowerCase()}.</p>
           )}
           {racingHere && heat.state === "OPEN" && (
-            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this GP: you can only back yourself to Win{heat.suddenDeath ? "" : " or Progress"}.</p>
+            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this GP: you can only back yourself to Win{through === 1 ? "" : " or Progress"}.</p>
           )}
         </>
       )}
@@ -255,7 +255,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
         <div className="rounded-lg bg-gold px-3 py-1 text-center font-display text-sm italic tracking-wider text-bg">TENTATIVE</div>
       )}
       {r.order.map((id, i) => (
-        <div key={id} className={`grid grid-cols-[38px_30px_minmax(0,1fr)] items-center gap-2 rounded-xl p-2 ${i < (heat.suddenDeath ? 1 : 2) ? "bg-cardhi" : "bg-card"}`}>
+        <div key={id} className={`grid grid-cols-[38px_30px_minmax(0,1fr)] items-center gap-2 rounded-xl p-2 ${i < heat.through ? "bg-cardhi" : "bg-card"}`}>
           <span className={`text-center font-display text-2xl italic leading-none ${rankColor[i]}`}>
             {i + 1}
             <span className="text-[11px]">{ordinal(i + 1).slice(-2).toUpperCase()}</span>
