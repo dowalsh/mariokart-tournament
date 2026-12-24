@@ -21,7 +21,7 @@ export default function RacersPage() {
   const field = racing ? data.filter((r) => r.racing) : data;
   const ranks = sort === "kartIq" ? kartIqRanks(field) : null; // of everyone listed, so searching doesn't renumber
   const find = plain(search.trim());
-  const rows = sortRacers(field.filter((r) => plain(r.realName).includes(find)), sort);
+  const rows = sortRacers(field.filter((r) => `${plain(r.name)} ${plain(r.realName)}`.includes(find)), sort);
   const heading = (key: RacerSort, label: string, side = "justify-center") => (
     <button type="button" aria-pressed={sort === key} aria-label={`Sort by ${label}`} onClick={() => setSort(key)} className={`flex h-10 items-center ${side} gap-1 ${sort === key ? "text-gold" : ""}`}>
       {label.toUpperCase()}

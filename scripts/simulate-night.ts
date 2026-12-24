@@ -375,6 +375,19 @@ async function main() {
   const second = await E.join("dev-siobhan2", null, { displayName: "siobhán", isRacer: true }, false);
   await E.approveSignup(admin, second.id, other.id);
   check((await prisma.racerListEntry.findUniqueOrThrow({ where: { id: other.id } })).name === "Shiv", "a rename never makes two racers with the same name");
+  // A chosen name shows for the account and its racer; the official names stay put.
+  await E.setChosenName(await u(late.id), " Lightning  Larry ");
+  const stateLib = await import("../src/lib/state");
+  stateLib.invalidatePublicState();
+  const named = await stateLib.getPublicState();
+  check(named.racers.find((r) => r.id === ghost.id)?.name === "Lightning Larry" && named.users.find((x) => x.id === late.id)?.name === "Lightning Larry", "a chosen name shows for the account and its racer");
+  check((await u(late.id)).displayName === "Late Larry" && (await prisma.racerListEntry.findUniqueOrThrow({ where: { id: ghost.id } })).name === "Ghost Racer", "and the official names don't change");
+  await expectError(E.setChosenName(await u(siobhan.id), "lightning larry"), "two people can't choose the same name");
+  await expectError(E.setChosenName(await u(siobhan.id), "Ghost Racer"), "nor another racer's official name");
+  await expectError(E.setChosenName(await u(siobhan.id), "x".repeat(17)), "nor one too long for the TV");
+  await expectError(E.setChosenName(await u(siobhan.id), "Rude", late.id), "nor change someone else's");
+  await E.setChosenName(admin, null, late.id);
+  check((await u(late.id)).chosenName === null, "an admin can take a chosen name off");
   // Custom race with % chances: 70/20/10.
   const trio = [ghost.id, open[5].racerIds[0], open[6].racerIds[0]];
   const cr = await E.createCustomRace(admin, { label: "Tie-breaker", racerIds: trio, chances: [70, 20, 10], place: "UP_NEXT" });

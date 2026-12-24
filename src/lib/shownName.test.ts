@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { nameShortener } from "./shownName";
+import { nameShortener, shownNames, tidyName } from "./shownName";
 
 const show = (...names: string[]) => names.map(nameShortener(names));
 
@@ -25,4 +25,14 @@ it("leaves names alone that a middle name alone tells apart, and names ending in
 it("keeps the T: of a test run", () => {
   const f = nameShortener(["Aoife Mousely", "Rory OReilly"]);
   expect(["T: Aoife Mousely", "T: Rory OReilly", "T: Ben"].map(f)).toEqual(["T: Aoife M.", "T: Rory O.", "T: Ben"]);
+});
+it("shows a chosen name as typed, for the account and its racer", () => {
+  const users = [{ displayName: "Aoife Murphy", chosenName: "The Blue Shell" }, { displayName: "Rory Kelly", chosenName: null }];
+  const f = shownNames(users, [{ name: "Aoife Mousely" }]);
+  expect(users.map(f.person)).toEqual(["The Blue Shell", "Rory K."]);
+  const racer = { name: "Aoife Mousely", pretend: false };
+  expect([f.racer(racer, users[0]), f.racer(racer, users[1]), f.racer(racer)]).toEqual(["The Blue Shell", "Aoife Mo.", "Aoife Mo."]);
+});
+it("tidies a typed name", () => {
+  expect(tidyName("  Big \n\u200b  Dog ")).toBe("Big Dog");
 });

@@ -1,5 +1,6 @@
 // Read side: builds the JSON that phones, the TV and the admin panel poll.
-import { nameShortener } from "./shownName";
+import { shownNames } from "./shownName";
+import { loadShownNames } from "./shownNameDb";
 import { trialView } from "./timeTrial";
 import { finishing } from "./finishing";
 import { NEW_KART_IQ, thisYearsImproved } from "./kartIq";
@@ -36,6 +37,7 @@ async function charityCents() {
 const userSelect = {
   id: true,
   displayName: true,
+  chosenName: true,
   isRacer: true,
   photoVersion: true,
   balanceCents: true,
@@ -87,8 +89,12 @@ async function buildPublicState() {
       take: 30,
     }),
   ]);
-  const short = nameShortener([...users.map((u) => u.displayName), ...racerRows.map((r) => r.name)]);
-  const name = (id: string | null | undefined) => short(users.find((u) => u.id === id)?.displayName ?? "Someone");
+  const shown = shownNames(users, racerRows);
+  // `saved` is the name written down at the time, for someone who's no longer here.
+  const name = (id: string | null | undefined, saved = "Someone") => {
+    const u = users.find((x) => x.id === id);
+    return u ? shown.person(u) : shown.short(saved);
+  };
   // What the leaderboard ranks by. Profit needs every settled bet, so it's only worked out when chosen.
   const settled =
     ev.leaderboardBy === "PROFIT"
@@ -103,7 +109,7 @@ async function buildPublicState() {
   const racing = racingCheck(rounds.find((r) => r.number === 1)?.heats ?? null);
   const racers = racerRows.map((r) => {
     const u = users.find((x) => x.racerListEntryId === r.id && x.status === "APPROVED");
-    return { id: r.id, name: short(racerLabel(r)), photo: u ? photoUrl(u) : null, userId: u?.id ?? null, racing: racing({ id: r.id, inDraw: inDraw(r) }) };
+    return { id: r.id, name: shown.racer(r, u), photo: u ? photoUrl(u) : null, userId: u?.id ?? null, racing: racing({ id: r.id, inDraw: inDraw(r) }) };
   });
   const racerName = (id: string | null | undefined) => racers.find((r) => r.id === id)?.name ?? "?";
 
@@ -189,12 +195,7 @@ async function buildPublicState() {
     ...customHeats.map((h) => heatView(h, null)),
   ];
 
-  const messages = new Map(
-    [...rounds.flatMap((r) => r.heats), ...customHeats]
-      .flatMap((h) => h.bets)
-      .filter((b) => b.message && !b.messageDeletedAt)
-      .map((b) => [b.id, b.message]),
-  );
+  const bets = new Map([...rounds.flatMap((r) => r.heats), ...customHeats].flatMap((h) => h.bets).map((b) => [b.id, b]));
   // Once a round is cancelled, what happened on its heats before that is off the ticker.
   const cancels = events
     .filter((e) => e.type === "cancel_round")
@@ -208,11 +209,12 @@ async function buildPublicState() {
       let text = "";
       if (e.type === "bet") {
         const line = p.line === "WIN" ? "Win" : p.line === "PROGRESS" ? "Progress" : "Eliminated";
-        text = `${short(String(p.user))} €${((p.stakeCents as number) / 100).toFixed(2).replace(/\.00$/, "")} ${line} ${short(String(p.racer))} @ ${p.odds}`;
-        const said = messages.get(p.betId as string);
-        if (said) text += ` 💬 “${said}”`;
+        const racerId = bets.get(p.betId as string)?.racerId;
+        text = `${name(e.actorId, String(p.user))} €${((p.stakeCents as number) / 100).toFixed(2).replace(/\.00$/, "")} ${line} ${racerId ? racerName(racerId) : shown.short(String(p.racer))} @ ${p.odds}`;
+        const bet = bets.get(p.betId as string);
+        if (bet?.message && !bet.messageDeletedAt) text += ` 💬 “${bet.message}”`;
       } else if (e.type === "cancel_round") text = `↩️ ${p.label} cancelled for a redraw. All bets refunded`;
-      else if (e.type === "lock") text = `🔒 ${hn} locked by ${short(String(p.by))}`;
+      else if (e.type === "lock") text = `🔒 ${hn} locked by ${name(e.actorId, String(p.by))}`;
       else if (e.type === "result_submitted") {
         const order = (p.order as string[]) ?? [];
         text = `${hn} result in: ${order.map(racerName).join(", ")} (tentative)`;
@@ -280,7 +282,7 @@ async function buildPublicState() {
     racers,
     users: users.map((u) => ({
       id: u.id,
-      name: short(u.displayName),
+      name: shown.person(u),
       isRacer: u.isRacer,
       racerId: u.status === "APPROVED" ? u.racerListEntryId : null,
       photo: photoUrl(u),
@@ -306,7 +308,7 @@ async function buildPublicState() {
 // ---------- my data ----------
 
 export async function getMe(userId: string) {
-  const [user, bets, ledger, topUps, cashOut, ev, raceNameOf] = await Promise.all([
+  const [user, bets, ledger, topUps, cashOut, ev, raceNameOf, shown] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, include: { racerListEntry: true } }),
     prisma.bet.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, include: { heat: true } }),
     prisma.ledgerEntry.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 200 }),
@@ -314,6 +316,7 @@ export async function getMe(userId: string) {
     prisma.cashOut.findUnique({ where: { userId } }),
     getEvent(),
     loadRaceNamer(),
+    loadShownNames(),
   ]);
   if (!user) return null;
   let canBet: { ok: boolean; reason?: string } = { ok: true };
@@ -325,7 +328,10 @@ export async function getMe(userId: string) {
   return {
     user: {
       id: user.id,
-      name: user.displayName,
+      name: user.chosenName ?? user.displayName,
+      chosenName: user.chosenName,
+      // What everyone sees if they don't choose one.
+      usualName: user.racerListEntry && user.status === "APPROVED" ? shown.racer(user.racerListEntry) : shown.short(user.displayName),
       role: user.role,
       status: user.status,
       isRacer: user.isRacer,
@@ -497,6 +503,7 @@ export async function getAdminState() {
     users: users.map((u) => ({
       id: u.id,
       name: u.displayName,
+      chosenName: u.chosenName,
       email: u.email,
       role: u.role,
       status: u.status,

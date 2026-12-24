@@ -4,7 +4,7 @@
 import { getAuthEmail, isAdminEmail } from "./auth";
 import type { User } from "@/generated/prisma/client";
 import { prisma } from "./db";
-import { loadNameShortener } from "./shownNameDb";
+import { loadShownNames } from "./shownNameDb";
 import { photoUrl } from "./state";
 
 export type Comments = Awaited<ReturnType<typeof getComments>>;
@@ -21,13 +21,13 @@ export async function isDylan(user: User): Promise<boolean> {
 export async function getComments(viewer: { id: string; isDylan: boolean } | null, limit = 50) {
   const take = Math.min(MAX, Math.max(1, Math.floor(limit) || 50));
   const mine = viewer ? [{ userId: viewer.id }] : [];
-  const newest = { orderBy: [{ createdAt: "desc" as const }, { id: "desc" as const }], take: take + 1, include: { user: { select: { id: true, displayName: true, photoVersion: true } } } };
-  const [comments, donations, short] = await Promise.all([
+  const newest = { orderBy: [{ createdAt: "desc" as const }, { id: "desc" as const }], take: take + 1, include: { user: { select: { id: true, displayName: true, chosenName: true, photoVersion: true } } } };
+  const [comments, donations, names] = await Promise.all([
     prisma.comment.findMany({ where: viewer?.isDylan ? {} : { OR: [{ private: false }, ...mine] }, ...newest }),
     prisma.cashOut.findMany({ where: { donateCents: { gt: 0 } }, ...newest }),
-    loadNameShortener(),
+    loadShownNames(),
   ]);
-  const person = (u: { id: string; displayName: string; photoVersion: number }) => ({ id: u.id, name: short(u.displayName), photo: photoUrl(u) });
+  const person = (u: { id: string; displayName: string; chosenName: string | null; photoVersion: number }) => ({ id: u.id, name: names.person(u), photo: photoUrl(u) });
   const all = [
     ...comments.map((c) => ({ id: c.id, user: person(c.user), at: c.createdAt, text: c.text as string | null, private: c.private, donatedCents: 0, mine: c.userId === viewer?.id })),
     ...donations.map((d) => ({ id: d.id, user: person(d.user), at: d.createdAt, text: null, private: false, donatedCents: d.donateCents, mine: d.userId === viewer?.id })),

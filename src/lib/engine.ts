@@ -14,6 +14,7 @@ import { sameName, similarRacers } from "./names";
 import { BRACKET, cut, plan, formatTime, parseTime, standings } from "./timeTrial";
 import { beforeNight, canRace, TRACK_MAX } from "./phase";
 import { DRAW_USER, inDraw, racerLabel } from "./racing";
+import { CHOSEN_NAME_MAX, shownNames, tidyName } from "./shownName";
 import { WII_NAME_MAX, wiiNames } from "./wii";
 import { COMMENT_MAX, MESSAGE_MAX } from "./format";
 
@@ -202,6 +203,39 @@ export async function updatePhoto(actor: User, photoData: string | null) {
   await prisma.user.update({
     where: { id: actor.id },
     data: { photoData, photoVersion: photoData ? Math.floor(Date.now() / 1000) % 2_000_000_000 : 0 },
+  });
+}
+
+/**
+ * The name everyone sees for this account and its racer. Null goes back to the usual one. The
+ * official racer name and the sign-up name are never touched. An admin can change anyone's.
+ */
+export async function setChosenName(actor: User, typed: string | null, userId = actor.id) {
+  if (userId !== actor.id) requireAdmin(actor);
+  const name = typed === null ? null : tidyName(typed);
+  if (name !== null) {
+    if (name.length < 2 || !/[\p{L}\p{N}]/u.test(name)) throw new ActionError("Enter a name of at least 2 letters.");
+    if (name.length > CHOSEN_NAME_MAX) throw new ActionError(`Keep it to ${CHOSEN_NAME_MAX} letters, so it fits on the TV.`);
+    if (/^t:/i.test(name)) throw new ActionError('Names can\'t start with "T:". That marks test racers.');
+  }
+  return run(async (tx) => {
+    const me = await tx.user.findUnique({ where: { id: userId } });
+    if (!me) throw new ActionError("Account not found.", 404);
+    if (name !== null) {
+      const [users, racers] = await Promise.all([
+        tx.user.findMany({ where: { status: { not: "REJECTED" } } }),
+        tx.racerListEntry.findMany({ include: { user: { select: { id: true, status: true, chosenName: true } } } }),
+      ]);
+      const shown = shownNames(users, racers);
+      const taken = [
+        ...users.filter((u) => u.id !== userId).flatMap((u) => [u.displayName, shown.person(u)]),
+        // Not their own racer's name, nor one they've asked to be linked to.
+        ...racers.filter((r) => r.user?.id !== userId && r.id !== me.claimedRacerId).flatMap((r) => [r.name, shown.racer(r, r.user?.status === "APPROVED" ? r.user : null)]),
+      ];
+      if (taken.some((t) => sameName(t, name))) throw new ActionError("Someone else goes by that name. Pick another.", 409);
+    }
+    await tx.user.update({ where: { id: userId }, data: { chosenName: name } });
+    await timeline(tx, "chosen_name", actor.id, null, { userId, user: me.displayName, from: me.chosenName, to: name });
   });
 }
 

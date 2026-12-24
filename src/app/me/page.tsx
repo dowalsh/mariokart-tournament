@@ -11,6 +11,7 @@ import { toast } from "@/components/Toast";
 import { Avatar, Sheet, FoldArrow } from "@/components/ui";
 import { act, ApiError, useBoard, useMe, useRacers } from "@/lib/client";
 import { euro, timeIE } from "@/lib/format";
+import { CHOSEN_NAME_MAX } from "@/lib/shownName";
 
 const LEDGER_LABEL: Record<string, string> = {
   SIGNUP_BALANCE: "Sign-up credit", TOPUP: "Top-up", BET_STAKE: "Bet", PAYOUT: "Winnings", REFUND_STAKE: "Refund",
@@ -29,9 +30,17 @@ export default function MePage() {
   const [sendingTopUp, sendTopUp] = usePending();
   const [photoOpen, setPhotoOpen] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [nameOpen, setNameOpen] = useState(false);
+  const [typed, setTyped] = useState("");
   const [cashOpen, setCashOpen] = useState(false);
   const [donate, setDonate] = useState(0);
   const [revolut, setRevolut] = useState("");
+
+  const [savingName, startName] = usePending();
+  const saveName = (name: string | null) =>
+    startName(async () => {
+      try { await act("chosenName", { name }); setNameOpen(false); toast.ok("Name saved"); } catch (x) { err(x); }
+    });
 
   if (!data) return <Shell><Loading /></Shell>;
   const me = data.me;
@@ -59,8 +68,9 @@ export default function MePage() {
         </Btn>
         <div className="min-w-0">
           <h1 className="hud-title break-words text-[26px] leading-tight">{u.name.toUpperCase()}</h1>
+          <Btn className="mt-1 min-h-8 text-sm font-bold text-cyan underline" onClick={() => { setTyped(u.chosenName ?? ""); setNameOpen(true); }}>Change name</Btn>
           {racer ? <Experience racer={racer} /> : <p className="mt-1.5 text-sm text-muted">{u.isRacer ? "Racer (waiting to be linked)" : "Here for the betting"}</p>}
-          {racer && racer.realName !== u.name && <p className="mt-1 text-[13px] text-muted">Racing as {racer.realName}</p>}
+          {racer && racer.realName !== u.name && <p className="mt-1 text-[13px] text-muted">On the racer list as {racer.realName}</p>}
         </div>
       </div>
 
@@ -137,6 +147,21 @@ export default function MePage() {
         >
           Save
         </Btn>
+      </Sheet>
+
+      <Sheet open={nameOpen} onClose={() => setNameOpen(false)} title="Your name">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveName(typed);
+          }}
+        >
+          <label className="label" htmlFor="chosen">NAME OR NICKNAME</label>
+          <input id="chosen" className="input mt-1" maxLength={CHOSEN_NAME_MAX} autoComplete="off" placeholder={u.usualName} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <p className="mt-2 text-sm text-muted">Everyone sees this, on the TV too. Up to {CHOSEN_NAME_MAX} letters.</p>
+          <Btn className="btn-gold mt-4 w-full" busy={savingName} disabled={typed.trim().length < 2 || typed.trim() === u.chosenName}>Save</Btn>
+        </form>
+        {u.chosenName && <Btn className="btn-ghost mt-2 w-full" disabled={savingName} onClick={() => saveName(null)}>Go back to {u.usualName}</Btn>}
       </Sheet>
 
       <Sheet open={cashOpen} onClose={() => setCashOpen(false)} title="Cash out">

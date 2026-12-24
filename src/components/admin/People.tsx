@@ -73,6 +73,14 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
     <div className="flex flex-col gap-3 text-sm">
       {user?.status === "PENDING" && <p>Waiting for approval. <Link href="/admin" className="font-bold text-violet underline">Approve them in Admin</Link></p>}
       {user?.status === "REJECTED" && <p className="font-bold text-pink">Sign-up rejected.</p>}
+      {user?.chosenName && (
+        <Row label="SHOWS AS">
+          <span className="flex min-w-0 items-center gap-3">
+            <b className="truncate">{user.chosenName}</b>
+            <Btn className="shrink-0 text-xs text-muted underline" onClick={() => quiet(run("chosenName", { userId: user.id, name: null }, "Back to their usual name"))}>Remove</Btn>
+          </span>
+        </Row>
+      )}
       {racer && showIq && (
         <Row label="KART IQ">
           <span className="flex items-center gap-3">
@@ -198,7 +206,7 @@ export function People({ data }: { data: Admin }) {
   const everyone = people(data);
   const find = q.trim().toLowerCase();
   // Searching looks through everyone, past racers too.
-  const rows = everyone.filter((p) => (find ? `${p.name} ${p.user?.name ?? ""}`.toLowerCase().includes(find) : all || p.user || p.racer?.racing));
+  const rows = everyone.filter((p) => (find ? `${p.name} ${p.user?.name ?? ""} ${p.user?.chosenName ?? ""}`.toLowerCase().includes(find) : all || p.user || p.racer?.racing));
   return (
     <>
       <Card title={`People (${rows.length}) · ${data.racerList.filter((r) => r.racing).length} in the draw`}>
@@ -217,6 +225,7 @@ export function People({ data }: { data: Admin }) {
                   <b className="block truncate text-sm">{p.name}</b>
                   <span className="block truncate text-[11px] text-muted">
                     {[
+                      p.user?.chosenName && `shows as ${p.user.chosenName}`,
                       p.user && p.user.name !== p.name && `account: ${p.user.name}`,
                       p.user?.role === "ADMIN" ? "admin" : p.user?.role === "MARSHAL" ? "marshal" : null,
                       p.user?.status === "PENDING" ? "waiting for approval" : p.user?.status === "REJECTED" ? "rejected" : null,

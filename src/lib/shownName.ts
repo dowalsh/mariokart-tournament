@@ -1,4 +1,6 @@
-// How people's names are shown to everyone: "Aoife Murphy" as "Aoife M.". Admin screens keep full names.
+// How people's names are shown to everyone: the name they chose on Me, exactly as typed, or else
+// "Aoife Murphy" as "Aoife M.". Admin screens keep the official names.
+import { racerLabel } from "./racing";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f'’.]/g, "").toLowerCase();
 const whole = (name: string) => fold(name).replace(/\s+/g, " ").trim();
@@ -39,3 +41,21 @@ export function nameShortener(names: string[]): (name: string) => string {
     return s;
   };
 }
+
+export const CHOSEN_NAME_MAX = 16;
+
+type Account = { displayName: string; chosenName: string | null };
+
+/** The one place that decides what an account or a racer is called. */
+export function shownNames(users: { displayName: string }[], racers: { name: string }[]) {
+  const short = nameShortener([...users.map((u) => u.displayName), ...racers.map((r) => r.name)]);
+  return {
+    short,
+    person: (u: Account) => u.chosenName ?? short(u.displayName),
+    /** `account` is the approved account linked to the racer, if there is one. */
+    racer: (r: { name: string; pretend: boolean }, account?: { chosenName: string | null } | null) => account?.chosenName ?? short(racerLabel(r)),
+  };
+}
+
+/** A typed name tidied up: single spaces, nothing invisible. */
+export const tidyName = (typed: string) => typed.normalize("NFC").replace(/[\p{C}\s]+/gu, " ").trim();

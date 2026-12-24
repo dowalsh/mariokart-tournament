@@ -121,7 +121,8 @@ model User {
   id               String       @id @default(cuid())
   clerkId          String       @unique
   email            String?
-  displayName      String
+  displayName      String       // from their sign-in account
+  chosenName       String?      // the name they picked on Me; shown everywhere in place of the racer's and account's names
   photoData        String?      @db.Text
   photoVersion     Int          @default(0)
   role             Role         @default(USER)
