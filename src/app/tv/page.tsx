@@ -8,7 +8,7 @@ import { TvFinale } from "@/components/tv/TvFinale";
 import { TvRankings } from "@/components/tv/TvRankings";
 import { TvLeaders } from "@/components/tv/TvLeaders";
 import { TvSpotlight } from "@/components/tv/TvSpotlight";
-import { TvTicker } from "@/components/tv/TvTicker";
+import { TickerText, TvTicker } from "@/components/tv/TvTicker";
 import { Avatar, byOdds } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
 import { useBoard, useRacers } from "@/lib/client";
@@ -133,7 +133,7 @@ export default function TvPage() {
             {/* A bet that doesn't fit wraps into a hidden column, so none is ever half shown. */}
             <div className="flex min-h-0 flex-1 flex-col flex-wrap gap-2 overflow-hidden">
               {board.ticker.filter((t) => t.kind === "bet").slice(0, 2).map((t) => (
-                <div key={t.id} className="w-full rounded-xl bg-card px-3 py-2 text-[14px] font-bold">{t.text}</div>
+                <div key={t.id} className="w-full rounded-xl bg-card px-3 py-2 text-[14px] font-bold"><TickerText item={t} /></div>
               ))}
             </div>
             <div className="flex items-center gap-3 rounded-2xl bg-ink p-3 text-bg">

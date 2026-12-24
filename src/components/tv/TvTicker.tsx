@@ -2,9 +2,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const SPEED = 80; // pixels a second on the 1280-wide board, however many messages there are
-const EMPTY = { id: "x", text: "Scan the code to join the betting!" };
+const EMPTY = { id: "x", text: "📱 Scan the code to join the betting!", message: null };
 
-type Item = { id: string; text: string };
+type Item = { id: string; text: string; message: string | null };
+
+/** One message: what happened, then what the bettor wrote with it, if anything. */
+export const TickerText = ({ item }: { item: Item }) => <>{item.text}{item.message && <> 💬 <i>“{item.message}”</i></>}</>;
 
 /**
  * The scrolling line. Messages join one at a time at the right edge: a new one goes next, otherwise it
@@ -68,7 +71,7 @@ export function TvTicker({ items }: { items: Item[] }) {
     <div className="relative flex-1 overflow-hidden">
       <div ref={strip} className="flex w-max whitespace-nowrap text-xl font-extrabold">
         {/* A message an admin takes down goes from here too. */}
-        {shown.map((t) => <span key={t.key} className="shrink-0 pr-12">{items.find((x) => x.id === t.id)?.text ?? t.text}</span>)}
+        {shown.map((t) => <span key={t.key} className="shrink-0 pr-12"><TickerText item={items.find((x) => x.id === t.id) ?? t} /></span>)}
       </div>
     </div>
   );
