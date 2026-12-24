@@ -48,7 +48,7 @@ Four levels. A racer is any user with a place in the bracket; racing doesn't cha
 - **Heat = one GP** (usually 4 races, not always). The app only records the final GP standings: the racers ranked 1 to 4 (or 1 to 3).
 - **Knockout:** heats of 4, or 3 where numbers don't divide evenly. The top 2 of every heat progress. When 4 or fewer racers remain, that heat is the final. With 32 racers: 32 → 16 → 8 → 4 → champion, 15 heats.
 - **Round 1 draw:** the app draws heats at random. An admin reviews it, can edit any heat (move or swap racers), and then publishes.
-- **Later rounds:** a fixed bracket. Next-round heat k takes the top 2 from heats 2k−1 and 2k. Where heat counts are odd, the app proposes heats of 3 or 4 and the admin edits. The admin reviews, sets b, and publishes as for Round 1.
+- **Later rounds:** also a random draw (Dylan, 24/12). The top 2 from every heat are shuffled together, so racers who came through together aren't kept together, though chance can still pair them. Redraw shuffles again. Heats are of 3 or 4 and the admin can edit them. The admin reviews, sets b, and publishes as for Round 1.
 - **A round can only be published once every heat in the previous round is Approved.** Results of a round are frozen once the next round is published.
 - **Two Wiis:** two heats can run at once. The admin panel has a simple "Up next" control: each Wii has a "Now racing" slot, and the admin assigns any open heat to Wii 1 or Wii 2 and can swap or reorder at any time.
 - **No-show or withdrawal:** the heat goes ahead, the missing racer is ranked 4th (or last), and their bets stand.
@@ -199,7 +199,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J11. Admin: top-up:** pick a person, enter the amount, confirm → balance credited.
 
-**J12. Admin: publish a round:** the app drafts the heats (random for Round 1, fixed bracket afterwards) → the admin edits → sets b with the slider and checks the risk meter → Publish → all its heats open.
+**J12. Admin: publish a round:** the app drafts the heats (a random draw every round) → the admin edits → sets b with the slider and checks the risk meter → Publish → all its heats open.
 
 **J13. Admin: run the Wiis:** drag or assign open heats to "Wii 1", "Wii 2" or "Up next", and swap them at any time. Now and the TV follow.
 
@@ -408,7 +408,7 @@ The TV has no mouse or keyboard, so nothing on it scrolls or needs a click. Scre
 
 - **Pre-event:** "Starts soon" and "Racer spotlight!" take turns. The spotlight is one random racer's profile; nobody repeats until everyone has been shown.
 - **Time trials and sudden death:** unchanged.
-- **Heats to final:** each Wii's race, then the whole bracket on one screen, left to right: two columns of heats, then each round to the final. No lines join the races, because seeding decides who meets next. Each round has its own coloured panel and heading. Rounds not drawn yet are greyed out. The top bettors sit at the side.
+- **Heats to final:** each Wii's race, then the whole bracket on one screen, left to right: two columns of heats, then each round to the final. No lines join the races, because every round is a fresh random draw. Each round has its own coloured panel and heading. Rounds not drawn yet are greyed out. The top bettors sit at the side.
 - **Between rounds:** the bracket, which shows who's through and then the next line-up. There are no separate pages for those (Dylan, 24/12).
 - **Finale:** champion, podium, charity total and top bettors. It joins the rotation when the final is approved, and is the only screen once the night is over.
 - **Scrolling line:** 80 pixels a second on the 1280-wide board (`SPEED` in `src/components/tv/TvTicker.tsx`), however many messages there are. New ones go next.

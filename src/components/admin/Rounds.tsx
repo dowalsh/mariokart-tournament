@@ -27,7 +27,7 @@ export function NextRound({ data }: { data: Admin }) {
           <p className="mb-3 text-sm text-muted">
             {published.length === 0
               ? "Round 1 is a random draw of everyone ticked In the draw. If that's more than 32, it's the 32 who get through the time trials and sudden death. Edit it freely before publishing, which opens betting on every heat."
-              : "The draft starts with the top 2 from each heat. Add, remove or move anyone before publishing. Every heat in the last round must be Approved."}
+              : "A random draw of the top 2 from each heat. Add, remove or move anyone before publishing. Every heat in the last round must be Approved."}
           </p>
           <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draw {published.length === 0 ? "Round 1" : "next round"}</Btn>
         </Card>
@@ -137,7 +137,7 @@ function CancelRound({ round, hasDraft }: { round: Admin["rounds"][number]; hasD
   const count = (n: number) => `${n} ${n === 1 ? "heat" : "heats"}`;
   return (
     <Card title={`Cancel ${round.label}`}>
-      <p className="mb-3 text-sm text-muted">Refunds every bet on it and takes it back to a draft, to {round.number === 1 ? "redraw or edit" : "edit"} and publish again.</p>
+      <p className="mb-3 text-sm text-muted">Refunds every bet on it and takes it back to a draft, to redraw or edit and publish again.</p>
       <Btn className="btn-staff-ghost" onClick={() => setOpen(true)}>Cancel {round.label}</Btn>
       <Confirm
         open={open}

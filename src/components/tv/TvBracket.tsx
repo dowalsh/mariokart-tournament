@@ -16,7 +16,7 @@ const TALL = 4; // more races than this in a round and it takes two columns
 
 /**
  * The whole bracket on one screen, left to right: heats, then each round up to the final.
- * No lines between races, because who meets who next depends on seeding. Rounds that aren't
+ * No lines between races, because every round is a fresh random draw. Rounds that aren't
  * drawn yet are greyed out. Sizes follow the space there is, so nothing is cut off.
  */
 export function TvBracket({ board }: { board: PublicState }) {

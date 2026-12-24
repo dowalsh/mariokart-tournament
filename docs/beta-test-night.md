@@ -101,7 +101,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 ## 9. Later rounds and the final
 
 - [ ] 9.1 Try Draft next round before every Round 1 heat is approved. **Expect:** refused.
-- [ ] 9.2 Finish Round 1 (lock, submit, approve, Done for each heat). Draft the next round. **Expect:** the top 2 from each heat in bracket order, with b defaulting higher (12, 15, or 20 for the final).
+- [ ] 9.2 Finish Round 1 (lock, submit, approve, Done for each heat). Draft the next round. **Expect:** the top 2 from each heat, shuffled at random (Redraw shuffles again), with b defaulting higher (12, 15, or 20 for the final).
 - [ ] 9.2b Edit that draft: remove a qualifier, add someone knocked out, and type a new name. **Expect:** all allowed, then Publish works.
 - [ ] 9.3 Publish it. **Expect:** idle Wiis fill. Editing a Round 1 result is now refused ("frozen").
 - [ ] 9.4 Run to the final. **Expect:** Win, Progress and Eliminated all on the final. After approval there's a champion banner on phones and the TV.

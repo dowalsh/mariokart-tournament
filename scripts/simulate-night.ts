@@ -415,7 +415,17 @@ async function main() {
       check(true, `final done in round ${last!.number}`);
       break;
     }
-    const d = await E.draftRound(admin);
+    const through = (await Promise.all(last!.heats.map((h) => prisma.result.findFirst({ where: { heatId: h.id, superseded: false, approvedAt: { not: null } }, orderBy: { version: "desc" } })))).flatMap((r) => r!.order.slice(0, 2));
+    const draws: string[] = [];
+    let d = await E.draftRound(admin);
+    for (let k = 0; k < 8; k++) {
+      const ids = (await prisma.heat.findMany({ where: { roundId: d.id }, orderBy: { number: "asc" } })).flatMap((h) => h.racerIds);
+      check(ids.length === through.length && [...ids].sort().join() === [...through].sort().join(), `round ${round + 1} draw ${k + 1}: exactly the ${through.length} who came through`);
+      draws.push(ids.join());
+      d = await E.draftRound(admin);
+    }
+    // 4 racers have 24 orders, so 8 draws all matching is a 1 in billions chance.
+    check(new Set(draws).size > 1, `round ${round + 1} is shuffled on every draw`);
     if (round === 1) {
       // Full flexibility: drop one qualifier, add Ghost Racer (who never raced) and a brand new name.
       const dh = await prisma.heat.findMany({ where: { roundId: d.id }, orderBy: { number: "asc" } });

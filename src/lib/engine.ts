@@ -738,6 +738,7 @@ async function previousRoundState(tx: Tx) {
   return { rounds, last, draft };
 }
 
+/** Drafts the next round. Every draw is random, so racers who came through together aren't kept together. */
 export async function draftRound(actor: User) {
   requireAdmin(actor);
   return run(async (tx) => {
@@ -746,7 +747,7 @@ export async function draftRound(actor: User) {
     let number: number;
     if (!last) {
       number = 1;
-      racerIds = shuffle(await qualifiers(tx));
+      racerIds = await qualifiers(tx);
     } else {
       if (last.heats.length === 1) throw new ActionError("The final has been published. No more rounds.");
       if (last.heats.some((h) => h.state !== "APPROVED"))
@@ -764,8 +765,7 @@ export async function draftRound(actor: User) {
       }
     }
     if (draft) await tx.round.delete({ where: { id: draft.id } });
-    const sizes = heatSizes(racerIds.length);
-    const groups = chunk(racerIds, sizes);
+    const groups = chunk(shuffle(racerIds), heatSizes(racerIds.length));
     const maxHeat = await tx.heat.aggregate({ _max: { number: true }, where: { round: { status: "PUBLISHED", number: { gt: SD_ROUND } } } });
     // Note: custom and sudden death races don't take a heat number.
     const start = (maxHeat._max.number ?? 0) + 1;
