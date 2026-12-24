@@ -862,6 +862,44 @@ export async function cancelRound(actor: User, roundId: string) {
   });
 }
 
+/**
+ * Move racers between the heats of a published round (or sudden death) that haven't started,
+ * all in one go. Started and finished heats stay as they are. Only the heats that change
+ * have their bets refunded and their odds reset.
+ */
+export async function moveRacers(actor: User, roundId: string, heats: { id: string; racerIds: string[] }[]) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    const round = await tx.round.findUnique({ where: { id: roundId }, include: { heats: true } });
+    if (!round || round.status !== "PUBLISHED") throw new ActionError("That round isn't published any more.", 409);
+    const isSd = round.number === SD_ROUND;
+    const unit = isSd ? "Race" : "Heat";
+    const next = round.heats.map((h) => ({ ...h, racerIds: heats.find((x) => x.id === h.id)?.racerIds ?? h.racerIds }));
+    // The order within a heat doesn't matter, so only who's in it counts as a change.
+    const same = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
+    const changed = next.filter((h) => !same(h.racerIds, round.heats.find((x) => x.id === h.id)!.racerIds));
+    if (!changed.length) throw new ActionError("Nobody has moved.");
+    for (const h of changed) {
+      if (h.state !== "OPEN") throw new ActionError(`${unit} ${h.number} has started, so its racers can't be moved.`, 409);
+      if (h.racerIds.length < 2 || h.racerIds.length > 4) throw new ActionError(`${unit} ${h.number} needs 2 to 4 racers.`);
+    }
+    const all = next.flatMap((h) => h.racerIds);
+    if (new Set(all).size !== all.length) throw new ActionError(`A racer is in two ${unit.toLowerCase()}s.`);
+    if ((await tx.racerListEntry.count({ where: { id: { in: all } } })) !== all.length) throw new ActionError("Every racer must be on the racer list.");
+    if (isSd) {
+      await timesOpen(tx);
+      await requireRoom(tx, next);
+    }
+    const refunded = await refundRaces(tx, changed, actor.id);
+    for (const h of changed) {
+      const q = L.openingQ(await ratingsFor(tx, h.racerIds), h.b);
+      await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds, q, openingQ: q } });
+      await timeline(tx, "edit_heat", actor.id, h.id, { racerIds: h.racerIds });
+    }
+    return { refunded, heats: changed.length };
+  });
+}
+
 /** Admin swaps racers in a published heat: all its bets are refunded (spec 9.3). */
 export async function editPublishedHeat(actor: User, heatId: string, racerIds: string[]) {
   requireAdmin(actor);

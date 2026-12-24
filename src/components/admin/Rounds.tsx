@@ -15,6 +15,7 @@ import { Card, FoldCard } from "./Card";
 export function NextRound({ data }: { data: Admin }) {
   const draft = data.rounds.find((r) => r.status === "DRAFT");
   const published = data.rounds.filter((r) => r.status === "PUBLISHED");
+  const last = published[published.length - 1];
   return (
     <>
       {draft ? (
@@ -29,7 +30,98 @@ export function NextRound({ data }: { data: Admin }) {
           <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draft {published.length === 0 ? "Round 1" : "next round"}</Btn>
         </Card>
       )}
-      {published.length > 0 && data.event.status !== "NIGHT_OVER" && <CancelRound round={published[published.length - 1]} hasDraft={!!draft} />}
+      {last && data.event.status !== "NIGHT_OVER" && (
+        <>
+          {last.heats.some((h) => h.state === "OPEN") && last.heats.length > 1 && (
+            <Card title={`Move racers in ${last.label}`}><MoveRacers round={last} data={data} /></Card>
+          )}
+          <CancelRound round={last} hasDraft={!!draft} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** Move people between heats that haven't started. Heats that have are shown but can't change. `sd`: sudden death. */
+export function MoveRacers({ round, data, sd }: { round: Admin["rounds"][number]; data: Admin; sd?: boolean }) {
+  const { data: board } = useBoard();
+  const unit = sd ? "Race" : "Heat";
+  // Who's in each heat you've changed. Null = not editing.
+  const [edits, setEdits] = useState<Record<string, string[]> | null>(null);
+  if (!edits)
+    return (
+      <>
+        <p className="mb-3 text-sm text-muted">Swap people between {unit.toLowerCase()}s that haven&apos;t started. Bets are only refunded on the {unit.toLowerCase()}s you change.</p>
+        <Btn className="btn-staff-ghost" onClick={() => setEdits({})}>Move racers</Btn>
+      </>
+    );
+  const heats = round.heats.map((h) => {
+    const now = edits[h.id] ?? h.racerIds;
+    return { ...h, now, open: h.state === "OPEN", changed: now.length !== h.racerIds.length || now.some((id) => !h.racerIds.includes(id)) };
+  });
+  const open = heats.filter((h) => h.open);
+  const changed = heats.filter((h) => h.changed);
+  const name = (id: string) => data.racerList.find((r) => r.id === id)?.name ?? "?";
+  const out = data.racerList.filter((r) => r.racing && !heats.some((h) => h.now.includes(r.id)));
+  const badSize = (n: number) => n < 2 || n > 4;
+  const bets = changed.reduce((s, h) => s + (board?.heats.find((x) => x.id === h.id)?.betCount ?? 0), 0);
+  const move = (racerId: string, to: string) =>
+    setEdits(Object.fromEntries(open.map((h) => [h.id, [...h.now.filter((x) => x !== racerId || h.id === to), ...(h.id === to && !h.now.includes(racerId) ? [racerId] : [])]])));
+  const outLabel = sd ? "Straight through" : `Not in a ${unit.toLowerCase()}`;
+  const options = open.map((x) => <option key={x.id} value={x.id}>{unit} {x.number}</option>);
+  return (
+    <>
+      <div className="grid gap-2">
+        {heats.map((h) => (
+          <div key={h.id} className={`rounded-xl bg-bg p-3 ${h.open ? (badSize(h.now.length) ? "ring-2 ring-pink" : "") : "opacity-60"}`}>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-display text-gold">{unit.toUpperCase()} {h.number}</span>
+              {!h.open && <span className="text-xs font-bold text-muted">{h.state === "APPROVED" ? "Finished" : "Started"}</span>}
+              {h.open && badSize(h.now.length) && <span className="text-xs font-bold text-pink">{h.now.length} racers, needs 2 to 4</span>}
+            </div>
+            {h.now.map((id) => (
+              <div key={id} className="mb-1 flex items-center gap-2 text-sm">
+                <span className="flex-1 truncate font-bold">{name(id)}</span>
+                {h.open && (
+                  <select aria-label={`Move ${name(id)}`} className="rounded bg-panel px-1 py-1 text-xs" value={h.id} onChange={(e) => move(id, e.target.value)}>
+                    {options}
+                    <option value="_out">{outLabel}</option>
+                  </select>
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      {out.length > 0 && (
+        <details className="mt-3 rounded-xl border-2 border-dashed border-line2 p-3">
+          <summary className="label mb-2">{outLabel.toUpperCase()} ({out.length})</summary>
+          {out.map((r) => (
+            <div key={r.id} className="mb-1 flex items-center gap-2 text-sm">
+              <span className="flex-1 truncate">{r.name}</span>
+              <select aria-label={`Place ${r.name}`} className="rounded bg-panel px-1 py-1 text-xs" value="" onChange={(e) => e.target.value && move(r.id, e.target.value)}>
+                <option value="">Add to…</option>
+                {options}
+              </select>
+            </div>
+          ))}
+        </details>
+      )}
+      {changed.length > 0 && (
+        <p className="mt-3 text-sm text-orange">
+          {changed.map((h) => `${unit} ${h.number}`).join(", ")} changed. {bets === 0 ? "No bets to refund." : `${bets === 1 ? "1 bet is" : `${bets} bets are`} refunded in full.`}
+        </p>
+      )}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Btn className="btn-staff-ghost" onClick={() => setEdits(null)}>Cancel</Btn>
+        <Btn
+          className="btn-staff"
+          disabled={!changed.length || changed.some((h) => badSize(h.now.length))}
+          onClick={() => quiet(run("moveRacers", { roundId: round.id, heats: changed.map((h) => ({ id: h.id, racerIds: h.now })) }, "Racers moved").then(() => setEdits(null)))}
+        >
+          Save
+        </Btn>
+      </div>
     </>
   );
 }
