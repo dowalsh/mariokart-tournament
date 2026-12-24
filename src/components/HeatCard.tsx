@@ -100,6 +100,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
             {heat.roundLabel.toUpperCase()} · ONE GP{heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? ` · ${board.event.wiiNames[heat.wiiSlot].toUpperCase()}` : ""}
           </span>
           <h2 className="hud-title text-4xl leading-none">{heat.label.toUpperCase()}</h2>
+          {heat.track && <span className="text-lg font-extrabold leading-tight">{heat.track}</span>}
         </div>
         <div className="flex flex-col items-end gap-1 rounded-xl border-2 border-line bg-panel px-2.5 py-1.5">
           {preRace && heat.state === "OPEN" ? (

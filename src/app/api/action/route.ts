@@ -45,7 +45,7 @@ export async function POST(req: Request) {
       case "correctTime": result = await E.correctTime(a, String(body.racerId ?? ""), String(body.time ?? "")); break;
       case "handleCorrection": await E.handleCorrection(a, String(body.id ?? ""), body.approve === true); break;
       case "removeTime": await E.removeTime(a, String(body.racerId ?? "")); break;
-      case "suddenDeath": await E.setUpSuddenDeath(a); break;
+      case "suddenDeath": await E.setUpSuddenDeath(a, String(body.track ?? "")); break;
       case "reopenSuddenDeath": await E.reopenSuddenDeath(a); break;
       case "discardSuddenDeath": await E.discardSuddenDeath(a); break;
       case "draftRound": result = await E.draftRound(a); break;

@@ -14,6 +14,7 @@ export function HeatSummary({ heat, board, myRacerId, onOpen }: { heat: HeatView
       <span className="flex w-full items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-1">
           <span className="font-display text-xl leading-none text-gold">{heat.label.toUpperCase()}</span>
+          {heat.track && <span className="text-sm font-extrabold leading-tight">{heat.track}</span>}
           <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">{heat.roundLabel.toUpperCase()}{wii}</span>
           {!canRace(board.event.status, heat) && heat.state === "OPEN" ? (
             <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>

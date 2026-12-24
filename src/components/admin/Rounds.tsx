@@ -8,6 +8,7 @@ import { useBoard } from "@/lib/client";
 import { euro } from "@/lib/format";
 import { NEW_KART_IQ } from "@/lib/kartIq";
 import * as L from "@/lib/lmsr";
+import { TRACK_MAX } from "@/lib/phase";
 import { BRACKET } from "@/lib/timeTrial";
 import { Card, FoldCard } from "./Card";
 
@@ -183,7 +184,7 @@ export function Risk({ data }: { data: Admin }) {
 /** `sd`: a sudden death draft. Whoever isn't in a race goes straight through. */
 export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number]; data: Admin; sd?: boolean }) {
   const unit = sd ? "Race" : "Heat";
-  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, number: h.number, racerIds: h.racerIds, b: h.b, through: h.through })));
+  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, number: h.number, racerIds: h.racerIds, b: h.b, through: h.through, track: h.track })));
   const [roundB, setRoundB] = useState(draft.heats[0]?.b ?? 10);
   const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number }[]>([]);
   const list = [...data.racerList, ...extra.filter((x) => !data.racerList.some((r) => r.id === x.id))];
@@ -215,7 +216,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
       })),
     );
   }
-  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b, through }) => ({ id, racerIds, b, through })) });
+  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b, through, track }) => ({ id, racerIds, b, through, track })) });
 
   return (
     <Card title={sd ? "Draft: sudden death" : `Draft: ${draft.label}`}>
@@ -245,6 +246,16 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
                 />
               </label>}
             </div>
+            {sd && (
+              <input
+                aria-label={`Name of race ${h.number}`}
+                className="input mb-2 h-10 py-1 text-sm"
+                placeholder="Race name, e.g. Rainbow Road"
+                maxLength={TRACK_MAX}
+                value={h.track}
+                onChange={(e) => setHeats((hs) => hs.map((x) => (x.id === h.id ? { ...x, track: e.target.value } : x)))}
+              />
+            )}
             {h.racerIds.map((id) => (
               <div key={id} className="mb-1 flex items-center gap-2 text-sm">
                 <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">IQ {Math.round(list.find((r) => r.id === id)?.kartIq ?? NEW_KART_IQ)}</span></span>
@@ -311,7 +322,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
       <div className="mt-4 flex flex-wrap gap-2">
         <Btn className="btn-staff-ghost" onClick={() => quiet(save().then(() => toast.ok("Saved")))}>Save</Btn>
         <Btn className="btn-staff-ghost" onClick={() => quiet(save().then(() => run("addDraftHeat", { roundId: draft.id })))}>Add {unit.toLowerCase()}</Btn>
-        <Btn className="btn-staff-ghost" onClick={() => quiet(run(sd ? "suddenDeath" : "draftRound", {}, "Redrawn"))}>Redraw</Btn>
+        <Btn className="btn-staff-ghost" onClick={() => quiet(run(sd ? "suddenDeath" : "draftRound", sd ? { track: heats[0]?.track } : {}, "Redrawn"))}>Redraw</Btn>
         {sd && <Btn className="btn-staff-ghost" onClick={() => quiet(run("discardSuddenDeath", {}, "Draft deleted"))}>Delete draft</Btn>}
         <Btn
           className="btn-staff"

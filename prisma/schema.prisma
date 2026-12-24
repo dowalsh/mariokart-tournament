@@ -226,6 +226,7 @@ model Heat {
   noBets     Boolean   @default(false)
   suddenDeath Boolean  @default(false) // race for a last place in Round 1. In round 0, before the bracket
   through    Int       @default(2) // how many go through: the top 2, or just the winner in some sudden death races
+  track      String    @default("") // sudden death: the race (track) they do; blank = not set
   racerIds   String[]  // RacerListEntry ids, in market order
   state      HeatState @default(DRAFT)
   b          Float     @default(10)

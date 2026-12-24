@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Btn } from "@/components/Btn";
 import { quiet, run, type Admin } from "@/components/Staff";
 import { Confirm, StateBadge } from "@/components/ui";
+import { TRACK_MAX } from "@/lib/phase";
 import type { PublicState } from "@/lib/state";
 import { Card } from "./Card";
 import { DraftEditor, MoveRacers } from "./Rounds";
@@ -11,6 +12,7 @@ import { DraftEditor, MoveRacers } from "./Rounds";
 /** Draw sudden death, then edit and publish it like a round. On Admin > Races and on the Time Trial page. */
 export function SuddenDeathRound({ data, board }: { data: Admin; board: PublicState }) {
   const [reopen, setReopen] = useState(false);
+  const [track, setTrack] = useState("");
   const t = board.timeTrial;
   const sd = data.suddenDeath;
   if (!sd && (!t.open || !t.cut.races)) return null;
@@ -24,7 +26,13 @@ export function SuddenDeathRound({ data, board }: { data: Admin; board: PublicSt
             ? `Waiting on ${t.missing} more ${t.missing === 1 ? "time" : "times"}. If someone isn't racing, untick In the draw on their profile.`
             : `The slowest ${t.cut.suddenDeath} are drawn at random into ${t.cut.races === 1 ? "1 race" : `${t.cut.races} races`}, for ${t.cut.places === 1 ? "1 place" : `${t.cut.places} places`} in Round 1. Edit it freely before publishing.`}
         </p>
-        {t.missing === 0 && <Btn className="btn-staff mt-3" onClick={() => quiet(run("suddenDeath", {}, "Draft ready"))}>Draft sudden death</Btn>}
+        {t.missing === 0 && (
+          <>
+            <label className="label mt-3 block" htmlFor="sdtrack">RACE NAME{t.cut.races > 1 && " (SAME FOR EVERY RACE, OR CHANGE EACH ONE NEXT)"}</label>
+            <input id="sdtrack" className="input mt-1" placeholder="e.g. Rainbow Road" maxLength={TRACK_MAX} value={track} onChange={(e) => setTrack(e.target.value)} />
+            <Btn className="btn-staff mt-3" onClick={() => quiet(run("suddenDeath", { track }, "Draft ready"))}>Draw sudden death</Btn>
+          </>
+        )}
       </Card>
     );
 
@@ -38,6 +46,7 @@ export function SuddenDeathRound({ data, board }: { data: Admin; board: PublicSt
       {sd.heats.map((h, i) => (
         <Link key={h.id} href={`/?heat=${h.id}`} className="mb-2 block rounded-xl bg-bg p-3 text-sm">
           <span className="flex items-center justify-between"><span className="font-display text-gold">{(views[i]?.label ?? `Race ${h.number}`).toUpperCase()}</span><StateBadge state={h.state} /></span>
+          {h.track && <span className="block font-bold">{h.track}</span>}
           <span className="text-muted">{h.racerIds.map(name).join(", ")} · {h.through === 1 ? "1 goes" : "2 go"} through</span>
         </Link>
       ))}

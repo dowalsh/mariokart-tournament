@@ -169,6 +169,7 @@ function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" })
       </div>
       {h ? (
         <div className="flex flex-col gap-1">
+          {h.track && <div className="truncate text-[15px] font-extrabold text-cyan">{h.track}</div>}
           {ids.map((id, i) => (
             <div key={id} className="flex items-center gap-2 text-[15px]">
               {h.result && <span className={`w-5 text-center font-display ${rankColor[i] ?? "text-muted"}`}>{i + 1}</span>}
@@ -232,7 +233,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
   const cols = one ? "grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px]" : "grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px_90px]";
   return (
     <div className="flex flex-col gap-2">
-      {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
+      {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{heat.track && <span className="text-cyan">{heat.track.toUpperCase()} · </span>}{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
       <div className={`grid ${cols} gap-3 px-3 text-xs font-extrabold tracking-wider text-muted`}>
         <span /><span /><span className="text-cyan">THE FIELD</span><span className="text-right">MONEY ON</span>
         <span className="text-center">WIN</span>{!one && <span className="text-center">PROGRESS</span>}<span className="text-center">ELIM.</span>

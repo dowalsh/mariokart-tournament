@@ -494,6 +494,12 @@ export async function setRole(actor: User, userId: string, role: Role) {
   });
 }
 
+function trackName(text: string, what: "track" | "race") {
+  const s = String(text).trim();
+  if (s.length > TRACK_MAX) throw new ActionError(`The ${what} name can be up to ${TRACK_MAX} characters.`);
+  return s;
+}
+
 export async function updateSettings(
   actor: User,
   s: {
@@ -519,8 +525,7 @@ export async function updateSettings(
     if (data[k].length > WII_NAME_MAX) throw new ActionError(`Wii names can be up to ${WII_NAME_MAX} characters.`);
   }
   if (data.trialTrack !== undefined) {
-    data.trialTrack = String(data.trialTrack).trim();
-    if (data.trialTrack.length > TRACK_MAX) throw new ActionError(`The track name can be up to ${TRACK_MAX} characters.`);
+    data.trialTrack = trackName(data.trialTrack, "track");
   }
   return run(async (tx) => {
     const names = wiiNames(await tx.event.update({ where: { id: "default" }, data }));
@@ -654,9 +659,13 @@ async function refundRaces(tx: Tx, races: { id: string }[], actorId: string) {
   return bets.length;
 }
 
-/** Drafts sudden death: the slowest racers in random races, as few as possible (lib/timeTrial.ts, plan). */
-export async function setUpSuddenDeath(actor: User) {
+/**
+ * Drafts sudden death: the slowest racers in random races, as few as possible (lib/timeTrial.ts, plan).
+ * Every race starts with the same race name (track); the draft can change each one.
+ */
+export async function setUpSuddenDeath(actor: User, name = "") {
   requireAdmin(actor);
+  const track = trackName(name, "race");
   return run(async (tx) => {
     await timesOpen(tx);
     const { field, races } = await trialField(tx);
@@ -672,7 +681,7 @@ export async function setUpSuddenDeath(actor: User) {
     await tx.round.create({
       data: {
         number: SD_ROUND,
-        heats: { create: groups.map((racerIds, k) => ({ number: k + 1, suddenDeath: true, through: drawn[k].through, racerIds, b: 10, state: "DRAFT" as const })) },
+        heats: { create: groups.map((racerIds, k) => ({ number: k + 1, suddenDeath: true, through: drawn[k].through, track, racerIds, b: 10, state: "DRAFT" as const })) },
       },
     });
     await fillWiis(tx);
@@ -777,7 +786,7 @@ export async function draftRound(actor: User) {
   });
 }
 
-export async function saveDraft(actor: User, roundId: string, heats: { id: string; racerIds: string[]; b: number; through?: number }[]) {
+export async function saveDraft(actor: User, roundId: string, heats: { id: string; racerIds: string[]; b: number; through?: number; track?: string }[]) {
   requireAdmin(actor);
   return run(async (tx) => {
     const round = await tx.round.findUnique({ where: { id: roundId }, include: { heats: true } });
@@ -793,7 +802,7 @@ export async function saveDraft(actor: User, roundId: string, heats: { id: strin
     const known = await tx.racerListEntry.count({ where: { id: { in: after } } });
     if (known !== after.length) throw new ActionError("Every racer must be on the racer list.");
     for (const h of heats) {
-      await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds, b: h.b, through: round.number === SD_ROUND ? h.through : undefined } });
+      await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds, b: h.b, ...(round.number === SD_ROUND ? { through: h.through, track: h.track === undefined ? undefined : trackName(h.track, "race") } : {}) } });
     }
     // Drop empty heats.
     await tx.heat.deleteMany({ where: { roundId, racerIds: { isEmpty: true } } });
@@ -807,7 +816,7 @@ export async function addDraftHeat(actor: User, roundId: string) {
     if (!round || round.status !== "DRAFT") throw new ActionError("Round is not a draft.");
     const max = Math.max(0, ...round.heats.map((h) => h.number));
     await tx.heat.create({
-      data: { roundId, number: max + 1, racerIds: [], b: round.heats[0]?.b ?? 10, state: "DRAFT", suddenDeath: round.number === SD_ROUND },
+      data: { roundId, number: max + 1, racerIds: [], b: round.heats[0]?.b ?? 10, state: "DRAFT", suddenDeath: round.number === SD_ROUND, track: round.heats[0]?.track ?? "" },
     });
   });
 }

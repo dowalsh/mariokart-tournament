@@ -1,7 +1,7 @@
 // The night's phases, in order: pre-event, time trials, live, over.
 import type { EventStatus } from "@/generated/prisma/client";
 
-/** Longest name for the time trial track. */
+/** Longest name for a track (time trials and sudden death). */
 export const TRACK_MAX = 40;
 
 export const PHASE: Record<EventStatus, string> = {
