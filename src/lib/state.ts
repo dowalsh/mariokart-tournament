@@ -84,7 +84,7 @@ async function buildPublicState() {
     }),
     prisma.timeCorrection.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" } }),
     prisma.timelineEvent.findMany({
-      where: { type: { in: ["bet", "result_approved", "result_submitted", "lock", "result_edited", "cancel_round"] } },
+      where: { type: { in: ["bet", "result_approved", "lock", "result_edited", "cancel_round"] } },
       orderBy: { createdAt: "desc" },
       take: 30,
     }),
@@ -215,12 +215,9 @@ async function buildPublicState() {
         if (bet?.message && !bet.messageDeletedAt) text += ` 💬 “${bet.message}”`;
       } else if (e.type === "cancel_round") text = `↩️ ${p.label} cancelled for a redraw. All bets refunded`;
       else if (e.type === "lock") text = `🔒 ${hn} locked by ${name(e.actorId, String(p.by))}`;
-      else if (e.type === "result_submitted") {
+      else if (e.type === "result_approved" || e.type === "result_edited") {
         const order = (p.order as string[]) ?? [];
-        text = `${hn} result in: ${order.map(racerName).join(", ")} (tentative)`;
-      } else if (e.type === "result_approved" || e.type === "result_edited") {
-        const order = (p.order as string[]) ?? [];
-        text = `🏁 ${hn}: ${racerName(order[0])} wins, ${racerName(order[1])} 2nd`;
+        text = `🏁 ${hn}: ${order.map((id, i) => `${i + 1}. ${racerName(id)}`).join(", ")}`;
       }
       return { id: e.id, kind: e.type === "bet" ? "bet" : "result", text, at: e.createdAt };
     }),

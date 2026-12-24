@@ -157,7 +157,7 @@ Notifications are in-app only: a pop-up when your bet settles, a live balance, a
 ### 7.2 TV board (fixed URL, no sign-in, read-only, 16:9)
 
 - **Always on screen:** the "Scan to join" QR code with a short URL, and the charity total vs target in the top right.
-- **Bottom:** a scrolling news-style ticker of recent results and recent bets ("Niamh €5 Win Will @ 3/1").
+- **Bottom:** a scrolling news-style ticker of approved results ("Heat A: 1. Will, 2. Niamh, …") and recent bets ("Niamh €5 Win Will @ 3/1").
 - **Main area cycles** (about 15 seconds each): Wii 1 heat → Wii 2 heat → Bracket / leaderboard. A heat screen shows racers, "+€ · −€", current odds and state.
 - Design direction: "Race HUD" style (see the design canvas). Colours and type go in theme tokens.
 
