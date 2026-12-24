@@ -14,3 +14,7 @@ export function tvScreens(board: Board): TvScreen[] {
   // Between rounds the bracket is on its own: it shows who's through, then the next line-up.
   return [...wiis, board.champion ? "FINALE" : "BRACKET"];
 }
+
+/** What an admin can set for how long each TV screen stays up, in seconds. */
+export const TV_SECONDS_MIN = 5;
+export const TV_SECONDS_MAX = 120;

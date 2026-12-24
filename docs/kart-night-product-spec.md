@@ -158,8 +158,8 @@ Notifications are in-app only: a pop-up when your bet settles, a live balance, a
 ### 7.2 TV board (fixed URL, no sign-in, read-only, 16:9)
 
 - **Always on screen:** the "Scan to join" QR code with a short URL, and the charity total vs target in the top right.
-- **Bottom:** a scrolling news-style ticker of approved results ("Heat A: 1. Will, 2. Niamh, …") and recent bets ("Niamh €5 Win Will @ 3/1").
-- **Main area cycles** (about 15 seconds each): Wii 1 heat → Wii 2 heat → Bracket / leaderboard. A heat screen shows racers, "+€ · −€", current odds and state.
+- **Bottom:** a scrolling news-style ticker of approved results ("🏁 Heat A: 1. Will, 2. Niamh, …") and recent bets ("💶 Niamh €5 Win Will @ 3/1", with the bettor's message in italics). Every item starts with an emoji.
+- **Main area cycles** (15 seconds each by default, an admin setting): Wii 1 heat → Wii 2 heat → Bracket / leaderboard. A heat screen shows racers, "+€ · −€", current odds and state.
 - Design direction: "Race HUD" style (see the design canvas). Colours and type go in theme tokens.
 
 ## 8. User journeys
@@ -351,7 +351,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Who's through:** 32 go into the bracket. With 32 or fewer racing, everyone does. Above that, sudden death uses as few races as possible (up to 4 racers each), with the top 2 going through wherever that knocks enough people out, else just the winner. 33 = 1 race of 3 for 2 places; 34 = 4 for 2; 35 = 4 for 1; 36 = 2 races, 8 for 4; 37 = 8 for 3; 38 = 8 for 2. Equal times go to whoever set theirs first.
 - **HOTSEAT! (24/12):** a red zone with the slowest times so far, as many as sudden death takes (38 racing = the slowest 8). They are in sudden death unless a slower time comes in; everyone faster is already sure to be through, unless more people join. Early on that can be everyone with a time. It updates as times come in, shows only when more than 32 are racing, and gives way to the real races once sudden death is drawn. On the TV it is a panel beside the ranking; on phones a red bar above the menu shows who is in it and jumps to it.
 - **Sudden death:** an admin drafts it once every racer has a time, in Admin → Races or on the Time Trial page. The draft is random and works like a round's: move racers between races or straight through, add a race, add someone new, set b, redraw, then publish. A box when drawing takes the race name (the track), which every race starts with; the draft can change each one. It shows on the race on phones and the TV. Until a race starts it can go back to a draft, which refunds its bets; one race can also be edited on its own, like a heat. Each race sends 1 or 2 through, and an admin can change which. With 2 through, bets are Win, Progress and Eliminated as in a heat; with 1, just Win and Eliminated (2nd is out). It runs, betting included, during the time trials phase.
-- **Sudden death on the TV (24/12):** once published, its races fill the TV. The ones on a Wii take turns, 15 seconds each, like heats; the other races are listed at the side, above the times around the cut-off. Results stay up until Round 1 is published.
+- **Sudden death on the TV (24/12):** once published, its races fill the TV. The ones on a Wii take turns, like heats; the other races are listed at the side, above the times around the cut-off. Results stay up until Round 1 is published.
 - **Round 1:** a random draw of everyone who's through. Times don't affect the draw or the odds.
 - **RESET** deletes times and corrections.
 
@@ -405,7 +405,7 @@ Earlier version with full per-item history: kept at /mnt/project-files/spec/arch
 
 ## TV rework (24/12)
 
-The TV has no mouse or keyboard, so nothing on it scrolls or needs a click. Screens change every 15 seconds.
+The TV has no mouse or keyboard, so nothing on it scrolls or needs a click. Screens change every 15 seconds unless an admin sets another time (5 to 120 seconds) in Night → Settings; an open TV picks it up by itself.
 
 - **Pre-event:** "Starts soon" and "Racer spotlight!" take turns. The spotlight is one random racer's profile; nobody repeats until everyone has been shown.
 - **Time trials and sudden death:** unchanged.

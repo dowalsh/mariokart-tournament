@@ -618,6 +618,11 @@ async function main() {
   await E.updateSettings(me, { trialTrack: " Rainbow Road " });
   check((await E.getEvent()).trialTrack === "Rainbow Road", "the track name is saved");
   await expectError(E.updateSettings(me, { trialTrack: "x".repeat(41) }), "a very long track name is refused");
+  check((await E.getEvent()).tvSeconds === 15, "TV screens stay up 15 seconds unless changed");
+  for (const n of [4, 121, 7.5, NaN]) await expectError(E.updateSettings(me, { tvSeconds: n }), `${n} seconds a TV screen is refused`);
+  await expectError(E.updateSettings(bettor, { tvSeconds: 20 }), "only admins set the TV time");
+  await E.updateSettings(me, { tvSeconds: 20 });
+  check((await E.getEvent()).tvSeconds === 20, "the TV time is saved");
   await expectError(E.submitTime(await u(bettors[1].id), field[0].id, "1:20.859"), "people waiting for approval can't log times");
   await expectError(E.submitTime(bettor, field[0].id, "hello"), "nonsense is refused");
   const slowest = field.length - 1;
