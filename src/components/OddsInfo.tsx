@@ -32,11 +32,10 @@ export function OddsInfo({ odds, stakeCents, payoutCents, racer, line, feeBps }:
       </section>
       <section>
         <h3>Is the betting rigged? (No.)</h3>
-        {/* True of the prices before a bet moves them. The odds on screen include the bet's own effect, so they add up to more. */}
-        <p>The odds are fair. They&apos;re really a % chance of winning, and across a race they add up to exactly 100%. A normal bookie&apos;s add up to more, say 110%; that extra is their profit. The odds on screen look shorter, as they already include your own bet moving them.</p>
-        <p>The only fee is the {feeBps / 100}%, and it goes to the charity pot; that&apos;s {Math.round((500 * feeBps) / 10000)}c on a €5 bet.</p>
-        <p>Nobody can change the odds by hand once a race has bets on it; only bets move them.</p>
-        <p>Can the house lose? Yes, and on plenty of races it will! There&apos;s a cap on how much, but nothing stops you winning.</p>
+        {/* "Base odds": true of the prices before a bet moves them. The odds on screen include the bet's own effect. */}
+        <p>The base odds are fair. They&apos;re really a % chance of winning, and across a race they add up to exactly 100%. A normal bookie&apos;s add up to more, say 110%; that extra is their profit.</p>
+        <p>The quirk is that we use an LMSR (Logarithmic Market Scoring Rule) algorithm to set prices. This caps the most the house (i.e. the charity) can lose. The gist is that the bigger the bet, the worse the odds. Even a €5 bet moves them, so the odds you see are shorter than the true chance. Odds are fixed once a race starts.</p>
+        <p>Charity profit comes from a {feeBps / 100}% betting fee (plus any bets that the house ends up winning!)</p>
       </section>
     </div>
   );
