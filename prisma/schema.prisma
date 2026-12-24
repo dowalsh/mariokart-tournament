@@ -197,7 +197,7 @@ model TimeCorrection {
 model PastTournament {
   year      Int     @id
   racers    Int     // how many raced
-  estimated Boolean @default(false) // the total is a guess, so it isn't shown
+  estimated Boolean @default(false) // the total comes from last place and everyone tied there
 }
 
 model PastResult {
