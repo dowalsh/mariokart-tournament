@@ -11,9 +11,13 @@ export function UpNext({ board, count = 2, big }: { board: PublicState; count?: 
   return (
     <div className={big ? "flex flex-col gap-2" : "flex flex-col gap-1.5"}>
       {/* On the TV it goes in the card, which leaves more room for bets. */}
-      {!(big && next.length > 0) && <div className={big ? "text-[15px] font-extrabold tracking-[0.12em] text-cyan" : "label"}>UP NEXT</div>}
+      {!big && <div className="label">UP NEXT</div>}
       {next.length === 0 ? (
-        <p className={`${big ? "text-base" : "text-sm"} text-muted`}>Nothing queued. Waiting for the next round.</p>
+        big ? (
+          <p className="text-[15px] text-muted"><span className="mr-2 text-[13px] font-extrabold tracking-[0.12em] text-cyan">UP NEXT</span>Nothing queued</p>
+        ) : (
+          <p className="text-sm text-muted">Nothing queued. Waiting for the next round.</p>
+        )
       ) : (
         next.map((h) => (
           <div key={h.id} className={`rounded-xl bg-card ${big ? "px-3 py-2" : "px-3 py-2"}`}>

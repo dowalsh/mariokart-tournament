@@ -5,9 +5,11 @@ import { quiet, run, type Admin } from "@/components/Staff";
 import { StateBadge } from "@/components/ui";
 import { euro } from "@/lib/format";
 import * as L from "@/lib/lmsr";
+import { inFinal } from "@/lib/phase";
 import type { PublicState } from "@/lib/state";
 
 export function NowRacing({ board }: { board: PublicState }) {
+  const last = inFinal(board);
   return (
       <>
         <div className="grid grid-cols-2 gap-2">
@@ -19,8 +21,8 @@ export function NowRacing({ board }: { board: PublicState }) {
                 <div className="font-bold">{h ? h.label : "Idle"}</div>
                 {h && <StateBadge state={h.state} lockedBy={h.lockedBy} />}
                 {h?.state === "APPROVED" && (
-                  <Btn className="btn-staff mt-1 h-9 text-sm" onClick={() => quiet(run("dismissWii", { slot: s }, "Next heat loaded"))}>
-                    Next heat
+                  <Btn className="btn-staff mt-1 h-9 text-sm" onClick={() => quiet(run("dismissWii", { slot: s }, last ? "Cleared" : "Next heat loaded"))}>
+                    {last ? "Clear" : "Next heat"}
                   </Btn>
                 )}
               </div>
@@ -29,7 +31,9 @@ export function NowRacing({ board }: { board: PublicState }) {
         </div>
         <Btn className="btn-staff-ghost mt-3 h-9 text-sm" onClick={() => quiet(run("swapWiis"))}>Swap {board.event.wiiNames.WII1} ⇄ {board.event.wiiNames.WII2}</Btn>
         <p className="mt-2 text-xs text-muted">
-          Approved results stay on their Wii until someone taps Next heat. Then the first heat in Up next loads automatically.
+          {last
+            ? "The approved result stays on its Wii until someone taps Clear."
+            : "Approved results stay on their Wii until someone taps Next heat. Then the first heat in Up next loads automatically."}
         </p>
       </>
   );

@@ -59,12 +59,13 @@ export default function TvPage() {
         <div className="checker h-4 shrink-0" style={{ backgroundSize: "16px 16px", backgroundPosition: "0 0, 8px 8px" }} />
         <TestBanner big />
         <header className="flex items-center justify-between bg-panel px-9 py-3.5">
-          <div className="flex items-center gap-5">
+          <div className="flex min-w-0 items-center gap-5">
             {heat && !beforeNight(board.event.status) ? (
               <>
                 <TvState state={heat.state} lockedBy={heat.lockedBy} />
-                <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
-                  {board.event.wiiNames[heat.wiiSlot as "WII1" | "WII2"].toUpperCase()} · {heat.roundLabel === heat.label ? "" : `${heat.roundLabel.toUpperCase()} · `}{heat.label.toUpperCase()}
+                <span className="truncate pr-2 font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
+                  {board.event.wiiNames[heat.wiiSlot as "WII1" | "WII2"].toUpperCase()} · {/* "QF A" and "SF A" already say the round. */}
+                  {heat.roundLabel === heat.label || /^[QS]F /.test(heat.label) ? "" : `${heat.roundLabel.toUpperCase()} · `}{heat.label.toUpperCase()}
                 </span>
               </>
             ) : (
@@ -74,7 +75,7 @@ export default function TvPage() {
             )}
           </div>
           {/* The finale has its own, bigger total. */}
-          <div className={`flex items-center gap-4 ${screen === "FINALE" && !beforeNight(board.event.status) ? "invisible" : ""}`}>
+          <div className={`flex shrink-0 items-center gap-4 whitespace-nowrap ${screen === "FINALE" && !beforeNight(board.event.status) ? "invisible" : ""}`}>
             <span className="rounded bg-bg px-2 py-1 font-display text-lg italic text-gold">FOR CHARITY</span>
             <span className="font-display text-3xl">{euro(board.event.charityCents)}</span>
             <div className="h-4 w-40 rounded-full bg-bg p-[3px]" role="img" aria-label={`${Math.round(pct)}% of target`}>
