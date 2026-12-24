@@ -24,7 +24,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 1.2 Open `/tv`. **Expect:** the "Starts soon" screen, a QR code that opens `/join`, the short URL, and a ticker.
 - [ ] 1.3 A1 joins (Racing tonight? → No → name). **Expect:** the payment page with ref `MK26` and "Waiting for approval". An ADMIN button in the header.
 - [ ] 1.4 Admin → To do → approve yourself. **Expect:** the prompt "Have you received €25 from …?". Then your balance is €10.00 and the charity is €15.00.
-- [ ] 1.5 Admin → Night → Settings: Revolut link, target, start time (e.g. today 20:00). Save. **Expect:** phones and TV say "Betting opens at 20:00".
+- [ ] 1.5 Admin → Night → Settings: Revolut link, target. Save. **Expect:** phones and TV say "Betting opens when the heats are drawn", with no clock time.
 - [ ] 1.6 Admin → People: change one racer's Kart IQ. **Expect:** it saves, the box turns gold and an Undo appears. 101 is refused.
 - [ ] 1.7 M's profile → Manage → Marshal: make M a marshal (after they join in step 2).
 

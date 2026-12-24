@@ -501,7 +501,6 @@ export async function updateSettings(
     targetCents?: number;
     riskBudgetCents?: number;
     stakeButtonsCents?: number[];
-    startsAt?: string | null;
     wii1Name?: string;
     wii2Name?: string;
     leaderboardBy?: LeaderboardBy;
@@ -513,12 +512,7 @@ export async function updateSettings(
     throw new ActionError("Three positive stake amounts, please.");
   if (s.leaderboardBy !== undefined && !["BALANCE", "PROFIT"].includes(s.leaderboardBy))
     throw new ActionError("Rank the leaderboard by balance or by betting profit.");
-  const { startsAt, ...rest } = s;
-  const data = {
-    ...rest,
-    ...(startsAt !== undefined ? { startsAt: startsAt ? new Date(startsAt) : null } : {}),
-  };
-  if (data.startsAt && isNaN(+data.startsAt)) throw new ActionError("That start time isn't valid.");
+  const data = { ...s };
   for (const k of ["wii1Name", "wii2Name"] as const) {
     if (data[k] === undefined) continue;
     data[k] = String(data[k]).trim();
@@ -1146,7 +1140,7 @@ export async function placeBet(
     if (ev.status === "NIGHT_OVER") throw new ActionError("Betting is over for the night.");
     const heat = await tx.heat.findUnique({ where: { id: input.heatId } });
     if (!heat) throw new ActionError("Heat not found", 404);
-    if (!canRace(ev.status, heat)) throw new ActionError("Betting opens when the night starts.");
+    if (!canRace(ev.status, heat)) throw new ActionError("Betting opens soon.");
     if (heat.state !== "OPEN") throw new ActionError("Betting is closed on this heat.", 409);
     if (heat.noBets) throw new ActionError("No betting on this race.");
     if (user.balanceCents <= 0) throw new ActionError("Your balance is €0.00 or less. Top up with an admin to keep betting.");

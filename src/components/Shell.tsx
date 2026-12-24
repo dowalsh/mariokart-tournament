@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBoard, useMe } from "@/lib/client";
-import { beforeNight } from "@/lib/phase";
-import { euro, opensText } from "@/lib/format";
+import { beforeNight, opensText } from "@/lib/phase";
+import { euro } from "@/lib/format";
 import { LinkBtn } from "./Btn";
 import { CoinIcon, FaceIcon, HelmetIcon } from "./Icons";
 import { RaceBanner } from "./RaceBanner";
@@ -84,7 +84,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="bg-cyan px-4 py-2 text-center text-sm font-extrabold text-bg">
           {board.event.status === "SETUP" && board.heats.some((h) => h.suddenDeath && !h.noBets && h.state === "OPEN")
             ? "SUDDEN DEATH · Betting is open"
-            : <>{board.event.status === "PRE_EVENT" ? "PRE-EVENT" : board.timeTrial.open ? "TIME TRIALS ARE ON" : "ROUND 1 IS DRAWN"} · {opensText(board.event.startsAt)}</>}
+            : <>{board.event.status === "PRE_EVENT" ? "PRE-EVENT" : board.timeTrial.open ? "TIME TRIALS ARE ON" : "ROUND 1 IS DRAWN"} · {opensText(board.rounds)}</>}
         </div>
       )}
       {user?.status === "PENDING" && (

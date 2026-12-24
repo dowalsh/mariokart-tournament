@@ -17,3 +17,7 @@ export const beforeNight = (status: string) => status === "PRE_EVENT" || status 
 /** Sudden death belongs to the time trials, so it can run before the night starts. */
 export const canRace = (status: string, heat: { suddenDeath?: boolean }) =>
   !beforeNight(status) || (status === "SETUP" && !!heat.suddenDeath);
+
+/** What's next before the night starts. Never a clock time: the start tends to shift on the night. */
+export const opensText = (rounds: { number: number }[]) =>
+  rounds.some((r) => r.number === 1) ? "Betting opens soon" : "Betting opens when the heats are drawn";

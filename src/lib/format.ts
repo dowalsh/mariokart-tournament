@@ -34,11 +34,3 @@ export const MESSAGE_MAX = 80;
 export const COMMENT_MAX = 500;
 
 export const LINE_LABEL = { WIN: "Win", PROGRESS: "Progress", ELIMINATED: "Eliminated" } as const;
-
-/** "Betting opens at 20:00" (adds the date if it isn't today). */
-export function opensText(startsAt: Date | string | null | undefined): string {
-  if (!startsAt) return "Betting opens when the night starts";
-  const d = new Date(startsAt);
-  const today = new Date().toDateString() === d.toDateString();
-  return `Betting opens ${today ? "" : `on ${dateIE(d)} `}at ${timeIE(d)}`;
-}

@@ -108,7 +108,7 @@ model Event {
   feeBps            Int         @default(500)
   signupCents       Int         @default(2500)
   signupBalanceCents Int        @default(1000)
-  startsAt          DateTime?   // optional, shown as "Betting opens at 20:00" before the night starts
+  startsAt          DateTime?   // unused since 24/12: the app never shows a fixed start time
   trialTrack        String      @default("") // the track everyone does their time trial on; blank = not set
   wii1Name          String      @default("") // what people see WII1 called, e.g. "Big TV"; blank = "Wii 1"
   wii2Name          String      @default("")

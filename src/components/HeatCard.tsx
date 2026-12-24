@@ -2,8 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { act, ApiError, type MeData } from "@/lib/client";
-import { canRace } from "@/lib/phase";
-import { euro, LINE_LABEL, opensText, ordinal } from "@/lib/format";
+import { canRace, opensText } from "@/lib/phase";
+import { euro, LINE_LABEL, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
@@ -182,7 +182,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
             <p className="px-4 pt-2 text-xs font-bold text-cyan">No betting on this race.</p>
           )}
           {preRace && (
-            <p className="px-4 pt-2 text-xs font-bold text-cyan">Pre-race: {opensText(board.event.startsAt).toLowerCase()}.</p>
+            <p className="px-4 pt-2 text-xs font-bold text-cyan">Pre-race: {opensText(board.rounds).toLowerCase()}.</p>
           )}
           {racingHere && heat.state === "OPEN" && (
             <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this GP: you can only back yourself to Win{through === 1 ? "" : " or Progress"}.</p>

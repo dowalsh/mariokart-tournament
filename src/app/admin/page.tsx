@@ -21,7 +21,6 @@ import { WII_NAME_MAX } from "@/lib/wii";
 // what's waiting on you, plus the same controls in one place. See components/Staff.tsx.
 const TABS = ["To do", "Races", "People", "Night"] as const;
 type Tab = (typeof TABS)[number];
-const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 export default function AdminPage() {
   const { data: me } = useMe();
@@ -329,7 +328,6 @@ function SettingsTab({ data }: { data: Admin }) {
     target: (ev.targetCents / 100).toString(),
     budget: (ev.riskBudgetCents / 100).toString(),
     stakes: ev.stakeButtonsCents.map((c) => (c / 100).toString()),
-    startsAt: ev.startsAt ? toLocalInput(new Date(ev.startsAt)) : "",
     wii1Name: ev.wii1Name,
     wii2Name: ev.wii2Name,
     leaderboardBy: ev.leaderboardBy,
@@ -347,10 +345,6 @@ function SettingsTab({ data }: { data: Admin }) {
         {field("REVOLUT LINK", s.revolutUrl, (v) => setS({ ...s, revolutUrl: v }), "rev")}
         {field("FUNDRAISING TARGET (€)", s.target, (v) => setS({ ...s, target: v }), "target")}
         {field("RISK BUDGET (€)", s.budget, (v) => setS({ ...s, budget: v }), "budget")}
-        <div>
-          <label className="label" htmlFor="starts">START TIME (OPTIONAL, SHOWN BEFORE THE NIGHT STARTS)</label>
-          <input id="starts" type="datetime-local" className="input" value={s.startsAt} onChange={(e) => setS({ ...s, startsAt: e.target.value })} />
-        </div>
         <div>
           <label className="label" htmlFor="track">TIME TRIAL TRACK (EVERYONE DOES THE SAME ONE)</label>
           <input id="track" className="input" placeholder="e.g. Rainbow Road" maxLength={TRACK_MAX} value={s.trialTrack} onChange={(e) => setS({ ...s, trialTrack: e.target.value })} />
@@ -389,7 +383,6 @@ function SettingsTab({ data }: { data: Admin }) {
                     targetCents: toCents(s.target),
                     riskBudgetCents: toCents(s.budget),
                     stakeButtonsCents: s.stakes.map(toCents),
-                    startsAt: s.startsAt ? new Date(s.startsAt).toISOString() : null,
                     wii1Name: s.wii1Name,
                     wii2Name: s.wii2Name,
                     leaderboardBy: s.leaderboardBy,

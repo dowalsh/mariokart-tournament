@@ -313,8 +313,8 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - The event starts in **pre-race** mode. An admin taps **Start the night** (admin panel, Night) to open betting and racing. An admin can switch back to pre-race if it was started by mistake; open bets stay as they are.
 - **Allowed in pre-race:** sign-ups, approvals, top-ups, photos, racer list, settings, roles, drafting and publishing Round 1 (heats and opening odds are visible).
 - **Off in pre-race:** betting, Start race (lock), submitting results. Bet buttons show greyed out.
-- **Optional start time** in settings, shown as "Betting opens at 20:00" on phones (a banner) and the TV.
-- **TV in pre-race:** a "Starts soon" screen with a large QR code, the charity total, the start time and everyone on the Racers list (photos where linked). The ticker runs as normal.
+- **No fixed start time (24/12):** it shifts on the night, so phones (a banner) and the TV stay generic: "Betting opens when the heats are drawn", then once Round 1 is drawn "Betting opens soon".
+- **TV in pre-race:** a "Starts soon" screen with a large QR code, the charity total and everyone on the Racers list (photos where linked). The ticker runs as normal.
 
 ### 7.3 Messages (changed 23/12: part of the bet, no separate shout-outs)
 
