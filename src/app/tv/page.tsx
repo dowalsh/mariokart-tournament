@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { TvBracket } from "@/components/tv/TvBracket";
 import { TvFinale } from "@/components/tv/TvFinale";
 import { TvLeaders } from "@/components/tv/TvLeaders";
-import { TvLineUp, TvThrough } from "@/components/tv/TvRound";
 import { TvSpotlight } from "@/components/tv/TvSpotlight";
 import { TvTicker } from "@/components/tv/TvTicker";
 import { Avatar, byOdds } from "@/components/ui";
@@ -105,8 +104,6 @@ export default function TvPage() {
                   <div key={s} className="h-full w-full shrink-0 overflow-hidden pr-1" aria-hidden={s !== screen}>
                     {h ? <TvHeat heat={h} board={board} />
                       : s === "FINALE" ? <TvFinale board={board} />
-                      : s === "THROUGH" ? <TvThrough board={board} />
-                      : s === "LINEUP" ? <TvLineUp board={board} />
                       : <TvBracket board={board} />}
                   </div>
                 );
