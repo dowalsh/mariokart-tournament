@@ -23,7 +23,7 @@ export type RacerStats = {
   appearances: number;
   level: Level;
   lastYear: number | null; // place in the latest past tournament
-  results: { year: number; place: number | null; racers: number | null }[]; // newest first
+  results: { year: number; place: number | null; racers: number }[]; // newest first
   badges: Badge[];
   history: IqPoint[]; // oldest first, from the first year they raced
 };
@@ -98,7 +98,7 @@ export function pastStats(tournaments: Tournament[], placings: Placing[]): Map<s
       appearances,
       level: LEVELS[Math.min(appearances, LEVELS.length - 1)],
       lastYear: mine.get(latest) ?? null,
-      results: ts.map((t) => ({ year: t.year, place: mine.get(t.year) ?? null, racers: t.estimated ? null : t.racers })),
+      results: ts.map((t) => ({ year: t.year, place: mine.get(t.year) ?? null, racers: t.racers })),
       badges,
       // The same sum as today's Kart IQ, using only the tournaments up to each year.
       history: ts

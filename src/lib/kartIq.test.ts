@@ -39,7 +39,7 @@ describe("past stats", () => {
   it("counts appearances and marks missed years", () => {
     expect(s.get("a")!.level).toBe("Regular");
     expect(s.get("c")).toMatchObject({ level: "N-Plates", lastYear: null, appearances: 1 });
-    expect(s.get("c")!.results).toEqual([{ year: 2024, place: null, racers: 5 }, { year: 2023, place: 5, racers: null }]);
+    expect(s.get("c")!.results).toEqual([{ year: 2024, place: null, racers: 5 }, { year: 2023, place: 5, racers: 11 }]);
   });
 });
 

@@ -92,7 +92,7 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
                 {r.place ? (
                   <span>
                     <b className={r.place === 1 ? "text-gold" : ""}>{ordinal(r.place)}</b>
-                    {r.racers && <span className="ml-2.5 text-muted">of {r.racers}</span>}
+                    <span className="ml-2.5 text-muted">of {r.racers}</span>
                   </span>
                 ) : (
                   <OffGrid />
