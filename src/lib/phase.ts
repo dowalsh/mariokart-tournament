@@ -21,3 +21,6 @@ export const canRace = (status: string, heat: { suddenDeath?: boolean }) =>
 
 /** For before the heats are drawn. Never a clock time: the start tends to shift on the night. */
 export const BETTING_OPENS = "Betting opens when the heats are drawn";
+
+/** The final is drawn. Nothing comes after it, so nothing says "Up next" any more. */
+export const inFinal = (board: { rounds: { label: string }[] }) => board.rounds[board.rounds.length - 1]?.label === "Final";

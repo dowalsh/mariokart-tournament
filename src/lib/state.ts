@@ -228,6 +228,24 @@ async function buildPublicState() {
     .sort((a, b) => +new Date(b.at) - +new Date(a.at))
     .slice(0, 30);
 
+  // The newest bets, for the speech bubbles on the TV. Voided and refunded ones aren't in `bets`.
+  const latestBets = [...bets.values()]
+    .sort((a, b) => +b.createdAt - +a.createdAt)
+    .slice(0, 5)
+    .map((b) => {
+      const u = users.find((x) => x.id === b.userId);
+      return {
+        id: b.id,
+        user: { id: b.userId, name: name(b.userId), photo: u ? photoUrl(u) : null },
+        text: b.messageDeletedAt ? null : b.message,
+        racerName: racerName(b.racerId),
+        line: b.line,
+        stakeCents: b.stakeCents,
+        payoutCents: b.status === "WON" ? b.payoutCents : b.quotedPayoutCents,
+        status: b.status,
+      };
+    });
+
   const lastRound = rounds[rounds.length - 1];
   let champion: string | null = null;
   if (lastRound && lastRound.heats.length === 1 && lastRound.heats[0].state === "APPROVED") {
@@ -295,6 +313,7 @@ async function buildPublicState() {
     rounds: roundViews,
     heats,
     ticker,
+    latestBets,
     timeTrial: {
       open: ev.status === "SETUP" && !rounds.some((r) => r.number === 1),
       ...trial,

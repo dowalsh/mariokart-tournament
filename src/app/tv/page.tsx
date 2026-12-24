@@ -3,6 +3,7 @@ import { hotseatText } from "@/components/Hotseat";
 import { TestBanner } from "@/components/TestBanner";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { TvBets } from "@/components/tv/TvBets";
 import { TvBracket } from "@/components/tv/TvBracket";
 import { TvFinale } from "@/components/tv/TvFinale";
 import { TvRankings } from "@/components/tv/TvRankings";
@@ -13,7 +14,7 @@ import { Avatar, byOdds } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
 import { useBoard, useRacers } from "@/lib/client";
 import { useSpotlight } from "@/lib/useSpotlight";
-import { beforeNight, BETTING_OPENS } from "@/lib/phase";
+import { beforeNight, BETTING_OPENS, inFinal } from "@/lib/phase";
 import { tvScreens } from "@/lib/tvScreens";
 import { formatTime } from "@/lib/timeTrial";
 import { euro, LINE_LABEL } from "@/lib/format";
@@ -130,21 +131,8 @@ export default function TvPage() {
           <aside className="flex min-h-0 flex-col gap-3">
             <WiiMini board={board} slot={screen === "WII1" ? "WII2" : "WII1"} />
             <UpNext board={board} count={1} big />
-            {/* A bet that doesn't fit wraps into a hidden column, so none is ever half shown. */}
-            <div className="flex min-h-0 flex-1 flex-col flex-wrap gap-2 overflow-hidden">
-              {board.ticker.filter((t) => t.kind === "bet").slice(0, 2).map((t) => (
-                <div key={t.id} className="w-full rounded-xl bg-card px-3 py-2 text-[14px] font-bold">{t.text}</div>
-              ))}
-            </div>
-            <div className="flex items-center gap-3 rounded-2xl bg-ink p-3 text-bg">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {qr && <img src={qr} alt="QR code to join" width={96} height={96} />}
-              <div className="flex flex-col">
-                <span className="font-display text-xl italic">SCAN TO JOIN</span>
-                <span className="text-sm font-bold">{shortUrl}</span>
-                <span className="text-xs text-[#4A4870]">€25 Signup Fee - €15 to charity, €10 to bet with!</span>
-              </div>
-            </div>
+            <TvBets board={board} />
+            <TvScan qr={qr} shortUrl={shortUrl} text="SCAN TO JOIN" note="€25 Signup Fee - €15 to charity, €10 to bet with!" />
           </aside>
           )}
         </main>
@@ -166,12 +154,13 @@ function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" })
   const status = !h
     ? ["IDLE", "bg-line text-muted"]
     : h.state === "OPEN"
-      ? ["UP NEXT", "bg-cyan text-bg"]
+      ? [inFinal(board) ? "BETS OPEN" : "UP NEXT", "bg-cyan text-bg"]
       : h.state === "LOCKED"
         ? ["● LIVE", "bg-pink text-bg animate-pulse"]
         : h.state === "TENTATIVE"
           ? ["COMPLETE · TENTATIVE", "bg-gold text-bg"]
           : ["COMPLETE", "bg-go text-bg"];
+  if (!h && inFinal(board)) return null; // nothing else is coming
   const ids = h?.result ? h.result.order : h?.racers.map((r) => r.id) ?? [];
   return (
     <div className="rounded-2xl border-2 border-line bg-panel p-3">
@@ -183,7 +172,7 @@ function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" })
         <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wider ${status[1]}`}>{status[0]}</span>
       </div>
       {h ? (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-0.5">
           {h.track && <div className="truncate text-[15px] font-extrabold text-cyan">{h.track}</div>}
           {ids.map((id, i) => (
             <div key={id} className="flex items-center gap-2 text-[15px]">
@@ -204,12 +193,18 @@ function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" })
 function TvState({ state, lockedBy }: { state: string; lockedBy: string | null }) {
   const m: Record<string, [string, string]> = {
     OPEN: ["BETS OPEN", "text-go"],
-    LOCKED: [`🔒 LOCKED${lockedBy ? ` BY ${lockedBy.toUpperCase()}` : ""}`, "text-orange"],
+    LOCKED: ["🔒 LOCKED", "text-orange"],
     TENTATIVE: ["TENTATIVE RESULT", "text-gold"],
     APPROVED: ["FINAL RESULT", "text-cyan"],
   };
   const [l, c] = m[state] ?? [state, "text-muted"];
-  return <span className={`text-xl font-extrabold tracking-wider ${c}`}>{l}</span>;
+  return (
+    <span className={`shrink-0 whitespace-nowrap text-xl font-extrabold leading-none tracking-wider ${c}`}>
+      {l}
+      {/* Under it, so a long name never pushes the heading onto a second line. */}
+      {state === "LOCKED" && lockedBy && <span className="mt-1 block text-xs leading-none">BY {lockedBy.toUpperCase()}</span>}
+    </span>
+  );
 }
 
 function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
@@ -280,7 +275,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
   );
 }
 
-function TvScan({ qr, shortUrl, text = "SCAN TO BET" }: { qr: string | null; shortUrl: string; text?: string }) {
+function TvScan({ qr, shortUrl, text = "SCAN TO BET", note }: { qr: string | null; shortUrl: string; text?: string; note?: string }) {
   return (
     <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-ink p-2.5 text-bg">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -288,6 +283,7 @@ function TvScan({ qr, shortUrl, text = "SCAN TO BET" }: { qr: string | null; sho
       <div className="flex min-w-0 flex-col">
         <span className="font-display text-lg italic leading-tight">{text}</span>
         <span className="text-[13px] font-bold">{shortUrl}</span>
+        {note && <span className="text-xs leading-tight text-[#4A4870]">{note}</span>}
       </div>
     </div>
   );

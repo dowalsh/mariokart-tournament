@@ -10,7 +10,7 @@ import { Shell } from "@/components/Shell";
 import { quiet, run, StaffBox, useAdminData } from "@/components/Staff";
 import { Confirm, Empty, Sheet } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
-import { beforeNight } from "@/lib/phase";
+import { beforeNight, inFinal } from "@/lib/phase";
 import { useBoard, useMe } from "@/lib/client";
 import type { PublicState } from "@/lib/state";
 
@@ -106,7 +106,7 @@ function Now() {
                   : "No open heats right now."
                 : beforeNight(board.event.status) && board.heats.length === 0
                   ? notYet
-                  : `Nothing on ${board.event.wiiNames[tab]}. Waiting for the next round.`}
+                  : `Nothing on ${board.event.wiiNames[tab]}.${inFinal(board) ? "" : " Waiting for the next round."}`}
             </Empty>
           </div>
         ) : (
@@ -139,8 +139,12 @@ function RaceControls({ board }: { board: PublicState }) {
     <StaffBox role="ADMIN" title="Race controls" fold className="mx-4 mt-4">
       <h3 className="label mb-2">NOW RACING</h3>
       <NowRacing board={board} />
-      <h3 className="label mb-2 mt-5">UP NEXT</h3>
-      <QueueEditor board={board} />
+      {(!inFinal(board) || board.upNext.length > 0) && (
+        <>
+          <h3 className="label mb-2 mt-5">{inFinal(board) ? "WAITING FOR A WII" : "UP NEXT"}</h3>
+          <QueueEditor board={board} />
+        </>
+      )}
       <div className="mt-5 grid grid-cols-2 gap-2">
         <Btn className="btn-staff px-2 text-sm" onClick={() => setCustom(true)}>Custom race</Btn>
         <Btn className="btn-pink px-2 text-sm" onClick={() => setFreeze(true)}>Freeze betting</Btn>

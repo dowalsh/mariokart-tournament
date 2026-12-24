@@ -14,7 +14,7 @@ import { Confirm, Sheet, StateBadge } from "@/components/ui";
 import { useBoard, useMe } from "@/lib/client";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
 import { nextUp, type Place } from "@/lib/nextUp";
-import { beforeNight, PHASE, TRACK_MAX } from "@/lib/phase";
+import { beforeNight, inFinal, PHASE, TRACK_MAX } from "@/lib/phase";
 import type { PublicState } from "@/lib/state";
 import { TV_SECONDS_MAX, TV_SECONDS_MIN } from "@/lib/tvScreens";
 import { WII_NAME_MAX } from "@/lib/wii";
@@ -111,7 +111,9 @@ function RacesTab({ data, board }: { data: Admin; board: PublicState }) {
       <SuddenDeathRound data={data} board={board} />
       <NextRound data={data} />
       <Card id="wiis" title="Now racing"><NowRacing board={board} /></Card>
-      <Card title={`Up next (${board.upNext.length})`}><QueueEditor board={board} /></Card>
+      {(!inFinal(board) || board.upNext.length > 0) && (
+        <Card title={`${inFinal(board) ? "Waiting for a Wii" : "Up next"} (${board.upNext.length})`}><QueueEditor board={board} /></Card>
+      )}
       <FoldCard title="Custom race (tie-breaker, knockout, anything)"><CustomRace data={data} names={board.event.wiiNames} /></FoldCard>
       {published.map((r) => (
         <FoldCard key={r.id} title={r.label === "Final" ? "Final" : `${r.label}${r.label.endsWith("s") ? "" : " heats"}`}>

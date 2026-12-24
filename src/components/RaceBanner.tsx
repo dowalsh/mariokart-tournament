@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useBoard, useMe } from "@/lib/client";
 import { myRace } from "@/lib/myRace";
+import { inFinal } from "@/lib/phase";
 
 /** Tells a racer their race is coming. Tapping it opens that Wii on the Racing page. */
 export function RaceBanner() {
@@ -17,7 +18,7 @@ export function RaceBanner() {
       href={`/?wii=${n}`}
       className={`flex items-center justify-center gap-2 px-4 text-center font-extrabold text-bg ${now ? "bg-go py-3 text-base" : "bg-gold py-2 text-sm"}`}
     >
-      <span>{now ? `Your Race Up Next: GO TO ${name.toUpperCase()} NOW` : `Your race soon: go to ${name}`}</span>
+      <span>{now ? `${inFinal(board) ? "Your Race" : "Your Race Up Next"}: GO TO ${name.toUpperCase()} NOW` : `Your race soon: go to ${name}`}</span>
       <span aria-hidden>→</span>
     </Link>
   );
