@@ -1,4 +1,5 @@
 // The pages of the phone bracket: one for each round that's published, then the ones still to come.
+import { roundLabel } from "./raceName";
 import type { PublicState } from "./state";
 
 type Round = Pick<PublicState["rounds"][number], "id" | "label" | "heatIds">;
@@ -14,8 +15,7 @@ export function bracketPages(rounds: Round[]): BracketPage[] {
   let n = rounds[rounds.length - 1].heatIds.length;
   for (let number = rounds.length + 1; n > 1; number++) {
     n = Math.ceil(n / 2);
-    const label = n === 1 ? "Final" : n === 2 ? "Semi-finals" : n <= 4 ? "Quarter-finals" : `Round ${number}`;
-    pages.push(page(`next-${number}`, label, null));
+    pages.push(page(`next-${number}`, roundLabel(n, number), null));
   }
   return pages;
 }
