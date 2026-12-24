@@ -24,7 +24,7 @@ export function TvFinale({ board }: { board: PublicState }) {
     );
   return (
     <div className="flex h-full flex-col">
-      <h1 className="shrink-0 text-center font-display text-5xl italic leading-tight text-gold [text-shadow:4px_4px_0_#FF3D8B]">🏆 CHAMPION 🏆</h1>
+      <h1 className="shrink-0 text-center font-display text-5xl italic leading-tight text-gold [text-shadow:4px_4px_0_#FF3D8B]">🏆 FINAL RESULTS 🏆</h1>
       <div className="grid min-h-0 flex-1 items-end gap-3 px-2" style={{ gridTemplateColumns: order.length > 3 ? "1fr 1.25fr 1fr 0.9fr" : "1fr 1.25fr 1fr" }}>
         {STEPS.map((s) => {
           const r = racer(order[s.at]);
