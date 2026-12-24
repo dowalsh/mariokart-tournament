@@ -34,7 +34,7 @@ export default function RacersPage() {
           {heading("lastYear", "Last year")}
           {heading("kartIq", "Kart IQ")}
         </div>
-        {rows.length === 0 && <div className="pt-4"><Empty>{racing ? "Nobody has claimed their racer yet." : "No racers yet."}</Empty></div>}
+        {rows.length === 0 && <div className="pt-4"><Empty>{racing ? "Nobody is in the draw yet." : "No racers yet."}</Empty></div>}
         <ul>
           {rows.map((r) => (
             <li key={r.id} className={`${COLS} border-b py-2.5 ${r.racing ? "border-line" : "border-dashed border-line2 opacity-45"}`}>

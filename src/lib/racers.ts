@@ -2,7 +2,7 @@
 // racers list and profiles. No balances or bets in here.
 import { prisma } from "./db";
 import { NEW_RACER, pastStats } from "./kartIq";
-import { racingCheck } from "./racing";
+import { inDraw, racerLabel, racingCheck } from "./racing";
 import { photoUrl } from "./state";
 
 export type RacerRow = Awaited<ReturnType<typeof getRacers>>[number];
@@ -11,7 +11,7 @@ export async function getRacers() {
   const [list, tournaments, placings, round1] = await Promise.all([
     prisma.racerListEntry.findMany({
       orderBy: { name: "asc" },
-      select: { id: true, name: true, kartIqSet: true, user: { select: { id: true, status: true, photoVersion: true } } },
+      select: { id: true, name: true, kartIqSet: true, drawOverride: true, pretend: true, user: { select: { id: true, status: true, photoVersion: true } } },
     }),
     prisma.pastTournament.findMany(),
     prisma.pastResult.findMany(),
@@ -28,10 +28,11 @@ export async function getRacers() {
       kartIq: exact === null ? null : Math.round(exact),
       kartIqExact: exact,
       id: r.id,
-      name: r.name,
+      name: racerLabel(r),
+      realName: r.name,
       photo: u && photoUrl(u),
       userId: u?.id ?? null,
-      racing: racing({ id: r.id, claimed: !!u }),
+      racing: racing({ id: r.id, inDraw: inDraw(r) }),
     };
   });
 }

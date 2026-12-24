@@ -1,6 +1,7 @@
 // The Feed: every bet, with its message if it has one, newest first. One heat's
 // share of it is that heat's thread. One person's share is their "My bets".
 import { prisma } from "./db";
+import { racerLabel } from "./racing";
 import { photoUrl } from "./state";
 
 export type Feed = Awaited<ReturnType<typeof getFeed>>;
@@ -17,7 +18,7 @@ export async function getFeed({ heatId, userId, limit = FEED_MAX }: { heatId?: s
       take: take + 1,
       include: { user: { select: userSelect }, heat: { select: { number: true, label: true, roundId: true } } },
     }),
-    prisma.racerListEntry.findMany({ select: { id: true, name: true } }),
+    prisma.racerListEntry.findMany({ select: { id: true, name: true, pretend: true } }),
   ]);
   const person = (u: { id: string; displayName: string; photoVersion: number }) => ({ id: u.id, name: u.displayName, photo: photoUrl(u) });
   const all = bets.map((b) => ({
@@ -28,7 +29,7 @@ export async function getFeed({ heatId, userId, limit = FEED_MAX }: { heatId?: s
     bet: {
       heatLabel: b.heat.label ?? (b.heat.roundId ? `Heat ${b.heat.number}` : "Custom race"),
       racerId: b.racerId,
-      racerName: racers.find((r) => r.id === b.racerId)?.name ?? "?",
+      racerName: racers.filter((r) => r.id === b.racerId).map(racerLabel)[0] ?? "?",
       line: b.line,
       stakeCents: b.stakeCents,
       payoutCents: b.status === "WON" ? b.payoutCents : b.quotedPayoutCents,

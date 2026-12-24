@@ -14,6 +14,6 @@ export async function GET() {
   return NextResponse.json(
     racers
       .filter((r) => r.appearances > 0 || !claimed.has(r.id))
-      .map((r) => ({ id: r.id, name: r.name, claimed: claimed.has(r.id), years: r.results.filter((x) => x.place).map((x) => x.year) })),
+      .map((r) => ({ id: r.id, name: r.realName, claimed: claimed.has(r.id), years: r.results.filter((x) => x.place).map((x) => x.year) })),
   );
 }

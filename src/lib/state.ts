@@ -2,7 +2,7 @@
 import { trialView } from "./timeTrial";
 import { NEW_KART_IQ } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
-import { racingCheck } from "./racing";
+import { DRAW_USER, inDraw, racerLabel, racingCheck } from "./racing";
 import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { wiiNames } from "./wii";
@@ -63,7 +63,7 @@ async function buildPublicState() {
     getEvent(),
     charityCents(),
     prisma.user.findMany({ where: { status: { not: "REJECTED" } }, select: { ...userSelect, racerListEntryId: true } }),
-    prisma.racerListEntry.findMany({ orderBy: { name: "asc" }, include: { timeTrial: true } }),
+    prisma.racerListEntry.findMany({ orderBy: { name: "asc" }, include: { timeTrial: true, ...DRAW_USER } }),
     prisma.round.findMany({
       where: { status: "PUBLISHED", number: { gt: SD_ROUND } },
       orderBy: { number: "asc" },
@@ -98,7 +98,7 @@ async function buildPublicState() {
   const racing = racingCheck(rounds.find((r) => r.number === 1)?.heats ?? null);
   const racers = racerRows.map((r) => {
     const u = users.find((x) => x.racerListEntryId === r.id && x.status === "APPROVED");
-    return { id: r.id, name: r.name, photo: u ? photoUrl(u) : null, userId: u?.id ?? null, racing: racing({ id: r.id, claimed: !!u }) };
+    return { id: r.id, name: racerLabel(r), photo: u ? photoUrl(u) : null, userId: u?.id ?? null, racing: racing({ id: r.id, inDraw: inDraw(r) }) };
   });
   const racerName = (id: string | null | undefined) => racers.find((r) => r.id === id)?.name ?? "?";
 
@@ -236,6 +236,7 @@ async function buildPublicState() {
     upNext,
     event: {
       status: ev.status,
+      test: ev.testFrom !== null,
       startsAt: ev.startsAt,
       trialTrack: ev.trialTrack,
       wiiNames: wiiNames(ev),
@@ -271,8 +272,8 @@ async function buildPublicState() {
     timeTrial: {
       open: ev.status === "SETUP" && !rounds.some((r) => r.number === 1),
       ...trialView(
-        racerRows.filter((r) => r.racing).map((r) => ({
-          id: r.id, name: r.name, ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null, by: r.timeTrial ? name(r.timeTrial.enteredById) : null,
+        racerRows.filter(inDraw).map((r) => ({
+          id: r.id, name: racerLabel(r), ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null, by: r.timeTrial ? name(r.timeTrial.enteredById) : null,
         })),
         customHeats.filter((h) => h.suddenDeath).map((h) => ({
           id: h.id, racerIds: h.racerIds, through: h.through, order: h.state === "APPROVED" ? h.results[0]?.order ?? null : null,
@@ -362,7 +363,7 @@ export async function getAdminState() {
   const [ev, users, list, topUps, rounds, cashOuts, events, openBets, messageBets] = await Promise.all([
     getEvent(),
     prisma.user.findMany({ orderBy: { createdAt: "asc" }, include: { racerListEntry: true } }),
-    prisma.racerListEntry.findMany({ orderBy: { name: "asc" } }),
+    prisma.racerListEntry.findMany({ orderBy: { name: "asc" }, include: DRAW_USER }),
     prisma.topUpRequest.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" } }),
     prisma.round.findMany({ orderBy: { number: "asc" }, include: { heats: { orderBy: { number: "asc" } } } }),
     prisma.cashOut.findMany({ orderBy: { createdAt: "asc" } }),
@@ -455,12 +456,14 @@ export async function getAdminState() {
     topUps: topUps.map((t) => ({ id: t.id, userId: t.userId, name: name(t.userId), amountCents: t.amountCents, at: t.createdAt })),
     racerList: list.map((e) => ({
       id: e.id,
-      name: e.name,
+      name: racerLabel(e),
+      realName: e.name,
+      pretend: e.pretend,
       rating: ratingOf(e.id),
       kartIq: Math.round((iqs.get(e.id)?.kartIq ?? NEW_KART_IQ) * 10) / 10,
       kartIqSet: iqs.get(e.id)?.set ?? false, // by an admin, not from past results
       raced: iqs.get(e.id)?.worked != null,
-      racing: e.racing,
+      racing: inDraw(e),
       linkedTo: linkedTo(e.id)?.displayName ?? null,
       linkedUserId: linkedTo(e.id)?.id ?? null,
       pendingClaims: pendingClaims(e.id),

@@ -22,7 +22,7 @@ export function Avatar({ user, size = 30 }: { user?: { id: string; name: string;
       className="flex shrink-0 items-center justify-center rounded-lg font-display text-bg"
       style={{ width: size, height: size, background: color, fontSize: size * 0.46 }}
     >
-      {user.name.slice(0, 1).toUpperCase()}
+      {user.name.replace(/^T: /, "").slice(0, 1).toUpperCase()}
     </div>
   );
 }

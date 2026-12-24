@@ -82,6 +82,85 @@ async function cancelRoundCheck(admin: Awaited<ReturnType<typeof u>>, roundId: s
   check((await heats()).every((h) => h.state === "OPEN" && h.q.join() === h.openingQ.join()), "published again, with fresh odds");
 }
 
+/** Fill the draw with pretend racers, run a whole night with them, then clear it all. */
+type Account = Awaited<ReturnType<typeof u>>;
+async function testRunCheck(me: Account, bettor: Account, linked: Account) {
+  console.log("14. Test run");
+  await expectError(E.startTest(me, 36), "no test once the night has started");
+  await E.resetNight(me, "RESET");
+  await E.approveSignup(me, me.id);
+  await E.approveSignup(me, bettor.id);
+  await E.setTimeTrials(me, true);
+  await prisma.racerListEntry.updateMany({ data: { drawOverride: null } });
+  while ((await prisma.racerListEntry.count()) < 45) await E.addRacer(me, `Past ${await prisma.racerListEntry.count()}`);
+  await prisma.racerListEntry.updateMany({ data: { drawOverride: null } });
+  // Two real racers: one linked, one put in by hand.
+  await prisma.user.updateMany({ where: { status: "PENDING" }, data: { claimedRacerId: null } });
+  const [mine, byHand] = await prisma.racerListEntry.findMany({ orderBy: { name: "asc" }, take: 2 });
+  await E.approveSignup(me, linked.id, mine.id);
+  await E.updateRacer(me, byHand.id, { racing: true });
+  const racerRows = async () => JSON.stringify(await prisma.racerListEntry.findMany({ orderBy: { id: "asc" } }));
+  const [racersBefore, charityBefore, pastBefore] = [await racerRows(), await charity(), await prisma.pastResult.count()];
+  const { getPublicState, invalidatePublicState } = await import("../src/lib/state");
+  const board = async () => { invalidatePublicState(); return getPublicState(); };
+  await expectError(E.startTest(bettor, 36), "only admins start a test");
+  await expectError(E.startTest(me, 1), "a test can't have fewer than the real racers");
+  await expectError(E.startTest(me, 500), "or more than the list");
+  await expectError(E.startTest(me, 3.5), "or half a racer");
+  await expectError(E.endTest(me), "no test to end yet");
+  await E.submitTime(me, mine.id, "1:20.000");
+  await expectError(E.startTest(me, 36), "a real time blocks a test");
+  await E.removeTime(me, mine.id);
+  const t = await E.startTest(me, 36);
+  check(t.real === 2 && t.pretend === 34, "36 racers: 2 real, 34 pretend");
+  await expectError(E.startTest(me, 36), "one test at a time");
+  let b = await board();
+  const named = () => b.timeTrial.rows.map((r) => ({ ...r, name: b.racers.find((x) => x.id === r.racerId)!.name }));
+  const shown = named();
+  check(b.event.test && shown.length === 36 && shown.filter((r) => r.name.startsWith("T: ")).length === 34, "everyone sees the test, and pretend racers are T: Name");
+  check(shown.filter((r) => r.name.startsWith("T: ")).every((r) => r.ms !== null) && shown.find((r) => r.racerId === mine.id)?.ms === null, "pretend racers have times, real ones set their own");
+  await E.submitTime(me, mine.id, "1:20.000");
+  await E.submitTime(me, byHand.id, "1:21.000");
+  // Someone real signs up as a pretend racer halfway through.
+  const swap = shown.find((r) => r.name.startsWith("T: "))!.racerId;
+  const late = await prisma.user.findFirstOrThrow({ where: { status: "PENDING" } });
+  await E.approveSignup(me, late.id, swap);
+  b = await board();
+  check(b.timeTrial.rows.length === 36 && b.timeTrial.rows.find((r) => r.racerId === swap)?.ms === null && !b.racers.find((r) => r.id === swap)!.name.startsWith("T: "), "a real sign-up takes over their pretend racer, without the made-up time");
+  await E.submitTime(me, swap, "1:22.000");
+  const sdRound = () => prisma.round.findUniqueOrThrow({ where: { number: E.SD_ROUND }, include: { heats: { orderBy: { number: "asc" } } } });
+  await E.setUpSuddenDeath(me);
+  const sdTest = await sdRound();
+  await E.publishRound(me, sdTest.id);
+  await E.topUp(me, bettor.id, 1000);
+  for (const h of (await sdRound()).heats) {
+    await E.placeBet(await u(bettor.id), { heatId: h.id, racerId: h.racerIds[0], line: "WIN", stake: 200 });
+    await E.lockHeat(me, h.id);
+    await E.submitResult(me, h.id, h.racerIds);
+    await E.approveResult(me, h.id);
+  }
+  await E.publishRound(me, (await E.draftRound(me)).id);
+  await E.startNight(me);
+  const testHeat = await prisma.heat.findFirstOrThrow({ where: { round: { number: 1 }, state: "OPEN" } });
+  await E.placeBet(await u(bettor.id), { heatId: testHeat.id, racerId: testHeat.racerIds[0], line: "WIN", stake: 200 }).catch((e) => check(false, (e as Error).message));
+  await E.refundAllOpen(me);
+  await E.nightOver(me);
+  await E.cashOut(await u(bettor.id), 100, "@someone");
+  await E.markPaid(me, (await prisma.cashOut.findFirstOrThrow()).id);
+  await invariants("during the test");
+  await expectError(E.endTest(bettor), "only admins end a test");
+  await E.endTest(me);
+  await invariants("after the test");
+  check((await prisma.heat.count()) + (await prisma.bet.count()) + (await prisma.timeTrial.count()) + (await prisma.cashOut.count()) + (await prisma.round.count()) === 0, "races, bets, times and cash-outs are gone");
+  check((await E.getEvent()).status === "SETUP" && !(await board()).event.test, "back to the phase it started from");
+  check((await u(bettor.id)).balanceCents === 1000 + 1000, "bet money is back, and the real top-up stays");
+  check((await u(late.id)).status === "APPROVED" && (await u(late.id)).racerListEntryId === swap, "the real sign-up stays");
+  const nameless = (s: string) => s.replaceAll(/"name":"[^"]*"/g, "");
+  check(nameless(await racerRows()) === nameless(racersBefore) && (await prisma.pastResult.count()) === pastBefore, "racers and past results are as they were");
+  check((await charity()) === charityBefore + 1500, "the charity total only gained the real sign-up");
+  check((await board()).racers.filter((r) => r.racing).length === 3, "the draw is the 3 real racers");
+}
+
 async function main() {
   assertLocalDb();
   await wipe();
@@ -389,7 +468,7 @@ async function main() {
   check((await charity()) === 3000, "charity counts only the new approvals");
   // Walk-ins have pushed the list past 32, which would need time trials (step 13). Keep 30 racing for now.
   const onList = await prisma.racerListEntry.findMany({ where: { id: { not: linked.racerListEntryId! }, name: { not: "Niamh" } }, orderBy: { createdAt: "asc" } });
-  for (const r of onList.slice(28)) await E.updateRacer(me, r.id, { racing: false });
+  for (const [i, r] of onList.entries()) await E.updateRacer(me, r.id, { racing: i < 28 });
   await E.draftRound(me);
   await invariants("re-approved and Round 1 drafted");
 
@@ -397,7 +476,8 @@ async function main() {
   const showsRacing = async () => new Map((await getRacers()).map((r) => [r.id, r.racing]));
   const claimedIds = (await prisma.user.findMany({ where: { status: "APPROVED", racerListEntryId: { not: null } } })).map((u) => u.racerListEntryId!);
   const preDraw = await showsRacing();
-  check(claimedIds.length > 0 && [...preDraw].every(([id, on]) => on === claimedIds.includes(id)), "a draft doesn't count: before Round 1 is published, racing = claimed profile");
+  const field30 = [linked.racerListEntryId!, ...onList.slice(0, 28).map((r) => r.id)];
+  check(claimedIds.length === 1 && [...preDraw].every(([id, on]) => on === field30.includes(id)), "in the draw: approved and linked, plus whoever an admin put in");
   const csv = "name,2024,2025\nTotal racers,~5,4\nniamh,2,1\nOld Timer,1,\nPetre,3,2";
   const count = await prisma.racerListEntry.count();
   await expectError(E.loadPastResults("name,2025\nTotal racers,4\nNiamh,9", false), "a place past the total is refused");
@@ -413,7 +493,7 @@ async function main() {
   const byName = (name: string) => prisma.racerListEntry.findFirstOrThrow({ where: { name } });
   const [niamh, old] = [await byName("Niamh"), await byName("Old Timer")];
   const rated = async (id: string) => (await loadKartIqs()).get(id)!;
-  check((await rated(niamh.id)).set && !old.racing, "loading results leaves a Kart IQ set by hand; past racers aren't in the draw");
+  check((await rated(niamh.id)).set && old.drawOverride === null, "loading results leaves a Kart IQ set by hand; past racers aren't in the draw");
   await E.setKartIq(me, niamh.id, null);
   check((await rated(niamh.id)).rating === 97.8, "undoing it goes back to past results");
   await expectError(E.setKartIq(bettors[0], niamh.id, 50), "only admins set Kart IQ");
@@ -421,9 +501,16 @@ async function main() {
   check((await rated((await E.addRacer(me, "First Timer")).id)).kartIq === 40, "new racers start on 40");
   const drawn = async () => (await prisma.heat.findMany({ where: { roundId: (await E.draftRound(me)).id } })).flatMap((h) => h.racerIds);
   const first = await drawn();
-  check(first.includes(niamh.id) && !first.includes(old.id), "past racers who aren't racing stay out of the draw");
+  check(first.includes(linked.racerListEntryId!) && !first.includes(old.id), "racers nobody has signed up as stay out of the draw");
   await E.updateRacer(me, old.id, { racing: true });
-  check((await drawn()).includes(old.id), "ticking them as racing puts them in");
+  check((await drawn()).includes(old.id), "an admin can put them in");
+  await E.updateRacer(me, linked.racerListEntryId!, { racing: false });
+  check(!(await drawn()).includes(linked.racerListEntryId!), "and take a linked racer out");
+  await E.updateRacer(me, linked.racerListEntryId!, { racing: true });
+  await E.matchRacer(me, linked.id, null);
+  check(!(await drawn()).includes(linked.racerListEntryId!), "unlinking someone takes their racer out");
+  await E.matchRacer(me, linked.id, linked.racerListEntryId!);
+  check((await drawn()).includes(linked.racerListEntryId!), "linking them puts it back");
   const round1 = await E.draftRound(me);
   const leftOut = claimedIds[0];
   const draftHeats = await prisma.heat.findMany({ where: { roundId: round1.id } });
@@ -453,12 +540,12 @@ async function main() {
   await E.resetNight(me, "RESET");
   await E.approveSignup(me, me.id);
   await E.approveSignup(me, bettor.id);
-  await prisma.racerListEntry.updateMany({ data: { racing: true } });
+  await prisma.racerListEntry.updateMany({ data: { drawOverride: true } });
   while ((await prisma.racerListEntry.count()) < 38) await E.addRacer(me, `Extra ${await prisma.racerListEntry.count()}`);
   // The list can be longer than 38: the rest sit this one out.
   const field = (await prisma.racerListEntry.findMany({ orderBy: { name: "asc" } })).slice(0, 38);
-  await prisma.racerListEntry.updateMany({ where: { id: { notIn: field.map((r) => r.id) } }, data: { racing: false } });
-  check((await prisma.racerListEntry.count({ where: { racing: true } })) === 38, "38 racing");
+  await prisma.racerListEntry.updateMany({ where: { id: { notIn: field.map((r) => r.id) } }, data: { drawOverride: false } });
+  check((await prisma.racerListEntry.count({ where: { drawOverride: true } })) === 38, "38 racing");
   await expectError(E.submitTime(me, field[0].id, "1:20.859"), "no times in pre-event");
   await expectError(E.setTimeTrials(bettor, true), "only admins start time trials");
   await E.setTimeTrials(me, true);
@@ -503,7 +590,7 @@ async function main() {
   await E.saveDraft(me, sdr.id, asDraft((await sdRound()).heats.map((h) => ({ ...h, through: 2 }))));
   await expectError(E.publishRound(me, sdr.id), "30 through + 2 from each race is too many");
   // 2 through from the second race fits once someone else drops out of the draw.
-  await prisma.racerListEntry.update({ where: { id: field[0].id }, data: { racing: false } });
+  await prisma.racerListEntry.update({ where: { id: field[0].id }, data: { drawOverride: false } });
   await E.saveDraft(me, sdr.id, asDraft((await sdRound()).heats.map((h, i) => ({ ...h, through: i ? 2 : 1 }))));
   await expectError(E.publishRound(bettor, sdr.id), "only admins publish sudden death");
   await E.publishRound(me, sdr.id);
@@ -563,6 +650,8 @@ async function main() {
   await E.startNight(me);
   await E.lockHeat(bettor, heat1.id);
   await invariants("after time trials");
+
+  await testRunCheck(me, bettor, linked);
   console.log(`\nCharity total: €${(finalCharity / 100).toFixed(2)}`);
   console.log(failures ? `\n${failures} CHECK(S) FAILED` : "\nAll checks passed.");
   process.exitCode = failures ? 1 : 0;

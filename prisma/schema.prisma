@@ -113,6 +113,7 @@ model Event {
   wii1Name          String      @default("") // what people see WII1 called, e.g. "Big TV"; blank = "Wii 1"
   wii2Name          String      @default("")
   leaderboardBy     LeaderboardBy @default(BALANCE) // what the leaderboard and TV rank by
+  testFrom          EventStatus? // set while a test run is on: the phase to go back to when it ends
   updatedAt         DateTime    @updatedAt
 }
 
@@ -145,13 +146,15 @@ model User {
   @@index([status])
 }
 
-// The racers. The admin's list decides who races; accounts only link to it.
+// The racers. Who races this year goes by linked accounts, plus an admin's changes (lib/racing.ts).
 model RacerListEntry {
   id        String   @id @default(cuid())
   name      String
   rating    Float    @default(5) // unused since Kart IQ took over; drop once the version that reads it is gone
   kartIqSet Float?   // an admin's own Kart IQ (0 to 100); null = worked out from past results
-  racing    Boolean  @default(true) // racing this year; past racers who aren't stay on the list for their stats
+  racing    Boolean  @default(true) // unused since the draw went by linked accounts; drop once the version that reads it is gone
+  drawOverride Boolean? // an admin put them in (true) or took them out (false); null = in if an approved account is linked (lib/racing.ts)
+  pretend   Boolean  @default(false) // in a test run: counts as signed up, and shows as "T: Name"
   createdAt DateTime @default(now())
   user      User?
   past      PastResult[]

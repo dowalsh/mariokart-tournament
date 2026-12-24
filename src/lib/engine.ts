@@ -11,6 +11,7 @@ import * as L from "./lmsr";
 import { sameName, similarRacers } from "./names";
 import { BRACKET, cut, plan, formatTime, parseTime, standings } from "./timeTrial";
 import { beforeNight, canRace, TRACK_MAX } from "./phase";
+import { DRAW_USER, inDraw, racerLabel } from "./racing";
 import { WII_NAME_MAX, wiiNames } from "./wii";
 import { MESSAGE_MAX } from "./format";
 
@@ -207,6 +208,18 @@ export async function updatePhoto(actor: User, photoData: string | null) {
   });
 }
 
+/** A racer with an account is in the draw because of it. A pretend one stops being pretend, and loses the made-up time. */
+async function nowLinked(tx: Tx, racerId: string) {
+  const r = await tx.racerListEntry.findUniqueOrThrow({ where: { id: racerId } });
+  if (r.pretend) await dropTime(tx, racerId);
+  await tx.racerListEntry.update({ where: { id: racerId }, data: { drawOverride: null, pretend: false } });
+}
+
+async function dropTime(tx: Tx, racerId: string) {
+  await tx.timeCorrection.deleteMany({ where: { racerId, status: "PENDING" } });
+  await tx.timeTrial.deleteMany({ where: { racerId } });
+}
+
 /**
  * Approval = "we got your €25". For a racer it also links the account to a racer
  * on the list: `racer` is a list id, "new" (add them to the list by name), or
@@ -237,7 +250,7 @@ export async function approveSignup(actor: User, userId: string, racer?: string 
       data: { status: "APPROVED", approvedAt: new Date(), racerListEntryId: link, isRacer: link ? true : u.isRacer },
     });
     if (res.count !== 1) throw new ActionError("Already handled by another admin.", 409);
-    if (link && u.isRacer) await tx.racerListEntry.update({ where: { id: link }, data: { racing: true } });
+    if (link) await nowLinked(tx, link);
     let renamedFrom: string | undefined;
     if (link && racer !== "new" && link !== u.claimedRacerId) {
       const entry = await tx.racerListEntry.findUnique({ where: { id: link } });
@@ -284,7 +297,7 @@ export async function matchRacer(actor: User, userId: string, entryId: string | 
         where: { id: userId },
         data: { racerListEntryId: entryId, isRacer: entryId ? true : u.isRacer },
       });
-      if (entryId && u.isRacer) await tx.racerListEntry.update({ where: { id: entryId }, data: { racing: true } });
+      if (entryId) await nowLinked(tx, entryId);
     }
     await timeline(tx, "match_racer", actor.id, null, { userId, entryId });
   });
@@ -310,7 +323,7 @@ export type PastUpload = {
  * Load past tournaments: a header of years, a "Total racers" row ("~39" = an
  * estimate) and a row of places per racer, blank for a year they missed.
  * Replaces those years. A Kart IQ an admin set by hand stays as it is. Racers who
- * weren't on the list are added as not racing this year.
+ * weren't on the list are added, but not to the draw.
  * With `check` nothing is saved; it only says what would happen.
  * Past results are fixed, so nothing in the app calls this: scripts/load-past-results.ts does.
  */
@@ -339,7 +352,7 @@ export async function loadPastResults(csv: string, check: boolean): Promise<Past
     await tx.pastTournament.createMany({ data: tournaments });
     const results: { racerId: string; year: number; place: number }[] = [];
     for (const r of rows) {
-      const racerId = r.found?.id ?? (await tx.racerListEntry.create({ data: { name: r.name, racing: false } })).id;
+      const racerId = r.found?.id ?? (await tx.racerListEntry.create({ data: { name: r.name } })).id;
       results.push(...r.places.map((p) => ({ racerId, ...p })));
     }
     await tx.pastResult.createMany({ data: results });
@@ -354,10 +367,10 @@ export async function addRacer(actor: User, name: string) {
   const n = name.trim().slice(0, 40);
   if (!n) throw new ActionError("Enter a name.");
   return run(async (tx) => {
-    const found = await tx.racerListEntry.findFirst({ where: { name: { equals: n, mode: "insensitive" } } });
+    const found = await tx.racerListEntry.findFirst({ where: { name: { equals: n, mode: "insensitive" } }, include: DRAW_USER });
     // Adding a past racer by name means they're racing this year.
-    if (found) return found.racing ? found : tx.racerListEntry.update({ where: { id: found.id }, data: { racing: true } });
-    const e = await tx.racerListEntry.create({ data: { name: n } });
+    if (found) return inDraw(found) ? found : tx.racerListEntry.update({ where: { id: found.id }, data: { drawOverride: true } });
+    const e = await tx.racerListEntry.create({ data: { name: n, drawOverride: true } });
     await timeline(tx, "add_racer", actor.id, null, { name: n });
     return e;
   });
@@ -365,13 +378,19 @@ export async function addRacer(actor: User, name: string) {
 
 export async function updateRacer(actor: User, id: string, data: { name?: string; racing?: boolean }) {
   requireAdmin(actor);
-  const d: { name?: string; racing?: boolean } = {};
-  if (typeof data.racing === "boolean") d.racing = data.racing;
-  if (data.name != null) {
-    if (!data.name.trim()) throw new ActionError("Enter a name.");
-    d.name = data.name.trim().slice(0, 40);
-  }
-  await prisma.racerListEntry.update({ where: { id }, data: d });
+  const name = data.name?.trim().slice(0, 40);
+  if (data.name != null && !name) throw new ActionError("Enter a name.");
+  await run(async (tx) => {
+    const r = await tx.racerListEntry.findUnique({ where: { id }, include: DRAW_USER });
+    if (!r) throw new ActionError("Racer not found", 404);
+    if (name) await tx.racerListEntry.update({ where: { id }, data: { name } });
+    if (typeof data.racing !== "boolean" || data.racing === inDraw(r)) return;
+    // Taking a pretend racer out just ends the pretending.
+    if (r.pretend) await dropTime(tx, id);
+    // Only kept when it differs from what the link says, so later links and unlinks still count.
+    const byLink = inDraw({ ...r, drawOverride: null, pretend: false });
+    await tx.racerListEntry.update({ where: { id }, data: { pretend: false, drawOverride: data.racing === byLink ? null : data.racing } });
+  });
 }
 
 /**
@@ -536,12 +555,12 @@ export async function submitTime(actor: User, racerId: string, text: string) {
   return run(async (tx) => {
     requireApproved(await fresh(tx, actor.id));
     await timesOpen(tx);
-    const racer = await tx.racerListEntry.findUnique({ where: { id: racerId }, include: { timeTrial: true } });
-    if (!racer?.racing) throw new ActionError("That racer isn't racing this year.");
+    const racer = await tx.racerListEntry.findUnique({ where: { id: racerId }, include: { timeTrial: true, ...DRAW_USER } });
+    if (!racer || !inDraw(racer)) throw new ActionError("That racer isn't racing this year.");
     if (racer.timeTrial)
-      throw new ActionError(`${racer.name} already has a time: ${formatTime(racer.timeTrial.ms)}. Tap it to suggest a correction.`, 409);
+      throw new ActionError(`${racerLabel(racer)} already has a time: ${formatTime(racer.timeTrial.ms)}. Tap it to suggest a correction.`, 409);
     await tx.timeTrial.create({ data: { racerId, ms, enteredById: actor.id } });
-    await timeline(tx, "time_trial", actor.id, null, { racer: racer.name, time: formatTime(ms), by: actor.displayName });
+    await timeline(tx, "time_trial", actor.id, null, { racer: racerLabel(racer), time: formatTime(ms), by: actor.displayName });
     return { ms };
   });
 }
@@ -555,7 +574,7 @@ export async function correctTime(actor: User, racerId: string, text: string) {
     await timesOpen(tx);
     const t = await tx.timeTrial.findUnique({ where: { racerId }, include: { racer: true } });
     if (!t) throw new ActionError("That racer has no time to correct yet.", 409);
-    if (t.ms === ms) throw new ActionError(`${t.racer.name}'s time is already ${formatTime(ms)}.`);
+    if (t.ms === ms) throw new ActionError(`${racerLabel(t.racer)}'s time is already ${formatTime(ms)}.`);
     if (await tx.timeCorrection.count({ where: { racerId, ms, status: "PENDING" } }))
       throw new ActionError("Someone has already suggested that time. It's waiting for a marshal or admin.", 409);
     const now = a.role === "MARSHAL" || a.role === "ADMIN";
@@ -564,7 +583,7 @@ export async function correctTime(actor: User, racerId: string, text: string) {
     });
     if (now) await tx.timeTrial.update({ where: { racerId }, data: { ms } });
     await timeline(tx, now ? "time_corrected" : "time_correction", a.id, null, {
-      racer: t.racer.name, from: formatTime(t.ms), to: formatTime(ms), by: a.displayName,
+      racer: racerLabel(t.racer), from: formatTime(t.ms), to: formatTime(ms), by: a.displayName,
     });
     return { approved: now };
   });
@@ -579,7 +598,7 @@ export async function handleCorrection(actor: User, id: string, approve: boolean
     await tx.timeCorrection.update({ where: { id }, data: { status: approve ? "APPROVED" : "REJECTED", handledById: actor.id } });
     if (approve) await tx.timeTrial.update({ where: { racerId: c.racerId }, data: { ms: c.ms } });
     await timeline(tx, approve ? "time_corrected" : "time_correction_rejected", actor.id, null, {
-      racer: c.racer.name, from: formatTime(c.racer.timeTrial.ms), to: formatTime(c.ms), by: actor.displayName,
+      racer: racerLabel(c.racer), from: formatTime(c.racer.timeTrial.ms), to: formatTime(c.ms), by: actor.displayName,
     });
   });
 }
@@ -593,14 +612,14 @@ export async function removeTime(actor: User, racerId: string) {
     if (!t) throw new ActionError("That time is already gone.", 409);
     await tx.timeCorrection.deleteMany({ where: { racerId, status: "PENDING" } });
     await tx.timeTrial.delete({ where: { racerId } });
-    await timeline(tx, "time_removed", actor.id, null, { racer: t.racer.name, time: formatTime(t.ms), by: actor.displayName });
+    await timeline(tx, "time_removed", actor.id, null, { racer: racerLabel(t.racer), time: formatTime(t.ms), by: actor.displayName });
   });
 }
 
-/** Everyone racing this year, fastest first, and the sudden death races if they've been set up. */
+/** Everyone in the draw, fastest first, and the sudden death races if they've been set up. */
 async function trialField(tx: Tx) {
-  const racers = await tx.racerListEntry.findMany({ where: { racing: true }, include: { timeTrial: true } });
-  const field = standings(racers.map((r) => ({ id: r.id, name: r.name, ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null })));
+  const racers = (await tx.racerListEntry.findMany({ include: { timeTrial: true, ...DRAW_USER } })).filter(inDraw);
+  const field = standings(racers.map((r) => ({ id: r.id, name: racerLabel(r), ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null })));
   const races = await tx.heat.findMany({
     where: { suddenDeath: true },
     include: { results: { where: { superseded: false, approvedAt: { not: null } } } },
@@ -621,7 +640,7 @@ export const SD_ROUND = 0;
 async function requireRoom(tx: Tx, races: { racerIds: string[]; through: number }[]) {
   const inRaces = races.flatMap((h) => h.racerIds);
   if (new Set(inRaces).size !== inRaces.length) throw new ActionError("A racer is in two sudden death races.");
-  const through = await tx.racerListEntry.count({ where: { racing: true, id: { notIn: inRaces } } });
+  const through = (await trialField(tx)).field.filter((r) => !inRaces.includes(r.id)).length;
   if (races.some((h) => h.racerIds.length <= h.through)) throw new ActionError("Each sudden death race needs more racers than go through.");
   const places = races.reduce((s, h) => s + h.through, 0);
   if (through + places > BRACKET)
@@ -694,7 +713,7 @@ export async function discardSuddenDeath(actor: User) {
 /** Who goes into the Round 1 draw: the fastest, plus whoever got through sudden death. */
 async function qualifiers(tx: Tx): Promise<string[]> {
   const { field, races } = await trialField(tx);
-  if (field.length < 2) throw new ActionError("Mark at least 2 racers as racing on the racer list first.");
+  if (field.length < 2) throw new ActionError("The draw needs at least 2 racers. Approve sign-ups and link them to their racer first, or start a test run in Admin > Night.");
   if (field.length <= BRACKET) return field.map((r) => r.id);
   // Someone an admin put straight into sudden death doesn't need a time.
   requireAllTimes(field.filter((r) => !races.some((h) => h.racerIds.includes(r.id))));
@@ -1170,7 +1189,7 @@ export async function placeBet(
     await timeline(tx, "bet", user.id, heat.id, {
       betId: bet.id,
       user: user.displayName,
-      racer: racer?.name,
+      racer: racer && racerLabel(racer),
       line: input.line,
       stakeCents,
       payoutCents: qt.payoutCents,
@@ -1479,8 +1498,81 @@ export async function resetNight(actor: User, confirm: string) {
           "claimedRacerId" = COALESCE("racerListEntryId", "claimedRacerId"), "racerListEntryId" = NULL
       WHERE "status" = 'APPROVED'`;
     await tx.user.updateMany({ data: { balanceCents: 0 } });
-    await tx.event.update({ where: { id: "default" }, data: { status: "PRE_EVENT" } });
+    await tx.racerListEntry.updateMany({ data: { pretend: false } });
+    await tx.event.update({ where: { id: "default" }, data: { status: "PRE_EVENT", testFrom: null } });
     await timeline(tx, "night_reset", actor.id, null, {});
+  });
+}
+
+// ---------- test runs ----------
+
+/** History that's about people and their money. It's real even in a test run, so it stays. */
+const REAL_HISTORY = [
+  "signup", "approve_signup", "reject_signup", "match_racer", "set_racer", "set_role", "topup", "adjustment",
+  "add_racer", "set_kart_iq", "settings", "past_results",
+];
+/** Ledger entries that can only come from betting or cashing out. */
+const TEST_MONEY: LedgerType[] = [
+  "BET_STAKE", "BET_FEE", "PAYOUT", "REFUND_STAKE", "REFUND_FEE", "RESETTLE_REVERSAL", "HOUSE_RESULT", "DONATION", "PAID_OUT",
+];
+
+/**
+ * Fill the draw to `racers` with past racers who haven't signed up, as if they had,
+ * each with a made-up time. Real racers in the draw count first. Nothing may have
+ * been timed, raced or bet on yet, so everything endTest clears came from the test.
+ */
+export async function startTest(actor: User, racers: number) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    const ev = await getEvent(tx);
+    if (ev.testFrom) throw new ActionError("A test run is already on. End it first.", 409);
+    if (!beforeNight(ev.status)) throw new ActionError("The night has started, so it's too late for a test run.", 409);
+    const [races, bets, times, cashOuts] = await Promise.all([
+      tx.heat.count({ where: LIVE_HEAT }), tx.bet.count(), tx.timeTrial.count(), tx.cashOut.count(),
+    ]);
+    const real = [races && "races", bets && "bets", times && "time trial times", cashOuts && "cash-outs"].filter(Boolean);
+    if (real.length) throw new ActionError(`There are already ${real.join(" and ")}, and ending a test would delete them. Clear them first.`, 409);
+
+    const list = await tx.racerListEntry.findMany({ include: DRAW_USER });
+    const already = list.filter(inDraw).length;
+    const spare = list.filter((r) => !inDraw(r) && !r.user && r.drawOverride === null);
+    const max = already + spare.length;
+    if (!Number.isInteger(racers) || racers < Math.max(2, already) || racers > max)
+      throw new ActionError(`Pick a number from ${Math.max(2, already)} to ${max}. ${already} real ${already === 1 ? "racer is" : "racers are"} in the draw already.`);
+    const picked = shuffle(spare).slice(0, racers - already).map((r) => r.id);
+    await tx.racerListEntry.updateMany({ where: { id: { in: picked } }, data: { pretend: true } });
+    await tx.timeTrial.createMany({
+      data: picked.map((racerId) => ({ racerId, ms: 100_000 + Math.floor(Math.random() * 50_000), enteredById: actor.id })),
+    });
+    // Any draft was drawn from the old field.
+    await tx.round.deleteMany({ where: { status: "DRAFT" } });
+    await tx.event.update({ where: { id: "default" }, data: { testFrom: ev.status } });
+    await timeline(tx, "test_started", actor.id, null, { racers, pretend: picked.length });
+    return { pretend: picked.length, real: already };
+  });
+}
+
+/** Back to how things were: only sign-ups, top-ups and other changes to people made during the test stay. */
+export async function endTest(actor: User) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    const { testFrom } = await getEvent(tx);
+    if (!testFrom) throw new ActionError("There's no test run on.", 409);
+    await tx.bet.deleteMany();
+    await tx.heat.deleteMany();
+    await tx.round.deleteMany();
+    await tx.cashOut.deleteMany();
+    await tx.timeCorrection.deleteMany();
+    await tx.timeTrial.deleteMany();
+    await tx.ledgerEntry.deleteMany({ where: { type: { in: TEST_MONEY } } });
+    await tx.$executeRaw`
+      UPDATE "User" u
+      SET "balanceCents" = COALESCE((SELECT SUM(l."amountCents") FROM "LedgerEntry" l WHERE l."userId" = u."id"), 0)`;
+    const started = await tx.timelineEvent.findFirst({ where: { type: "test_started" }, orderBy: { createdAt: "desc" } });
+    if (started) await tx.timelineEvent.deleteMany({ where: { createdAt: { gte: started.createdAt }, type: { notIn: REAL_HISTORY } } });
+    await tx.racerListEntry.updateMany({ data: { pretend: false } });
+    await tx.event.update({ where: { id: "default" }, data: { status: testFrom, testFrom: null } });
+    await timeline(tx, "test_ended", actor.id, null, {});
   });
 }
 

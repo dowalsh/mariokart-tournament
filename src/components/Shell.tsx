@@ -7,6 +7,7 @@ import { euro, opensText } from "@/lib/format";
 import { LinkBtn } from "./Btn";
 import { CoinIcon, FaceIcon, HelmetIcon } from "./Icons";
 import { RaceBanner } from "./RaceBanner";
+import { TestBanner } from "./TestBanner";
 import { TimeTrialBanner } from "./TimeTrialBanner";
 import { SettleNotifier } from "./SettleNotifier";
 import { useAdminData } from "./Staff";
@@ -57,6 +58,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="mx-auto flex min-h-screen max-w-md flex-col">
       <div className="checker h-[14px] shrink-0" />
       <div className="sticky top-0 z-30">
+        <TestBanner />
         <header className="flex items-center justify-between bg-panel px-4 py-2.5">
           {user ? (
             <Link href="/me" className="flex flex-col">

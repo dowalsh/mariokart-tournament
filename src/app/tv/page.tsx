@@ -1,4 +1,5 @@
 "use client";
+import { TestBanner } from "@/components/TestBanner";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Bracket } from "@/components/Bracket";
@@ -48,6 +49,7 @@ export default function TvPage() {
     <div className="fixed inset-0 overflow-hidden bg-bg">
       <div style={{ width: 1280, height: 720, transform: `scale(${scale})`, transformOrigin: "top left" }} className="flex flex-col">
         <div className="checker h-4 shrink-0" style={{ backgroundSize: "16px 16px", backgroundPosition: "0 0, 8px 8px" }} />
+        <TestBanner big />
         <header className="flex items-center justify-between bg-panel px-9 py-3.5">
           <div className="flex items-center gap-5">
             {heat && !beforeNight(board.event.status) ? (

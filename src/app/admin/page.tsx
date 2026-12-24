@@ -8,6 +8,7 @@ import { NextRound, Risk } from "@/components/admin/Rounds";
 import { SuddenDeathRound } from "@/components/admin/SuddenDeath";
 import { ToDo, todoCount } from "@/components/admin/ToDo";
 import { Btn, Loading } from "@/components/Btn";
+import { TestBanner } from "@/components/TestBanner";
 import { quiet, run, toCents, useAdminData, type Admin } from "@/components/Staff";
 import { Confirm, Sheet, StateBadge } from "@/components/ui";
 import { useBoard, useMe } from "@/lib/client";
@@ -35,6 +36,7 @@ export default function AdminPage() {
   return (
     <div className="mx-auto max-w-3xl pb-20">
       <div className="h-[14px] bg-violet" />
+      <TestBanner />
       <header className="flex items-center justify-between bg-panel px-4 py-3">
         <Link href="/" className="text-sm font-bold text-muted">← App</Link>
         <h1 className="hud-title text-2xl">ADMIN</h1>
@@ -142,6 +144,7 @@ function NightTab({ data, board }: { data: Admin; board: PublicState }) {
           </>
         )}
       </Card>
+      <TestRun data={data} />
       <Emergency data={data} />
       <SettingsTab data={data} />
       <TimelineTab data={data} board={board} />
@@ -180,6 +183,45 @@ function NightTab({ data, board }: { data: Admin; board: PublicState }) {
         confirmLabel="Night over"
         onClose={() => setConfirm(false)}
         onConfirm={() => quiet(run("nightOver", {}, "Night over").then(() => setConfirm(false)))}
+      />
+    </>
+  );
+}
+
+/** Try the whole night out before the racers have signed up. */
+function TestRun({ data }: { data: Admin }) {
+  const [end, setEnd] = useState(false);
+  const [n, setN] = useState("");
+  const pretend = data.racerList.filter((r) => r.pretend).length;
+  const inDraw = data.racerList.filter((r) => r.racing).length;
+  if (!data.event.testFrom) {
+    if (!beforeNight(data.event.status)) return null;
+    return (
+      <Card title="Test run">
+        <p className="mb-3 text-sm text-muted">
+          Fills the draw with past racers who haven&apos;t signed up, named &quot;T: Name&quot;, each with a made-up time. The {inDraw} already in
+          the draw count towards your number. Any draft round is thrown away. Everyone sees the test until you end it.
+        </p>
+        <form className="flex gap-2" onSubmit={(e) => e.preventDefault()}>
+          <input aria-label="Number of racers" className="input h-11 min-w-0 flex-1 py-1" inputMode="numeric" placeholder="Number of racers, e.g. 36" value={n} onChange={(e) => setN(e.target.value)} />
+          <Btn className="btn-staff" disabled={!/^\d+$/.test(n.trim())} onClick={() => quiet(run("startTest", { racers: Number(n) }, "Test run started").then(() => setN("")))}>Start test</Btn>
+        </form>
+      </Card>
+    );
+  }
+  return (
+    <>
+      <Card title="Test run is on">
+        <p className="mb-3 text-sm text-muted">{inDraw} in the draw, {pretend} of them pretend.</p>
+        <Btn className="btn-pink" onClick={() => setEnd(true)}>End test</Btn>
+      </Card>
+      <Confirm
+        open={end}
+        title="End the test?"
+        body={`Deletes every race, bet, time and cash-out from the test, and puts bet money back. Goes back to ${PHASE[data.event.testFrom].toLowerCase()}. Sign-ups, top-ups and photos stay.`}
+        confirmLabel="End test"
+        onClose={() => setEnd(false)}
+        onConfirm={() => quiet(run("endTest", {}, "Test cleared").then(() => setEnd(false)))}
       />
     </>
   );

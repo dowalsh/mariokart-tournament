@@ -301,7 +301,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.5 Racers, custom races and Revolut cash-out (added 20/12)
 
-- **The admin's Racers list decides who races,** not sign-ups. Round 1 draws everyone on the list who is ticked **In draw** (24/12). Past racers stay on the list unticked, for their stats. Approving someone's claim to a racer, or adding a racer by hand, ticks them. A racer with no linked account still races and can be bet on; they show initials only and an UNLINKED flag in admin.
+- **Who's in the draw (24/12):** anyone who has signed up, been approved and been linked to a racer. Everyone else is out, so past racers stay on the list only for their stats. An admin can take a linked racer out, or put in someone with no account (tick on their profile, or add them by name); linking or unlinking an account clears that. The same list decides who needs a time trial, who sees the "set your time" banner, the size of sudden death and who's Off Grid. A racer with no linked account shows initials only and "no account" in admin.
 - **Approval** is the admin's acknowledgement of the €25. For a racer it also links their account to their racer (one account per racer). The link gives their photo to the racer and applies the self-bet rule. If someone links late, bets they already placed stand.
 - **Every round draw is fully editable:** the app suggests the top 2 from each heat, and the admin can add anyone on the list, type brand new names (which join the list), remove and move racers, and add heats.
 - **Custom races** (Race controls under the heat, or Admin → Races): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from Kart IQ), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
@@ -335,7 +335,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Weight in the odds** (section 11's "rating") = e^(Kart IQ / 20), so 40 is 7.4.
 - **No racer list upload (24/12):** new racers add themselves by joining, past racers find their own name. An admin can still type in someone with no phone from a draw or custom race.
 - **Profile:** photo or initials, experience, Kart IQ, last year, badges, past results. A missed year is *Off Grid*. Someone who has never raced shows "Here for the betting".
-- **Racing this year or not** shows in the Racers table (not racing = faded, dashed) and on the profile ("Not racing this year"), and drives the "Racing this year" filter. Once Round 1 is published: whether they're in it. Before that: whether their profile has been claimed (approved account linked to the racer).
+- **Racing this year or not** shows in the Racers table (not racing = faded, dashed) and on the profile ("Not racing this year"), and drives the "Racing this year" filter. Once Round 1 is published: whether they're in it. Before that: whether they're in the draw.
 - **Experience:** 0 past tournaments Rookie, 1 N-Plates, 2 Regular, 3 Pro, 4 Veteran, 5 or more Legend.
 - **Badges:** Crown (won last year), Champion (won), Finalist (top 4), Most Improved and Most Unimproved (biggest Kart IQ change from last year's tournament, among people who had raced before).
 
@@ -351,6 +351,13 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Sudden death:** an admin drafts it once every racer has a time, in Admin → Races or on the Time Trial page. The draft is random and works like a round's: move racers between races or straight through, add a race, add someone new, set b, redraw, then publish. Until a race starts it can go back to a draft, which refunds its bets; one race can also be edited on its own, like a heat. Each race sends 1 or 2 through, and an admin can change which. With 2 through, bets are Win, Progress and Eliminated as in a heat; with 1, just Win and Eliminated (2nd is out). It runs, betting included, during the time trials phase.
 - **Round 1:** a random draw of everyone who's through. Times don't affect the draw or the odds.
 - **RESET** deletes times and corrections.
+
+### 7.8 Test runs (added 24/12)
+
+- **Admin → Night → Test run:** type a number of racers. Real racers in the draw count first; the rest are past racers nobody has signed up as, picked at random, treated as signed up and shown as "T: Name". Each gets a made-up time from 1:40 to 2:30. Real racers set their own.
+- It only starts before the night, with no times, races, bets or cash-outs yet. Drafts are thrown away. Every screen, the TV included, shows a TEST RUN banner.
+- Someone who really signs up as a pretend racer takes them over, without the made-up time.
+- **End test** deletes every race, bet, time, correction and cash-out, takes their entries out of the ledger, and goes back to the phase it started from. Sign-ups, top-ups, adjustments, Kart IQs, photos and past results stay. RESET ends a test too.
 
 ## 13. To confirm in final review
 

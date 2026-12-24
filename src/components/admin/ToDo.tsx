@@ -26,15 +26,17 @@ const NewRacerTag = () => <span className="rounded bg-orange px-1.5 py-0.5 text-
 export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
   const [ask, setAsk] = useState<Admin["queue"][number] | null>(null);
   const [link, setLink] = useState<string>(""); // racer id, "new", "" (not racing), or "?" (not chosen yet)
+  // Someone signing up is matched to racers' own names, not a test run's "T: Name".
+  const racerList = data.racerList.map((r) => ({ ...r, name: r.realName }));
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   // Someone joining as a new racer may be on the list already under another spelling.
   const lookalikes = (q: Admin["queue"][number]) =>
-    askedAsNew(q) ? similarRacers(q.name, data.racerList.filter((r) => !r.linkedTo)) : [];
+    askedAsNew(q) ? similarRacers(q.name, racerList.filter((r) => !r.linkedTo)) : [];
   const alike = ask ? lookalikes(ask) : [];
-  const alikeLinked = ask && askedAsNew(ask) ? similarRacers(ask.name, data.racerList.filter((r) => r.linkedTo)) : [];
+  const alikeLinked = ask && askedAsNew(ask) ? similarRacers(ask.name, racerList.filter((r) => r.linkedTo)) : [];
   // Linking them to a racer they didn't pick themselves renames that racer (engine: approveSignup).
-  const target = ask && link !== ask.claimedRacerId ? data.racerList.find((r) => r.id === link) : undefined;
-  const nameTaken = !!ask && data.racerList.some((r) => r.id !== link && r.name.toLowerCase() === ask.name.toLowerCase());
+  const target = ask && link !== ask.claimedRacerId ? racerList.find((r) => r.id === link) : undefined;
+  const nameTaken = !!ask && racerList.some((r) => r.id !== link && r.name.toLowerCase() === ask.name.toLowerCase());
   const unpaid = data.cashOuts.filter((c) => !c.paidAt);
   const negative = data.users.filter((u) => u.balanceCents < 0);
   return (
@@ -153,7 +155,7 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
               {link === "?" && <option value="?" disabled>Choose…</option>}
               <option value="">Not racing (betting only)</option>
               <option value="new">New racer: {ask?.name}</option>
-              {data.racerList.map((r) => (
+              {racerList.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name}
                   {r.linkedTo ? ` (linked to ${r.linkedTo})` : ""}

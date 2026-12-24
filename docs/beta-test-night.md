@@ -47,7 +47,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 ## 3. Round 1 (admin, still pre-race)
 
-- [ ] 3.1 Racing → Bracket (or Admin → Races) → Draft Round 1. **Expect:** a random draw of everyone ticked In draw on the Racers list (linked or not) in heats of 3 or 4, with Kart IQs and a worst case per heat.
+- [ ] 3.1 Racing → Bracket (or Admin → Races) → Draft Round 1. **Expect:** a random draw of everyone who's approved and linked to a racer, plus anyone an admin put in, in heats of 3 or 4, with Kart IQs and a worst case per heat.
 - [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
 - [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heat 1 is on Wii 1 and Heat 2 on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
