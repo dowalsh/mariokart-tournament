@@ -30,7 +30,7 @@ export function ResultSheet({ heat, board, mode, onClose }: { heat: HeatView; bo
   }
 
   return (
-    <Sheet open onClose={onClose} title={mode === "edit" ? `Edit Heat ${heat.number} result` : `Heat ${heat.number} result`}>
+    <Sheet open onClose={onClose} title={mode === "edit" ? `Edit ${heat.label} result` : `${heat.label} result`}>
       {mode === "edit" && <div className="mb-3"><StaffTag role="ADMIN" /></div>}
       <p className="mb-3 text-sm text-muted">
         {done ? "Check the order, then submit." : `Tap who finished ${ordinal(order.length + 1)} in the GP standings.`}

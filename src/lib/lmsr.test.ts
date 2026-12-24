@@ -9,6 +9,7 @@ import {
   stakeOdds,
   openingProbs,
   openingQ,
+  openLines,
   pairs,
   prices,
   quote,
@@ -152,3 +153,14 @@ describe("LMSR pricing (spec section 12)", () => {
   });
 });
 
+
+describe("sudden death lines", () => {
+  it("has no Progress, and Win + Eliminated cover everything", () => {
+    expect(openLines(4, true)).toEqual(["WIN", "ELIMINATED"]);
+    expect(openLines(2, true)).toEqual(["WIN", "ELIMINATED"]);
+    expect(openLines(2)).toEqual(["WIN"]);
+    const q = openingQ([30, 20, 10, 5], 10);
+    for (const r of [0, 1, 2, 3])
+      expect(bundlePrice(q, 10, bundle(4, r, "WIN", true)) + bundlePrice(q, 10, bundle(4, r, "ELIMINATED", true))).toBeCloseTo(1, 9);
+  });
+});

@@ -26,7 +26,7 @@ export async function getFeed({ heatId, userId, limit = FEED_MAX }: { heatId?: s
     text: b.messageDeletedAt ? null : b.message,
     at: b.createdAt,
     bet: {
-      heatLabel: b.heat.roundId ? `Heat ${b.heat.number}` : b.heat.label ?? "Custom race",
+      heatLabel: b.heat.label ?? (b.heat.roundId ? `Heat ${b.heat.number}` : "Custom race"),
       racerId: b.racerId,
       racerName: racers.find((r) => r.id === b.racerId)?.name ?? "?",
       line: b.line,

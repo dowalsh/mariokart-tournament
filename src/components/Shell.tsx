@@ -80,7 +80,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
       {board && beforeNight(board.event.status) && (
         <div className="bg-cyan px-4 py-2 text-center text-sm font-extrabold text-bg">
-          {board.event.status === "PRE_EVENT" ? "PRE-EVENT" : board.timeTrial.open ? "TIME TRIALS ARE ON" : "ROUND 1 IS DRAWN"} · {opensText(board.event.startsAt)}
+          {board.event.status === "SETUP" && board.heats.some((h) => h.suddenDeath && !h.noBets && h.state === "OPEN")
+            ? "SUDDEN DEATH · Betting is open"
+            : <>{board.event.status === "PRE_EVENT" ? "PRE-EVENT" : board.timeTrial.open ? "TIME TRIALS ARE ON" : "ROUND 1 IS DRAWN"} · {opensText(board.event.startsAt)}</>}
         </div>
       )}
       {user?.status === "PENDING" && (

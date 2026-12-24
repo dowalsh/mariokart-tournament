@@ -1,6 +1,5 @@
 // Read side: builds the JSON that phones, the TV and the admin panel poll.
 import { trialView } from "./timeTrial";
-import { beforeNight } from "./phase";
 import { NEW_KART_IQ } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
 import { racingCheck } from "./racing";
@@ -9,7 +8,7 @@ import { prisma } from "./db";
 import { wiiNames } from "./wii";
 import { betProfitCents } from "./leaderboard";
 import * as L from "./lmsr";
-import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants } from "./engine";
+import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants, SD_ROUND } from "./engine";
 import type { Heat as HeatRow, Bet, Result, ResultVote } from "@/generated/prisma/client";
 
 const LINES: BetLine[] = ["WIN", "PROGRESS", "ELIMINATED"];
@@ -66,13 +65,17 @@ async function buildPublicState() {
     prisma.user.findMany({ where: { status: { not: "REJECTED" } }, select: { ...userSelect, racerListEntryId: true } }),
     prisma.racerListEntry.findMany({ orderBy: { name: "asc" }, include: { timeTrial: true } }),
     prisma.round.findMany({
-      where: { status: "PUBLISHED" },
+      where: { status: "PUBLISHED", number: { gt: SD_ROUND } },
       orderBy: { number: "asc" },
       include: {
         heats: { orderBy: { number: "asc" }, include: heatInclude },
       },
     }),
-    prisma.heat.findMany({ where: { roundId: null }, orderBy: { createdAt: "asc" }, include: heatInclude }),
+    // Everything outside the bracket: custom races, and sudden death once it's published.
+    prisma.heat.findMany({
+      where: { OR: [{ roundId: null }, { round: { number: SD_ROUND, status: "PUBLISHED" } }] },
+      orderBy: [{ createdAt: "asc" }, { number: "asc" }], include: heatInclude,
+    }),
     prisma.timeCorrection.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" } }),
     prisma.timelineEvent.findMany({
       where: { type: { in: ["bet", "result_approved", "result_submitted", "lock", "result_edited"] } },
@@ -111,7 +114,7 @@ async function buildPublicState() {
           .reduce((s, b) => s + b.stakeCents, 0);
         const lines = Object.fromEntries(
           LINES.map((line) => {
-            const idx = L.bundle(n, r, line);
+            const idx = L.bundle(n, r, line, h.suddenDeath);
             const p = h.q.length ? L.bundlePrice(h.q, h.b, idx) : 1 / n;
             // Odds are what a €5 bet actually gets (spec 4.5), fee not counted.
             const qt = h.q.length ? L.quote(h.q, h.b, idx, DISPLAY_STAKE, ev.feeBps) : null;
@@ -125,7 +128,7 @@ async function buildPublicState() {
       let result = null;
       if (res && (h.state === "TENTATIVE" || h.state === "APPROVED")) {
         const winners = h.bets
-          .filter((b) => lineWins(b.line, b.racerId, res.order))
+          .filter((b) => lineWins(b.line, b.racerId, res.order, h.suddenDeath))
           .map((b) => ({
             betId: b.id,
             userId: b.userId,
@@ -266,7 +269,6 @@ async function buildPublicState() {
         })),
         customHeats.filter((h) => h.suddenDeath).map((h) => ({
           id: h.id, racerIds: h.racerIds, winner: h.state === "APPROVED" ? h.results[0]?.order[0] ?? null : null,
-          redrawable: h.state === "OPEN",
         })),
       ),
       corrections: corrections.map((c) => ({ id: c.id, racerId: c.racerId, ms: c.ms, by: name(c.submittedById) })),
@@ -292,7 +294,7 @@ export async function getMe(userId: string) {
   if (user.status === "PENDING") canBet = { ok: false, reason: "Waiting for approval" };
   else if (user.status === "REJECTED") canBet = { ok: false, reason: "Not approved, talk to an admin" };
   else if (ev.status === "NIGHT_OVER") canBet = { ok: false, reason: "Betting is over" };
-  else if (beforeNight(ev.status)) canBet = { ok: false, reason: "Betting opens when the night starts" };
+  else if (ev.status === "PRE_EVENT") canBet = { ok: false, reason: "Betting opens when the night starts" };
   else if (user.balanceCents <= 0) canBet = { ok: false, reason: "Balance is €0.00, top up with an admin" };
   return {
     user: {
@@ -334,7 +336,7 @@ function betView(b: {
     id: b.id,
     heatId: b.heatId,
     heatNumber: b.heat.number,
-    heatLabel: b.heat.roundId ? `Heat ${b.heat.number}` : b.heat.label ?? "Custom race",
+    heatLabel: b.heat.label ?? (b.heat.roundId ? `Heat ${b.heat.number}` : "Custom race"),
     racerId: b.racerId,
     line: b.line,
     stakeCents: b.stakeCents,
@@ -372,7 +374,7 @@ export async function getAdminState() {
   const customHeats = await prisma.heat.findMany({ where: { roundId: null }, orderBy: { createdAt: "asc" } });
   const openBetIds = new Set(openBets.map((b) => b.id));
 
-  const roundViews = rounds.map((r) => ({
+  const allRounds = rounds.map((r) => ({
     id: r.id,
     number: r.number,
     status: r.status,
@@ -388,15 +390,18 @@ export async function getAdminState() {
     })),
   }));
 
+  const roundViews = allRounds.filter((r) => r.number > SD_ROUND);
+  const suddenDeath = allRounds.find((r) => r.number === SD_ROUND) ?? null;
+
   // Risk meter (spec 4.4): this round, heats still running, and a projection of rounds to come.
   const unsettled = roundViews
     .filter((r) => r.status === "PUBLISHED")
     .flatMap((r) => r.heats)
     .filter((h) => h.state !== "APPROVED")
     .reduce((s, h) => s + h.worstCaseCents, 0);
-  // Custom races with betting that haven't been approved: worst case from their own opening odds.
+  // Custom and sudden death races with betting that haven't been approved: worst case from their own opening odds.
   const customOpen = await prisma.heat.findMany({
-    where: { roundId: null, noBets: false, state: { not: "APPROVED" } },
+    where: { OR: [{ roundId: null }, { round: { number: SD_ROUND, status: "PUBLISHED" } }], noBets: false, state: { not: "APPROVED" } },
     select: { b: true, openingQ: true, racerIds: true },
   });
   const customCents = customOpen
@@ -474,9 +479,10 @@ export async function getAdminState() {
       revolutHandle: u.revolutHandle,
     })),
     rounds: roundViews,
+    suddenDeath,
     risk: {
       budgetCents: ev.riskBudgetCents,
-      draftCents: draft ? draft.heats.reduce((s, h) => s + h.worstCaseCents, 0) : 0,
+      draftCents: [draft, suddenDeath?.status === "DRAFT" ? suddenDeath : null].reduce((sum, r) => sum + (r?.heats ?? []).reduce((s, h) => s + h.worstCaseCents, 0), 0),
       unsettledCents: unsettled,
       customCents,
       projectedLaterCents: projectedLater,

@@ -38,9 +38,11 @@ it("follows the sudden death races once they're drawn", () => {
   const field = Array.from({ length: 35 }, (_, i) => racer(`r${i}`, 80000 + i));
   const before = trialView(field, []);
   expect(before.rows.map((r) => r.status).slice(30)).toEqual(["THROUGH", ...Array(4).fill("SUDDEN_DEATH")]);
-  const race = { id: "h", racerIds: ["r31", "r32", "r33", "r34"], winner: "r33", redrawable: false };
+  const race = { id: "h", racerIds: ["r31", "r32", "r33", "r34"], winner: "r33" };
   const after = trialView(field, [race]);
   expect(after.rows.map((r) => r.status).slice(31)).toEqual(["OUT", "OUT", "THROUGH", "OUT"]);
   expect(after.stale).toBe(false);
+  expect(after.cut).toEqual({ through: 31, races: 1, suddenDeath: 4 });
+  expect(trialView(field, [{ ...race, racerIds: ["r33", "r34"] }]).cut).toEqual({ through: 33, races: 1, suddenDeath: 2 });
   expect(trialView(field.map((r) => (r.id === "r34" ? { ...r, ms: 1 } : r)), [race]).stale).toBe(true);
 });

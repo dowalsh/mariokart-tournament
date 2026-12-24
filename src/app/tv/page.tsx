@@ -171,6 +171,7 @@ function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" })
               {h.result && <span className={`w-5 text-center font-display ${rankColor[i] ?? "text-muted"}`}>{i + 1}</span>}
               <Avatar user={racer(id)} size={22} />
               <span className={`truncate font-bold ${h.result && i >= (h.suddenDeath ? 1 : 2) ? "text-muted" : ""}`}>{racer(id)?.name}</span>
+              {h.suddenDeath && !h.result && !h.noBets && <span className="ml-auto shrink-0 font-display text-gold">{h.racers.find((r) => r.id === id)?.lines.WIN.odds}</span>}
             </div>
           ))}
         </div>
@@ -223,35 +224,26 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
       </div>
     );
   }
-  if (heat.suddenDeath)
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="font-display text-2xl italic text-orange">THE WINNER GOES INTO ROUND 1. EVERYONE ELSE IS OUT.</p>
-        {heat.racers.map((r) => (
-          <div key={r.id} className="flex items-center gap-4 rounded-2xl bg-card px-4 py-3">
-            <Avatar user={user(r.id)} size={64} />
-            <span className="truncate text-4xl font-extrabold">{user(r.id)?.name}</span>
-          </div>
-        ))}
-      </div>
-    );
   const sorted = heat.racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents);
+  const sd = heat.suddenDeath;
+  const cols = sd ? "grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px]" : "grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px_90px]";
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px_90px] gap-3 px-3 text-xs font-extrabold tracking-wider text-muted">
+      {sd && <p className="font-display text-xl italic text-orange">THE WINNER GOES INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
+      <div className={`grid ${cols} gap-3 px-3 text-xs font-extrabold tracking-wider text-muted`}>
         <span /><span /><span className="text-cyan">THE FIELD</span><span className="text-right">MONEY ON</span>
-        <span className="text-center">WIN</span><span className="text-center">PROGRESS</span><span className="text-center">ELIM.</span>
+        <span className="text-center">WIN</span>{!sd && <span className="text-center">PROGRESS</span>}<span className="text-center">ELIM.</span>
       </div>
       {sorted.map((r, i) => (
         <div key={r.id}>
-          {i === 2 && (
+          {i === (sd ? 1 : 2) && (
             <div className="mb-2 flex items-center gap-3 px-1">
               <div className="flex-1 border-t-4 border-dashed border-gold" />
-              <span className="text-sm font-extrabold tracking-[0.14em] text-gold">TOP 2 PROGRESS</span>
+              <span className="text-sm font-extrabold tracking-[0.14em] text-gold">{sd ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
               <div className="flex-1 border-t-4 border-dashed border-gold" />
             </div>
           )}
-          <div className="grid grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px_90px] items-center gap-3 rounded-2xl bg-card px-3 py-2">
+          <div className={`grid ${cols} items-center gap-3 rounded-2xl bg-card px-3 py-2`}>
             <span className={`text-center font-display text-4xl italic ${rankColor[i]}`}>{i + 1}</span>
             <Avatar user={user(r.id)} size={52} />
             <span className="truncate text-3xl font-extrabold">{user(r.id)?.name}</span>
@@ -260,12 +252,12 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
               <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>
             </span>
             <span className="text-center font-display text-2xl text-gold">{r.lines.WIN.odds}</span>
-            <span className="text-center font-display text-2xl text-go">{r.lines.PROGRESS.odds}</span>
+            {!sd && <span className="text-center font-display text-2xl text-go">{r.lines.PROGRESS.odds}</span>}
             <span className="text-center font-display text-2xl">{r.lines.ELIMINATED.odds}</span>
           </div>
         </div>
       ))}
-      <p className="text-sm text-muted">Money on: staked to Win or Progress (+) and to Eliminated (−). Odds for a €5 bet, after the 5% charity fee.</p>
+      <p className="text-sm text-muted">Money on: staked to Win{sd ? "" : " or Progress"} (+) and to Eliminated (−). Odds for a €5 bet, after the 5% charity fee.</p>
     </div>
   );
 }

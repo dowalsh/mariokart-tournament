@@ -337,14 +337,14 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.7 Time trials (added 24/12)
 
-- **Phases:** pre-event (sign-ups, photos, looking at racers) → time trials → live → night over. An admin moves between them in Admin → Night. Betting and the bracket only open when live.
+- **Phases:** pre-event (sign-ups, photos, looking at racers) → time trials → live → night over. An admin moves between them in Admin → Night. The bracket and its betting only open when live; sudden death can be bet on and raced during time trials.
 - **Where:** Racing → Time Trial, left of Bracket. Times open with the time trials phase and close when Round 1 is published or the night starts. The TV shows the ranking during time trials.
 - **Track:** everyone does the same one. An admin names it in Settings.
 - **Logging:** any approved person can log any racer's time. One go each. Digits that are missing (or typed as X) save as 9, so 1:28.5 is 1:28.599.
 - **Corrections:** anyone can suggest one; a marshal or admin approves or rejects it. A marshal's or admin's own correction goes straight in, and they can remove a time logged for the wrong racer.
 - **Banner:** a racer with no time sees a big banner on every phone screen, linking to Time Trial.
 - **Who's through:** 32 go into the bracket. With 32 or fewer racing, everyone does. Above that, sudden death races of up to 4 with 1 winner each fill the last places: 38 racing = 30 through + 8 racing for 2; 35 = 31 + 4 racing for 1. Equal times go to whoever set theirs first.
-- **Sudden death:** an admin draws it on the Time Trial page once every racer has a time. The groups are random, there's no betting, and it can be redrawn until a race starts. It runs during the time trials phase.
+- **Sudden death:** an admin drafts it once every racer has a time, in Admin → Races or on the Time Trial page. The draft is random and works like a round's: move racers between races or straight through, add a race, add someone new, set b, redraw, then publish. Until a race starts it can go back to a draft, which refunds its bets; one race can also be edited on its own, like a heat. Bets are Win or Eliminated only, because just the winner goes through (2nd is out). It runs, betting included, during the time trials phase.
 - **Round 1:** a random draw of everyone who's through. Times don't affect the draw or the odds.
 - **RESET** deletes times and corrections.
 

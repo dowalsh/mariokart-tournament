@@ -47,7 +47,7 @@ export function standings<T extends Entry>(racers: T[]): T[] {
 }
 
 export type TrialStatus = "THROUGH" | "SUDDEN_DEATH" | "OUT" | null;
-type Race = { id: string; racerIds: string[]; winner: string | null; redrawable: boolean };
+type Race = { id: string; racerIds: string[]; winner: string | null };
 
 /** The table everyone sees. Once sudden death is drawn, who's in it comes from the races, not the times. */
 export function trialView<T extends Entry>(racers: T[], races: Race[]) {
@@ -63,12 +63,12 @@ export function trialView<T extends Entry>(racers: T[], races: Race[]) {
   };
   const drawn = races.flatMap((h) => h.racerIds);
   return {
-    cut: c,
+    /** Once drawn, the real numbers: an admin may have changed the races by hand. */
+    cut: races.length ? { through: field.filter((r) => !inRace(r.id)).length, races: races.length, suddenDeath: drawn.length } : c,
     rows: field.map((r, i) => ({ racerId: r.id, ms: r.ms, by: "by" in r ? (r.by as string | null) : null, status: status(r.id, i, r.ms) })),
     missing: field.filter((r) => r.ms === null).length,
     races: races.length,
-    canRedraw: races.every((h) => h.redrawable),
-    /** Times or racers have changed since sudden death was drawn, so different people should be in it. */
+    /** Different people are in it than the times say: they changed since, or an admin edited it. */
     stale: races.length > 0 && (drawn.length !== slowest.length || slowest.some((id) => !drawn.includes(id))),
   };
 }

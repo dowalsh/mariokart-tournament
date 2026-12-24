@@ -3,7 +3,8 @@ import { useId, useState } from "react";
 import { Btn, Loading } from "@/components/Btn";
 import { Corrections } from "@/components/Corrections";
 import { Shell } from "@/components/Shell";
-import { StaffBox } from "@/components/Staff";
+import { SuddenDeathRound } from "@/components/admin/SuddenDeath";
+import { StaffBox, useAdminData } from "@/components/Staff";
 import { toast } from "@/components/Toast";
 import { AvatarLink, Avatar, Confirm, Empty, NameLink, Sheet } from "@/components/ui";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
@@ -53,6 +54,7 @@ function howItWorks(t: Trial) {
 export default function TimeTrialPage() {
   const { data: board } = useBoard();
   const { data: me } = useMe();
+  const { data: admin } = useAdminData();
   const [picked, setPicked] = useState<string | null>(null); // null = not touched, so start on yourself
   const [time, setTime] = useState("");
   const [fixing, setFixing] = useState<string | null>(null);
@@ -123,7 +125,7 @@ export default function TimeTrialPage() {
               {howItWorks(t)}
               {t.open && t.missing > 0 && <b className="text-ink"> {t.missing} still to set a time{t.cut.races > 0 && ", so this can change"}.</b>}
             </p>
-            {user?.role === "ADMIN" && approved && t.open && t.cut.races > 0 && <SuddenDeath t={t} />}
+            {admin && (admin.suddenDeath || (t.open && t.cut.races > 0)) && <StaffBox role="ADMIN" title="Sudden death" fold={admin.suddenDeath?.status !== "DRAFT"}><SuddenDeathRound data={admin} board={board} /></StaffBox>}
             <ol>
               {timed.map((r, i) => {
                 const [label, cls] = r.status ? STATUS[r.status] : ["", ""];
@@ -204,28 +206,5 @@ function FixSheet({ racerId, name, ms, by, marshal, onClose }: { racerId: string
       </Btn>
       {marshal && <Btn className="btn-staff-ghost mt-2 w-full" onClick={() => setRemoving(true)}>Remove this time</Btn>}
     </Sheet>
-  );
-}
-
-/** Admin: draws the sudden death races, and says what's holding them up. */
-function SuddenDeath({ t }: { t: Trial }) {
-  const { races, suddenDeath } = t.cut;
-  const drawn = t.races > 0;
-  return (
-    <StaffBox role="ADMIN" title="Sudden death">
-      <p className="text-sm text-muted">
-        {t.missing > 0
-          ? `Waiting on ${t.missing} more ${t.missing === 1 ? "time" : "times"}. If someone isn't racing, untick In the draw on their profile.`
-          : drawn
-            ? `Drawn. ${races === 1 ? "The winner goes" : "Each winner goes"} through once the result is approved. Then draft Round 1 in Admin, Races.`
-            : `${suddenDeath} racers drawn at random into ${races === 1 ? "1 race" : `${races} races`}, with 1 winner from each. No betting. They go first in Up next.`}
-      </p>
-      {drawn && t.stale && <p className="mt-2 text-sm font-bold text-pink">The times or racers have changed since this was drawn{t.canRedraw ? ". Redraw it." : ", but it's already under way."}</p>}
-      {t.missing === 0 && (!drawn || t.canRedraw) && (
-          <Btn className={`${drawn ? "btn-staff-ghost" : "btn-staff"} mt-3 w-full`} onClick={() => send("suddenDeath", {}, "Sudden death drawn")}>
-            {drawn ? "Redraw sudden death" : "Draw sudden death"}
-          </Btn>
-      )}
-    </StaffBox>
   );
 }

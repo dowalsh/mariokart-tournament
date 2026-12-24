@@ -11,13 +11,13 @@ import { HeatThread } from "./FeedList";
 import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
 import { StaffBox, useAdminData } from "./Staff";
+import { openLines } from "@/lib/lmsr";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
 import { AvatarLink, Confirm, NameLink, StateBadge } from "./ui";
 
 export type HeatView = PublicState["heats"][number];
 type Line = "WIN" | "PROGRESS" | "ELIMINATED";
-const LINES: Line[] = ["WIN", "PROGRESS", "ELIMINATED"];
 
 function MoneyOn({ plus, minus }: { plus: number; minus: number }) {
   return (
@@ -70,8 +70,10 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
   }
 
   const slot = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? heat.wiiSlot : null;
-  // Who is in a sudden death race comes from the times, so it's redrawn on the Time Trial page, not edited here.
-  const canEdit = admin && (heat.state === "APPROVED" || (!heat.suddenDeath && (heat.state === "OPEN" || heat.state === "LOCKED")));
+  const canEdit = admin && (heat.state === "APPROVED" || heat.state === "OPEN" || heat.state === "LOCKED");
+  const open = openLines(heat.racers.length, heat.suddenDeath);
+  const lines: Line[] = heat.suddenDeath ? open : ["WIN", "PROGRESS", "ELIMINATED"];
+  const through = heat.suddenDeath ? 1 : 2;
   const marshalTools = !marshal ? [] : [
     heat.state === "OPEN" && !onWii && approved && !nightOver && !preRace && (
       <Btn key="swap" className="btn-staff w-full" onClick={() => setSwapOpen(true)}>Swap this heat in now</Btn>
@@ -115,19 +117,9 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
 
       {showResult && heat.result ? (
         <ResultView heat={heat} board={board} />
-      ) : heat.suddenDeath ? (
-        <div className="flex flex-col gap-1.5 px-3 pt-1">
-          <p className="px-1 text-sm font-bold text-orange">The winner goes into Round 1. Everyone else is out. No betting on this race.</p>
-          {heat.racers.map((r) => (
-            <div key={r.id} className={`flex items-center gap-2.5 rounded-xl p-2 ${r.id === myRacer ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
-              <AvatarLink user={racer(r.id)} />
-              <NameLink user={racer(r.id)} className="truncate text-[15px] font-extrabold" />
-              {r.id === myRacer && <span className="text-[10px] font-extrabold text-pinksoft">THAT&apos;S YOU</span>}
-            </div>
-          ))}
-        </div>
       ) : (
         <>
+          {heat.suddenDeath && <p className="px-4 pb-2 text-sm font-bold text-orange">The winner goes into Round 1. Everyone else is out.</p>}
           <div className="flex justify-between px-4 pb-1.5 text-[10px] font-bold tracking-[0.08em] text-muted">
             <span>ODDS · €5 PAYS</span>
             <span>MONEY ON</span>
@@ -138,10 +130,10 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
               const mine = !!myRacer && r.id === myRacer;
               return (
                 <div key={r.id}>
-                  {i === 2 && heat.racers.length > 2 && (
+                  {i === through && (
                     <div className="mb-1.5 flex items-center gap-2 px-1">
                       <div className="flex-1 border-t-[3px] border-dashed border-gold" />
-                      <span className="text-[10px] font-extrabold tracking-[0.12em] text-gold">TOP 2 PROGRESS</span>
+                      <span className="text-[10px] font-extrabold tracking-[0.12em] text-gold">{heat.suddenDeath ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
                       <div className="flex-1 border-t-[3px] border-dashed border-gold" />
                     </div>
                   )}
@@ -158,12 +150,12 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
                       </div>
                       <MoneyOn plus={r.plusCents} minus={r.minusCents} />
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {LINES.map((line) => {
+                    <div className={`grid gap-1.5 ${heat.suddenDeath ? "grid-cols-2" : "grid-cols-3"}`}>
+                      {lines.map((line) => {
                         const L = r.lines[line];
                         const blockedOwnGp = racingHere && (r.id !== myRacer || line === "ELIMINATED");
                         const disabled =
-                          heat.state !== "OPEN" || nightOver || preRace || heat.noBets || blockedOwnGp || (heat.racers.length <= 2 && line !== "WIN");
+                          heat.state !== "OPEN" || nightOver || preRace || heat.noBets || blockedOwnGp || !open.includes(line);
                         const style =
                           line === "WIN" ? "bg-gold text-bg" : line === "PROGRESS" ? "bg-go text-[#062014]" : "border-2 border-line2 text-ink";
                         return (
@@ -193,7 +185,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
             <p className="px-4 pt-2 text-xs font-bold text-cyan">Pre-race: {opensText(board.event.startsAt).toLowerCase()}.</p>
           )}
           {racingHere && heat.state === "OPEN" && (
-            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this GP: you can only back yourself to Win or Progress.</p>
+            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this GP: you can only back yourself to Win{heat.suddenDeath ? "" : " or Progress"}.</p>
           )}
         </>
       )}
@@ -286,7 +278,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
           {r.contests.length > 0 && <span className="text-orange">⚑ {r.contests.join(", ")}</span>}
         </p>
       )}
-      {!heat.suddenDeath && (
+      {!heat.noBets && (
       <div className="rounded-xl bg-card p-3">
         <div className="label mb-2">{tentative ? "TENTATIVE PAYOUTS" : "PAYOUTS"}</div>
         {r.payouts.length === 0 ? (

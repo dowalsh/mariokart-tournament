@@ -5,6 +5,7 @@ import { Card, FoldCard } from "@/components/admin/Card";
 import { People } from "@/components/admin/People";
 import { CustomRace, NowRacing, QueueEditor } from "@/components/admin/Races";
 import { NextRound, Risk } from "@/components/admin/Rounds";
+import { SuddenDeathRound } from "@/components/admin/SuddenDeath";
 import { ToDo, todoCount } from "@/components/admin/ToDo";
 import { Btn, Loading } from "@/components/Btn";
 import { quiet, run, toCents, useAdminData, type Admin } from "@/components/Staff";
@@ -73,6 +74,7 @@ function RacesTab({ data, board }: { data: Admin; board: PublicState }) {
   const name = (id: string) => data.racerList.find((r) => r.id === id)?.name ?? "?";
   return (
     <>
+      <SuddenDeathRound data={data} board={board} />
       <NextRound data={data} />
       <Card title="Now racing"><NowRacing board={board} /></Card>
       <Card title={`Up next (${board.upNext.length})`}><QueueEditor board={board} /></Card>
@@ -111,8 +113,8 @@ function NightTab({ data, board }: { data: Admin; board: PublicState }) {
         ) : status === "SETUP" ? (
           <>
             <p className="mb-3 text-sm text-muted">
-              Anyone can log times, and racers without one see a big banner. Sudden death runs now too. You can draft
-              and publish Round 1 so the odds show, but betting and the bracket stay off until you start the night.
+              Anyone can log times, and racers without one see a big banner. Sudden death and its betting run now too. You can draft
+              and publish Round 1 so the odds show, but the bracket and its betting stay off until you start the night.
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <Btn className="btn-go" onClick={() => setStart(true)}>Start the night</Btn>

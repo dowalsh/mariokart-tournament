@@ -220,7 +220,7 @@ model Heat {
   number     Int       // global heat number across the night (0 for custom races)
   label      String?   // custom races: "Tie-breaker" etc.
   noBets     Boolean   @default(false)
-  suddenDeath Boolean  @default(false) // custom race for a last place in Round 1: the winner goes through
+  suddenDeath Boolean  @default(false) // race for a last place in Round 1: only the winner goes through. In round 0, before the bracket
   racerIds   String[]  // RacerListEntry ids, in market order
   state      HeatState @default(DRAFT)
   b          Float     @default(10)

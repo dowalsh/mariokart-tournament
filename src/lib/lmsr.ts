@@ -12,12 +12,19 @@ export function pairs(n: number): [number, number][] {
   return out;
 }
 
-/** Outcome indexes that make up a bet line on racer r. */
-export function bundle(n: number, r: number, line: Line): number[] {
+/** Bets open on a race. In sudden death only the winner goes through, so there's no Progress line.
+ *  With 2 racers in a normal heat both go through, so only Win means anything. */
+export function openLines(n: number, suddenDeath = false): Line[] {
+  if (suddenDeath) return ["WIN", "ELIMINATED"];
+  return n <= 2 ? ["WIN"] : ["WIN", "PROGRESS", "ELIMINATED"];
+}
+
+/** Outcome indexes that make up a bet line on racer r. In sudden death, not winning is out. */
+export function bundle(n: number, r: number, line: Line, suddenDeath = false): number[] {
   const ps = pairs(n);
   const idx: number[] = [];
   ps.forEach(([a, b], k) => {
-    const inPair = a === r || b === r;
+    const inPair = a === r || (b === r && !suddenDeath);
     if (line === "WIN" && a === r) idx.push(k);
     else if (line === "PROGRESS" && inPair) idx.push(k);
     else if (line === "ELIMINATED" && !inPair) idx.push(k);
