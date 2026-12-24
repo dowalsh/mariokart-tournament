@@ -9,6 +9,7 @@ import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
 import { similarRacers } from "@/lib/names";
 import type { getAdminState, PublicState } from "@/lib/state";
+import * as L from "@/lib/lmsr";
 import { WII_NAME_MAX } from "@/lib/wii";
 
 type Admin = Awaited<ReturnType<typeof getAdminState>>;
@@ -298,14 +299,8 @@ function DraftEditor({ draft, data }: { draft: Admin["rounds"][number]; data: Ad
     if (newHeat) move(r.id, newHeat);
     setNewName("");
   }
-  const wc = (h: { racerIds: string[]; b: number }) => {
-    if (h.racerIds.length < 2) return 0;
-    const w = h.racerIds.map((id) => ratings[id] ?? 5);
-    const W = w.reduce((s, x) => s + x, 0);
-    let min = 1;
-    w.forEach((wi, i) => w.forEach((wj, j) => i !== j && (min = Math.min(min, (wi / W) * (wj / (W - wi))))));
-    return h.b * Math.log(1 / min) * 100;
-  };
+  const wc = (h: { racerIds: string[]; b: number }) =>
+    h.racerIds.length < 2 ? 0 : L.worstCaseFromRatings(h.b, h.racerIds.map((id) => ratings[id] ?? L.DEFAULT_RATING)) * 100;
   const roundRisk = heats.reduce((s, h) => s + wc(h), 0);
 
   function move(racerId: string, toHeatId: string) {

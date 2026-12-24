@@ -254,9 +254,9 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 **Board odds (current price):** p_B = S_B / Z. Decimal odds = 0.95 / p_B. Fractional odds = (decimal − 1), rounded **down** to the nearest standard bookmaker fraction (1/10, 1/8, 1/6, 1/5, 1/4, 2/7, 1/3, 2/5, 4/9, 1/2, 8/15, 4/7, 8/13, 4/6, 8/11, 4/5, 5/6, 10/11, Evens, 11/10, 6/5, 5/4, 11/8, 6/4, 13/8, 7/4, 15/8, 2/1, 9/4, 5/2, 11/4, 3/1, 10/3, 7/2, 4/1, 9/2, 5/1, 11/2, 6/1, 13/2, 7/1, 15/2, 8/1, 9/1, 10/1, 11/1, 12/1, 14/1, 16/1, 20/1, 25/1, 33/1, 40/1, 50/1, 66/1, 100/1).
 
-**Opening odds from ratings** (Plackett–Luce, w = rating): P(i 1st, j 2nd) = (w_i / W) × (w_j / (W − w_i)), where W = the sum of the heat's ratings. Initial q_o = b · ln P(o). Equal ratings give every pair 1/12.
+**Opening odds from ratings** (Plackett–Luce, w = rating): P(i 1st, j 2nd) = (w_i / W) × (w_j / (W − w_i)), where W = the sum of the heat's ratings. Then the **2% minimum** (decided 24/12): any pair below 2% is lifted to exactly 2% and the rest are scaled down so they sum to 1 (repeated if that pushes another under 2%). Initial q_o = b · ln P(o), so the LMSR prices (softmax of q/b) open at exactly these values. Equal ratings give every pair 1/12, untouched. Opening prices only: bets can push any price lower, which doesn't raise the worst case. Racers with no rating default to 7.4.
 
-**Worst case per heat** = b × ln(1 / smallest opening pair price). With equal odds: b × ln(12) for a heat of 4 (€24.85 at b = 10) and b × ln(6) for a heat of 3.
+**Worst case per heat** = b × ln(1 / smallest opening pair price), so at most b × ln(50) ≈ 3.91 b with the 2% minimum. With equal odds: b × ln(12) for a heat of 4 (€24.85 at b = 10) and b × ln(6) for a heat of 3.
 
 **House result at settlement** = Σ net stakes − Σ payouts for that heat (excluding voided and refunded bets).
 
@@ -315,7 +315,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ## 13. To confirm in final review
 
-1. Opening odds formula: Plackett–Luce with weight = rating (section 11), and should there be a 2% floor per pair to cap long-shot risk?
+1. ~~Opening odds formula~~ Decided 24/12: Plackett–Luce with weight = rating, plus a 2% minimum per pair (section 11).
 2. Default risk budget of €450, given that the defaults with a full final come to ~€455. Lower the final to b = 20 (≈ €50) to fit, or raise the budget?
 3. The phone screen list in section 7.1 (no objections so far).
 4. A user can make others marshals or admins only if they're an admin (assumed).
