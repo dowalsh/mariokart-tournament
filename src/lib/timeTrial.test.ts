@@ -1,0 +1,46 @@
+import { expect, it } from "vitest";
+import { cut, formatTime, parseTime, standings, trialView } from "./timeTrial";
+
+const read = (s: string) => {
+  const ms = parseTime(s);
+  return ms === null ? null : formatTime(ms);
+};
+
+it("reads a full time, with or without the punctuation", () => {
+  for (const s of ["1:20.859", "120859", "1.20.859", " 1:20,859 "]) expect(read(s)).toBe("1:20.859");
+});
+it("saves missing digits as 9s, like last year's results", () => {
+  const cases = { "1:24.04": "1:24.049", "1:26.9": "1:26.999", "1:28.5XX": "1:28.599", "1:31.xxx": "1:31.999", "1:34": "1:34.999", "2:02": "2:02.999", "12085": "1:20.859", "1:2": "1:29.999", "1": "1:59.999" };
+  for (const [typed, saved] of Object.entries(cases)) expect(read(typed)).toBe(saved);
+});
+it("refuses what can't be a time", () => {
+  for (const s of ["", "abc", "1:75.000", "1:5.2", "1208591", "X:20.859", "-120859", "0:00.000"]) expect(read(s)).toBeNull();
+});
+it("always leaves 32 for the bracket", () => {
+  expect(cut(38)).toEqual({ through: 30, races: 2, suddenDeath: 8 });
+  expect(cut(35)).toEqual({ through: 31, races: 1, suddenDeath: 4 });
+  expect(cut(32)).toEqual({ through: 32, races: 0, suddenDeath: 0 });
+  expect(cut(20)).toEqual({ through: 20, races: 0, suddenDeath: 0 });
+  for (let n = 33; n <= 90; n++) {
+    const c = cut(n);
+    expect(c.through + c.races).toBe(32);
+    expect(c.through + c.suddenDeath).toBe(n);
+    expect(c.suddenDeath).toBeLessThanOrEqual(c.races * 4);
+    expect(c.suddenDeath).toBeGreaterThanOrEqual(c.races * 2);
+  }
+});
+
+const racer = (id: string, ms: number | null, at = 0) => ({ id, name: id, ms, at: ms === null ? null : new Date(at) });
+it("ranks fastest first, ties by who was first, no time last", () => {
+  expect(standings([racer("none", null), racer("late", 90, 2), racer("slow", 99), racer("early", 90, 1)]).map((r) => r.id)).toEqual(["early", "late", "slow", "none"]);
+});
+it("follows the sudden death races once they're drawn", () => {
+  const field = Array.from({ length: 35 }, (_, i) => racer(`r${i}`, 80000 + i));
+  const before = trialView(field, []);
+  expect(before.rows.map((r) => r.status).slice(30)).toEqual(["THROUGH", ...Array(4).fill("SUDDEN_DEATH")]);
+  const race = { id: "h", racerIds: ["r31", "r32", "r33", "r34"], winner: "r33", redrawable: false };
+  const after = trialView(field, [race]);
+  expect(after.rows.map((r) => r.status).slice(31)).toEqual(["OUT", "OUT", "THROUGH", "OUT"]);
+  expect(after.stale).toBe(false);
+  expect(trialView(field.map((r) => (r.id === "r34" ? { ...r, ms: 1 } : r)), [race]).stale).toBe(true);
+});

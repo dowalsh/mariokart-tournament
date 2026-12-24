@@ -319,6 +319,9 @@ async function main() {
   check((await u(me.id)).status === "APPROVED" && (await u(me.id)).balanceCents === 1000, "the admin approves themselves again");
   check((await u(linked.id)).racerListEntryId === linked.racerListEntryId, "approving a racer again links the same racer");
   check((await charity()) === 3000, "charity counts only the new approvals");
+  // Walk-ins have pushed the list past 32, which would need time trials (step 13). Keep 30 racing for now.
+  const onList = await prisma.racerListEntry.findMany({ where: { id: { not: linked.racerListEntryId! }, name: { not: "Niamh" } }, orderBy: { createdAt: "asc" } });
+  for (const r of onList.slice(28)) await E.updateRacer(me, r.id, { racing: false });
   await E.draftRound(me);
   await invariants("re-approved and Round 1 drafted");
 
@@ -356,6 +359,54 @@ async function main() {
   const inRound1 = new Set((await prisma.heat.findMany({ where: { roundId: round1.id } })).flatMap((h) => h.racerIds));
   const postDraw = await showsRacing();
   check(!postDraw.get(leftOut) && [...postDraw].every(([id, on]) => on === inRound1.has(id)), "once Round 1 is published, racing = in Round 1, claimed or not");
+
+  console.log("13. Time trials");
+  const bettor = await u(bettors[0].id);
+  await expectError(E.submitTime(me, niamh.id, "1:20.859"), "no times once Round 1 is published");
+  await E.resetNight(me, "RESET");
+  await E.approveSignup(me, me.id);
+  await E.approveSignup(me, bettor.id);
+  await prisma.racerListEntry.updateMany({ data: { racing: true } });
+  while ((await prisma.racerListEntry.count()) < 38) await E.addRacer(me, `Extra ${await prisma.racerListEntry.count()}`);
+  const field = await prisma.racerListEntry.findMany({ orderBy: { name: "asc" } });
+  check(field.length === 38, "38 racing");
+  await expectError(E.submitTime(await u(bettors[1].id), field[0].id, "1:20.859"), "people waiting for approval can't log times");
+  await expectError(E.submitTime(bettor, field[0].id, "hello"), "nonsense is refused");
+  const slowest = field.length - 1;
+  for (let i = 0; i < slowest; i++) await E.submitTime(bettor, field[i].id, `1:${20 + i}`);
+  const msOf = async (id: string) => (await prisma.timeTrial.findUnique({ where: { racerId: id } }))?.ms;
+  check((await msOf(field[0].id)) === 80999, "a bettor can log anyone's time, and 1:20 saves as 1:20.999");
+  await expectError(E.submitTime(me, field[0].id, "1:10.000"), "one go each");
+  await expectError(E.setUpSuddenDeath(me), "sudden death waits for every time");
+  await expectError(E.draftRound(me), "so does Round 1, with more than 32 racing");
+  await E.submitTime(bettor, field[slowest].id, "2:54");
+  check((await E.correctTime(bettor, field[0].id, "1:20.859")).approved === false && (await msOf(field[0].id)) === 80999, "a correction waits for approval");
+  await expectError(E.correctTime(bettor, field[0].id, "1:20.859"), "the same correction twice is refused");
+  const fix = await prisma.timeCorrection.findFirstOrThrow({ where: { status: "PENDING" } });
+  await expectError(E.handleCorrection(bettor, fix.id, true), "bettors can't approve corrections");
+  await E.handleCorrection(me, fix.id, true);
+  check((await msOf(field[0].id)) === 80859, "approving it changes the time");
+  await expectError(E.handleCorrection(me, fix.id, false), "it can't be handled twice");
+  await expectError(E.setUpSuddenDeath(bettor), "only admins draw sudden death");
+  await expectError(E.draftRound(me), "Round 1 waits for sudden death");
+  await E.setUpSuddenDeath(me);
+  await E.setUpSuddenDeath(me);
+  const sd = await prisma.heat.findMany({ where: { suddenDeath: true } });
+  const inSd = sd.flatMap((h) => h.racerIds);
+  check(sd.length === 2 && sd.every((h) => h.racerIds.length === 4 && h.noBets) && field.slice(30).every((r) => inSd.includes(r.id)), "38 racing: the slowest 8 in 2 races of 4 (redrawing replaces them)");
+  await E.startNight(me);
+  for (const h of sd) {
+    await expectError(E.draftRound(me), "Round 1 waits for both results");
+    await E.lockHeat(bettor, h.id);
+    await E.submitResult(bettor, h.id, h.racerIds.slice().reverse());
+    await E.approveResult(me, h.id);
+  }
+  await expectError(E.setUpSuddenDeath(me), "raced sudden deaths can't be redrawn");
+  const into = await drawn();
+  const winners = sd.map((h) => h.racerIds[3]);
+  check(into.length === 32 && field.slice(0, 30).every((r) => into.includes(r.id)) && winners.every((id) => into.includes(id)), "Round 1 = the fastest 30 plus the 2 winners");
+  check(into.join() !== (await drawn()).join(), "and the draw is random");
+  await invariants("after time trials");
   console.log(`\nCharity total: €${(finalCharity / 100).toFixed(2)}`);
   console.log(failures ? `\n${failures} CHECK(S) FAILED` : "\nAll checks passed.");
   process.exitCode = failures ? 1 : 0;

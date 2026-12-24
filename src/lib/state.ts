@@ -1,4 +1,5 @@
 // Read side: builds the JSON that phones, the TV and the admin panel poll.
+import { trialView } from "./timeTrial";
 import { racingCheck } from "./racing";
 import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
@@ -56,11 +57,11 @@ async function buildPublicState() {
     bets: { where: { status: { in: ["OPEN" as const, "WON" as const, "LOST" as const] } } },
     results: { where: { superseded: false }, include: { votes: true } },
   };
-  const [ev, charity, users, racerRows, rounds, customHeats, events] = await Promise.all([
+  const [ev, charity, users, racerRows, rounds, customHeats, corrections, events] = await Promise.all([
     getEvent(),
     charityCents(),
     prisma.user.findMany({ where: { status: { not: "REJECTED" } }, select: { ...userSelect, racerListEntryId: true } }),
-    prisma.racerListEntry.findMany({ orderBy: { name: "asc" } }),
+    prisma.racerListEntry.findMany({ orderBy: { name: "asc" }, include: { timeTrial: true } }),
     prisma.round.findMany({
       where: { status: "PUBLISHED" },
       orderBy: { number: "asc" },
@@ -69,6 +70,7 @@ async function buildPublicState() {
       },
     }),
     prisma.heat.findMany({ where: { roundId: null }, orderBy: { createdAt: "asc" }, include: heatInclude }),
+    prisma.timeCorrection.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" } }),
     prisma.timelineEvent.findMany({
       where: { type: { in: ["bet", "result_approved", "result_submitted", "lock", "result_edited"] } },
       orderBy: { createdAt: "desc" },
@@ -154,8 +156,9 @@ async function buildPublicState() {
         custom: !round,
         label: round ? `Heat ${h.number}` : h.label ?? "Custom race",
         noBets: h.noBets,
+        suddenDeath: h.suddenDeath,
         roundNumber: round?.number ?? 0,
-        roundLabel: round ? roundLabel(round.heats.length, round.number) : "Extra race",
+        roundLabel: round ? roundLabel(round.heats.length, round.number) : h.suddenDeath ? "Time trial" : "Extra race",
         state: h.state,
         wiiSlot: h.wiiSlot,
         wiiOrder: h.wiiOrder,
@@ -251,6 +254,19 @@ async function buildPublicState() {
     })),
     heats,
     ticker,
+    timeTrial: {
+      open: !rounds.some((r) => r.number === 1),
+      ...trialView(
+        racerRows.filter((r) => r.racing).map((r) => ({
+          id: r.id, name: r.name, ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null, by: r.timeTrial ? name(r.timeTrial.enteredById) : null,
+        })),
+        customHeats.filter((h) => h.suddenDeath).map((h) => ({
+          id: h.id, racerIds: h.racerIds, winner: h.state === "APPROVED" ? h.results[0]?.order[0] ?? null : null,
+          redrawable: h.state === "OPEN",
+        })),
+      ),
+      corrections: corrections.map((c) => ({ id: c.id, racerId: c.racerId, ms: c.ms, by: name(c.submittedById) })),
+    },
     champion,
     serverTime: new Date().toISOString(),
   };

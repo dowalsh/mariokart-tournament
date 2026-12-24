@@ -152,6 +152,37 @@ model RacerListEntry {
   createdAt DateTime @default(now())
   user      User?
   past      PastResult[]
+  timeTrial TimeTrial?
+  timeCorrections TimeCorrection[]
+}
+
+enum CorrectionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// One time per racer. Digits nobody caught are saved as 9s (lib/timeTrial.ts).
+model TimeTrial {
+  racerId     String         @id
+  racer       RacerListEntry @relation(fields: [racerId], references: [id], onDelete: Cascade)
+  ms          Int
+  enteredById String
+  createdAt   DateTime       @default(now()) // equal times rank by who set theirs first
+}
+
+// Anyone can suggest a new time; a marshal or admin approves it.
+model TimeCorrection {
+  id            String           @id @default(cuid())
+  racerId       String
+  racer         RacerListEntry   @relation(fields: [racerId], references: [id], onDelete: Cascade)
+  ms            Int
+  status        CorrectionStatus @default(PENDING)
+  submittedById String
+  handledById   String?
+  createdAt     DateTime         @default(now())
+
+  @@index([status])
 }
 
 // Past tournaments, loaded by an admin. Kart IQ, badges and experience are worked out from these (lib/kartIq.ts).
@@ -186,6 +217,7 @@ model Heat {
   number     Int       // global heat number across the night (0 for custom races)
   label      String?   // custom races: "Tie-breaker" etc.
   noBets     Boolean   @default(false)
+  suddenDeath Boolean  @default(false) // custom race for a last place in Round 1: the winner goes through
   racerIds   String[]  // RacerListEntry ids, in market order
   state      HeatState @default(DRAFT)
   b          Float     @default(10)

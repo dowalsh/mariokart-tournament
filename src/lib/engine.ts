@@ -8,6 +8,7 @@ import type { LeaderboardBy } from "./leaderboard";
 import { parsePastCsv, pastStats, ratingFromKartIq } from "./kartIq";
 import * as L from "./lmsr";
 import { sameName, similarRacers } from "./names";
+import { BRACKET, cut, formatTime, parseTime, standings } from "./timeTrial";
 import { WII_NAME_MAX, wiiNames } from "./wii";
 import { MESSAGE_MAX } from "./format";
 
@@ -512,6 +513,147 @@ export async function updateSettings(
   });
 }
 
+// ---------- time trials ----------
+
+async function timesOpen(tx: Tx) {
+  if (await tx.round.count({ where: { number: 1, status: "PUBLISHED" } }))
+    throw new ActionError("Time trials are over: Round 1 has been drawn.", 409);
+}
+
+function readTime(text: string) {
+  const ms = parseTime(text);
+  if (ms === null) throw new ActionError("That time doesn't look right. Type it like 1:20.859.");
+  return ms;
+}
+
+/** Any approved person can log any racer's time. One go each: after that it's a correction. */
+export async function submitTime(actor: User, racerId: string, text: string) {
+  const ms = readTime(text);
+  return run(async (tx) => {
+    requireApproved(await fresh(tx, actor.id));
+    await timesOpen(tx);
+    const racer = await tx.racerListEntry.findUnique({ where: { id: racerId }, include: { timeTrial: true } });
+    if (!racer?.racing) throw new ActionError("That racer isn't racing this year.");
+    if (racer.timeTrial)
+      throw new ActionError(`${racer.name} already has a time: ${formatTime(racer.timeTrial.ms)}. Tap it to suggest a correction.`, 409);
+    await tx.timeTrial.create({ data: { racerId, ms, enteredById: actor.id } });
+    await timeline(tx, "time_trial", actor.id, null, { racer: racer.name, time: formatTime(ms), by: actor.displayName });
+    return { ms };
+  });
+}
+
+/** Anyone's correction waits for a marshal or admin. Their own goes straight in. */
+export async function correctTime(actor: User, racerId: string, text: string) {
+  const ms = readTime(text);
+  return run(async (tx) => {
+    const a = await fresh(tx, actor.id);
+    requireApproved(a);
+    await timesOpen(tx);
+    const t = await tx.timeTrial.findUnique({ where: { racerId }, include: { racer: true } });
+    if (!t) throw new ActionError("That racer has no time to correct yet.", 409);
+    if (t.ms === ms) throw new ActionError(`${t.racer.name}'s time is already ${formatTime(ms)}.`);
+    if (await tx.timeCorrection.count({ where: { racerId, ms, status: "PENDING" } }))
+      throw new ActionError("Someone has already suggested that time. It's waiting for a marshal or admin.", 409);
+    const now = a.role === "MARSHAL" || a.role === "ADMIN";
+    await tx.timeCorrection.create({
+      data: { racerId, ms, submittedById: a.id, status: now ? "APPROVED" : "PENDING", handledById: now ? a.id : null },
+    });
+    if (now) await tx.timeTrial.update({ where: { racerId }, data: { ms } });
+    await timeline(tx, now ? "time_corrected" : "time_correction", a.id, null, {
+      racer: t.racer.name, from: formatTime(t.ms), to: formatTime(ms), by: a.displayName,
+    });
+    return { approved: now };
+  });
+}
+
+export async function handleCorrection(actor: User, id: string, approve: boolean) {
+  requireMarshal(actor);
+  return run(async (tx) => {
+    await timesOpen(tx);
+    const c = await tx.timeCorrection.findUnique({ where: { id }, include: { racer: { include: { timeTrial: true } } } });
+    if (c?.status !== "PENDING" || !c.racer.timeTrial) throw new ActionError("That correction has already been handled.", 409);
+    await tx.timeCorrection.update({ where: { id }, data: { status: approve ? "APPROVED" : "REJECTED", handledById: actor.id } });
+    if (approve) await tx.timeTrial.update({ where: { racerId: c.racerId }, data: { ms: c.ms } });
+    await timeline(tx, approve ? "time_corrected" : "time_correction_rejected", actor.id, null, {
+      racer: c.racer.name, from: formatTime(c.racer.timeTrial.ms), to: formatTime(c.ms), by: actor.displayName,
+    });
+  });
+}
+
+/** For a time logged against the wrong racer. They can then set one. */
+export async function removeTime(actor: User, racerId: string) {
+  requireMarshal(actor);
+  return run(async (tx) => {
+    await timesOpen(tx);
+    const t = await tx.timeTrial.findUnique({ where: { racerId }, include: { racer: true } });
+    if (!t) throw new ActionError("That time is already gone.", 409);
+    await tx.timeCorrection.deleteMany({ where: { racerId, status: "PENDING" } });
+    await tx.timeTrial.delete({ where: { racerId } });
+    await timeline(tx, "time_removed", actor.id, null, { racer: t.racer.name, time: formatTime(t.ms), by: actor.displayName });
+  });
+}
+
+/** Everyone racing this year, fastest first, and the sudden death races if they've been set up. */
+async function trialField(tx: Tx) {
+  const racers = await tx.racerListEntry.findMany({ where: { racing: true }, include: { timeTrial: true } });
+  const field = standings(racers.map((r) => ({ id: r.id, name: r.name, ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null })));
+  const races = await tx.heat.findMany({
+    where: { suddenDeath: true },
+    include: { results: { where: { superseded: false, approvedAt: { not: null } } } },
+  });
+  return { field, races };
+}
+
+function requireAllTimes(field: { name: string; ms: number | null }[]) {
+  const missing = field.filter((r) => r.ms === null).map((r) => r.name);
+  if (missing.length)
+    throw new ActionError(`Still no time for ${missing.join(", ")}. Add their times, or untick them in Racers if they're not racing.`);
+}
+
+/** Splits the slowest racers into random races. One winner from each gets a last place in Round 1. No betting: "Progress" pays for the top 2, but only 1 goes through. */
+export async function setUpSuddenDeath(actor: User) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    await timesOpen(tx);
+    const { field, races } = await trialField(tx);
+    const c = cut(field.length);
+    if (!c.races) throw new ActionError(`No sudden death needed: ${field.length} racers, and ${BRACKET} go into the bracket.`);
+    requireAllTimes(field);
+    if (races.some((h) => h.state !== "OPEN"))
+      throw new ActionError("A sudden death race has already started, so they can't be redrawn.", 409);
+    await tx.heat.deleteMany({ where: { id: { in: races.map((h) => h.id) } } });
+    const groups = chunk(shuffle(field.slice(c.through).map((r) => r.id)), heatSizes(c.suddenDeath));
+    const first = ((await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0) - groups.length;
+    const b = 10;
+    for (const [i, racerIds] of groups.entries()) {
+      const q = L.openingQ(await ratingsFor(tx, racerIds), b);
+      await tx.heat.create({
+        data: {
+          number: 0, label: groups.length > 1 ? `Sudden death ${i + 1}` : "Sudden death", suddenDeath: true, noBets: true,
+          racerIds, b, q, openingQ: q, state: "OPEN", wiiSlot: "NONE", wiiOrder: first + i,
+        },
+      });
+    }
+    await fillWiis(tx);
+    await timeline(tx, "sudden_death", actor.id, null, { races: groups.length });
+  });
+}
+
+/** Who goes into the Round 1 draw: the fastest, plus each sudden death winner. */
+async function qualifiers(tx: Tx): Promise<string[]> {
+  const { field, races } = await trialField(tx);
+  if (field.length < 2) throw new ActionError("Mark at least 2 racers as racing on the racer list first.");
+  if (field.length <= BRACKET) return field.map((r) => r.id);
+  requireAllTimes(field);
+  if (!races.length) throw new ActionError(`${field.length} racers is more than ${BRACKET}. Set up sudden death on the Time Trial page first.`);
+  if (races.some((h) => h.state !== "APPROVED" || !h.results[0])) throw new ActionError("Every sudden death race needs an approved result first.");
+  const inSuddenDeath = new Set(races.flatMap((h) => h.racerIds));
+  const ids = [...field.filter((r) => !inSuddenDeath.has(r.id)).map((r) => r.id), ...races.map((h) => h.results[0].order[0])];
+  if (ids.length > BRACKET)
+    throw new ActionError(`That's ${ids.length} racers for ${BRACKET} places. Someone was added after sudden death was drawn: untick them in Racers.`);
+  return ids;
+}
+
 // ---------- rounds ----------
 
 async function previousRoundState(tx: Tx) {
@@ -530,9 +672,7 @@ export async function draftRound(actor: User) {
     let number: number;
     if (!last) {
       number = 1;
-      const racers = await tx.racerListEntry.findMany({ where: { racing: true } });
-      if (racers.length < 2) throw new ActionError("Mark at least 2 racers as racing on the racer list first.");
-      racerIds = shuffle(racers.map((r) => r.id));
+      racerIds = shuffle(await qualifiers(tx));
     } else {
       if (last.heats.length === 1) throw new ActionError("The final has been published. No more rounds.");
       if (last.heats.some((h) => h.state !== "APPROVED"))
@@ -1176,6 +1316,8 @@ export async function resetNight(actor: User, confirm: string) {
     await tx.cashOut.deleteMany();
     await tx.ledgerEntry.deleteMany();
     await tx.timelineEvent.deleteMany();
+    await tx.timeTrial.deleteMany();
+    await tx.timeCorrection.deleteMany();
     // A racer's link becomes their claim again, so approving them offers the same racer.
     await tx.$executeRaw`
       UPDATE "User"

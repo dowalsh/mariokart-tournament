@@ -166,7 +166,7 @@ function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" })
             <div key={id} className="flex items-center gap-2 text-[15px]">
               {h.result && <span className={`w-5 text-center font-display ${rankColor[i] ?? "text-muted"}`}>{i + 1}</span>}
               <Avatar user={racer(id)} size={22} />
-              <span className={`truncate font-bold ${h.result && i >= 2 ? "text-muted" : ""}`}>{racer(id)?.name}</span>
+              <span className={`truncate font-bold ${h.result && i >= (h.suddenDeath ? 1 : 2) ? "text-muted" : ""}`}>{racer(id)?.name}</span>
             </div>
           ))}
         </div>
@@ -219,6 +219,18 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
       </div>
     );
   }
+  if (heat.suddenDeath)
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="font-display text-2xl italic text-orange">THE WINNER GOES INTO ROUND 1. EVERYONE ELSE IS OUT.</p>
+        {heat.racers.map((r) => (
+          <div key={r.id} className="flex items-center gap-4 rounded-2xl bg-card px-4 py-3">
+            <Avatar user={user(r.id)} size={64} />
+            <span className="truncate text-4xl font-extrabold">{user(r.id)?.name}</span>
+          </div>
+        ))}
+      </div>
+    );
   const sorted = heat.racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents);
   return (
     <div className="flex flex-col gap-2">

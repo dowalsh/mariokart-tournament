@@ -330,6 +330,17 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Experience:** 0 past tournaments Rookie, 1 N-Plates, 2 Regular, 3 Pro, 4 Veteran, 5 or more Legend.
 - **Badges:** Crown (won last year), Champion (won), Finalist (top 4), Most Improved and Most Unimproved (biggest Kart IQ change from last year's tournament, among people who had raced before).
 
+### 7.7 Time trials (added 24/12)
+
+- **Where:** Racing → Time Trial, left of Bracket. Open until Round 1 is published.
+- **Logging:** any approved person can log any racer's time. One go each. Digits that are missing (or typed as X) save as 9, so 1:28.5 is 1:28.599.
+- **Corrections:** anyone can suggest one; a marshal or admin approves or rejects it. A marshal's or admin's own correction goes straight in, and they can remove a time logged for the wrong racer.
+- **Banner:** a racer with no time sees a big banner on every phone screen, linking to Time Trial.
+- **Who's through:** 32 go into the bracket. With 32 or fewer racing, everyone does. Above that, sudden death races of up to 4 with 1 winner each fill the last places: 38 racing = 30 through + 8 racing for 2; 35 = 31 + 4 racing for 1. Equal times go to whoever set theirs first.
+- **Sudden death:** an admin draws it on the Time Trial page once every racer has a time. The groups are random, there's no betting, and it can be redrawn until a race starts.
+- **Round 1:** a random draw of everyone who's through. Times don't affect the draw or the odds.
+- **RESET** deletes times and corrections.
+
 ## 13. To confirm in final review
 
 1. ~~Opening odds formula~~ Decided 24/12: Plackett–Luce with weight = rating, plus a 2% minimum per pair (section 11).

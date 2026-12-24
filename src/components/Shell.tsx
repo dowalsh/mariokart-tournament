@@ -6,6 +6,7 @@ import { euro, opensText } from "@/lib/format";
 import { LinkBtn } from "./Btn";
 import { CoinIcon, FaceIcon, HelmetIcon } from "./Icons";
 import { RaceBanner } from "./RaceBanner";
+import { TimeTrialBanner } from "./TimeTrialBanner";
 import { SettleNotifier } from "./SettleNotifier";
 import { Switch } from "./ui";
 
@@ -16,6 +17,7 @@ export const BETTING = [
   { href: "/leaderboard", label: "Leaderboard" },
 ];
 export const RACING = [
+  { href: "/time-trial", label: "Time Trial" },
   { href: "/bracket", label: "Bracket" },
   { href: "/racers", label: "Racers" },
 ];
@@ -67,6 +69,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <RaceBanner />
+        <TimeTrialBanner />
       </div>
       {board?.event.status === "SETUP" && (
         <div className="bg-cyan px-4 py-2 text-center text-sm font-extrabold text-bg">

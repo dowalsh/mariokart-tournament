@@ -93,6 +93,17 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
 
       {showResult && heat.result ? (
         <ResultView heat={heat} board={board} />
+      ) : heat.suddenDeath ? (
+        <div className="flex flex-col gap-1.5 px-3 pt-1">
+          <p className="px-1 text-sm font-bold text-orange">The winner goes into Round 1. Everyone else is out. No betting on this race.</p>
+          {heat.racers.map((r) => (
+            <div key={r.id} className={`flex items-center gap-2.5 rounded-xl p-2 ${r.id === myRacer ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
+              <AvatarLink user={racer(r.id)} />
+              <NameLink user={racer(r.id)} className="truncate text-[15px] font-extrabold" />
+              {r.id === myRacer && <span className="text-[10px] font-extrabold text-pinksoft">THAT&apos;S YOU</span>}
+            </div>
+          ))}
+        </div>
       ) : (
         <>
           <div className="flex justify-between px-4 pb-1.5 text-[10px] font-bold tracking-[0.08em] text-muted">
@@ -243,7 +254,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
         <div className="rounded-lg bg-gold px-3 py-1 text-center font-display text-sm italic tracking-wider text-bg">TENTATIVE</div>
       )}
       {r.order.map((id, i) => (
-        <div key={id} className={`grid grid-cols-[38px_30px_minmax(0,1fr)] items-center gap-2 rounded-xl p-2 ${i < 2 ? "bg-cardhi" : "bg-card"}`}>
+        <div key={id} className={`grid grid-cols-[38px_30px_minmax(0,1fr)] items-center gap-2 rounded-xl p-2 ${i < (heat.suddenDeath ? 1 : 2) ? "bg-cardhi" : "bg-card"}`}>
           <span className={`text-center font-display text-2xl italic leading-none ${rankColor[i]}`}>
             {i + 1}
             <span className="text-[11px]">{ordinal(i + 1).slice(-2).toUpperCase()}</span>
@@ -266,6 +277,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
           {r.contests.length > 0 && <span className="text-orange">⚑ {r.contests.join(", ")}</span>}
         </p>
       )}
+      {!heat.suddenDeath && (
       <div className="rounded-xl bg-card p-3">
         <div className="label mb-2">{tentative ? "TENTATIVE PAYOUTS" : "PAYOUTS"}</div>
         {r.payouts.length === 0 ? (
@@ -286,6 +298,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
           House result to charity: <b className={r.houseCents >= 0 ? "text-go" : "text-orange"}>{euro(r.houseCents)}</b>
         </div>
       </div>
+      )}
     </div>
   );
 }

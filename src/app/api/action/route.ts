@@ -41,6 +41,11 @@ export async function POST(req: Request) {
       case "adjust": await E.adjust(a, body.userId ?? null, body.amountCents, String(body.note ?? "")); break;
       case "setRole": await E.setRole(a, body.userId, body.role); break;
       case "settings": await E.updateSettings(a, body.settings ?? {}); break;
+      case "submitTime": result = await E.submitTime(a, String(body.racerId ?? ""), String(body.time ?? "")); break;
+      case "correctTime": result = await E.correctTime(a, String(body.racerId ?? ""), String(body.time ?? "")); break;
+      case "handleCorrection": await E.handleCorrection(a, String(body.id ?? ""), body.approve === true); break;
+      case "removeTime": await E.removeTime(a, String(body.racerId ?? "")); break;
+      case "suddenDeath": await E.setUpSuddenDeath(a); break;
       case "draftRound": result = await E.draftRound(a); break;
       case "saveDraft": await E.saveDraft(a, body.roundId, body.heats); break;
       case "addDraftHeat": await E.addDraftHeat(a, body.roundId); break;

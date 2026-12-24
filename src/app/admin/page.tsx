@@ -243,7 +243,7 @@ function RoundsTab({ data }: { data: Admin }) {
         <Card title="Next round">
           <p className="mb-3 text-sm text-muted">
             {published.length === 0
-              ? "Round 1 is a random draw of everyone on the Racers list. Edit it freely before publishing."
+              ? "Round 1 is a random draw of everyone racing this year. If there are more than 32, it's the 32 who get through the time trials and sudden death (set that up in Racing, Time Trial). Edit it freely before publishing."
               : "The draft starts with the top 2 from each heat. Add, remove or move anyone before publishing. Every heat in the last round must be Approved."}
           </p>
           <Btn className="btn-gold" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draft {published.length === 0 ? "Round 1" : "next round"}</Btn>
