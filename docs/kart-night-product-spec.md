@@ -75,6 +75,7 @@ For each racer in a heat:
 - **Win:** finishes 1st.
 - **Progress:** finishes 1st or 2nd.
 - **Eliminated:** finishes 3rd or 4th (3rd in a heat of 3).
+- **In the final** the same three bets are labelled **1st**, **1st/2nd** and **3rd/4th** (`lineLabel` in `src/lib/format.ts`).
 
 No other bet types in the MVP. No long-range bets.
 
@@ -157,7 +158,7 @@ Notifications are in-app only: a pop-up when your bet settles, a live balance, a
 ### 7.2 TV board (fixed URL, no sign-in, read-only, 16:9)
 
 - **Always on screen:** the "Scan to join" QR code with a short URL, and the charity total vs target in the top right.
-- **Bottom:** a scrolling news-style ticker of recent results and recent bets ("Niamh €5 Win Will @ 3/1").
+- **Bottom:** a scrolling news-style ticker of approved results ("🏁 Heat A: 1. Will, 2. Niamh, …") and recent bets ("💶 Niamh €5 Win Will @ 3/1", with the bettor's message in italics). Every item starts with an emoji.
 - **Main area cycles** (15 seconds each by default, an admin setting): Wii 1 heat → Wii 2 heat → Bracket / leaderboard. A heat screen shows racers, "+€ · −€", current odds and state.
 - Design direction: "Race HUD" style (see the design canvas). Colours and type go in theme tokens.
 

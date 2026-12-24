@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useBoard, useMe } from "@/lib/client";
-import { euro, LINE_LABEL } from "@/lib/format";
+import { euro, lineLabel } from "@/lib/format";
 import { Sheet } from "./ui";
 import { toast } from "./Toast";
 
@@ -25,7 +25,7 @@ export function SettleNotifier() {
     if (fresh.length) {
       const name = (id: string) => board.racers.find((u) => u.id === id)?.name ?? "?";
       const lines = fresh.map((b) => {
-        const what = `${LINE_LABEL[b.line]} ${name(b.racerId)} (${b.heatLabel})`;
+        const what = `${lineLabel(b.line, b.heatLabel)} ${name(b.racerId)} (${b.heatLabel})`;
         if (b.status === "WON") return { text: `Won ${euro(b.payoutCents)} on ${what}`, won: true };
         if (b.status === "LOST") return { text: `Lost ${euro(b.stakeCents)} on ${what}`, won: false };
         return { text: `${euro(b.stakeCents)} refunded on ${what}`, won: false };

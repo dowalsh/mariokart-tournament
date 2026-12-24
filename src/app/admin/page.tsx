@@ -12,7 +12,7 @@ import { TestBanner } from "@/components/TestBanner";
 import { quiet, run, toCents, useAdminData, type Admin } from "@/components/Staff";
 import { Confirm, Sheet, StateBadge } from "@/components/ui";
 import { useBoard, useMe } from "@/lib/client";
-import { euro, LINE_LABEL, timeIE } from "@/lib/format";
+import { euro, lineLabel, timeIE } from "@/lib/format";
 import { nextUp, type Place } from "@/lib/nextUp";
 import { beforeNight, inFinal, PHASE, TRACK_MAX } from "@/lib/phase";
 import type { PublicState } from "@/lib/state";
@@ -304,7 +304,7 @@ function TimelineTab({ data, board }: { data: Admin; board: PublicState }) {
   const describe = (t: Admin["timeline"][number]) => {
     const p = (t.payload ?? {}) as Record<string, any>;
     switch (t.type) {
-      case "bet": return `${p.user}: ${euro(p.stakeCents)} ${LINE_LABEL[p.line as "WIN"]} ${p.racer} @ ${p.odds}, pays ${euro(p.payoutCents)}`;
+      case "bet": return `${p.user}: ${euro(p.stakeCents)} ${lineLabel(p.line, board.heats.find((h) => h.id === t.heatId)?.label)} ${p.racer} @ ${p.odds}, pays ${euro(p.payoutCents)}`;
       case "result_submitted": case "result_approved": case "result_edited":
         return `${t.type.replace("result_", "Result ")}: ${(p.order ?? []).map(racerName).join(", ")}${p.house != null ? ` · house ${euro(p.house)}` : ""}`;
       case "cancel_round": return `${p.label} cancelled: ${p.refunded} bets refunded${p.raced ? `, ${p.raced} results thrown away` : ""}`;

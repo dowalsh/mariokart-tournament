@@ -11,6 +11,7 @@ import { prisma } from "./db";
 import { wiiNames } from "./wii";
 import { betProfitCents } from "./leaderboard";
 import * as L from "./lmsr";
+import { lineLabel } from "./format";
 import { raceNames, savedName } from "./raceName";
 import { loadRaceNamer } from "./raceNameDb";
 import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants, SD_ROUND } from "./engine";
@@ -84,7 +85,7 @@ async function buildPublicState() {
     }),
     prisma.timeCorrection.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" } }),
     prisma.timelineEvent.findMany({
-      where: { type: { in: ["bet", "result_approved", "result_submitted", "lock", "result_edited", "cancel_round"] } },
+      where: { type: { in: ["bet", "result_approved", "result_edited", "cancel_round"] } },
       orderBy: { createdAt: "desc" },
       take: 30,
     }),
@@ -207,22 +208,18 @@ async function buildPublicState() {
       const heat = heats.find((h) => h.id === e.heatId);
       const hn = heat ? heat.label : "";
       let text = "";
+      let message: string | null = null; // what the bettor wrote, shown in italics after the text
       if (e.type === "bet") {
-        const line = p.line === "WIN" ? "Win" : p.line === "PROGRESS" ? "Progress" : "Eliminated";
         const racerId = bets.get(p.betId as string)?.racerId;
-        text = `${name(e.actorId, String(p.user))} €${((p.stakeCents as number) / 100).toFixed(2).replace(/\.00$/, "")} ${line} ${racerId ? racerName(racerId) : shown.short(String(p.racer))} @ ${p.odds}`;
+        text = `💶 ${name(e.actorId, String(p.user))} €${((p.stakeCents as number) / 100).toFixed(2).replace(/\.00$/, "")} ${lineLabel(p.line as BetLine, hn)} ${racerId ? racerName(racerId) : shown.short(String(p.racer))} @ ${p.odds}`;
         const bet = bets.get(p.betId as string);
-        if (bet?.message && !bet.messageDeletedAt) text += ` 💬 “${bet.message}”`;
+        if (bet?.message && !bet.messageDeletedAt) message = bet.message;
       } else if (e.type === "cancel_round") text = `↩️ ${p.label} cancelled for a redraw. All bets refunded`;
-      else if (e.type === "lock") text = `🔒 ${hn} locked by ${name(e.actorId, String(p.by))}`;
-      else if (e.type === "result_submitted") {
+      else if (e.type === "result_approved" || e.type === "result_edited") {
         const order = (p.order as string[]) ?? [];
-        text = `${hn} result in: ${order.map(racerName).join(", ")} (tentative)`;
-      } else if (e.type === "result_approved" || e.type === "result_edited") {
-        const order = (p.order as string[]) ?? [];
-        text = `🏁 ${hn}: ${racerName(order[0])} wins, ${racerName(order[1])} 2nd`;
+        text = `🏁 ${hn}: ${order.map((id, i) => `${i + 1}. ${racerName(id)}`).join(", ")}`;
       }
-      return { id: e.id, kind: e.type === "bet" ? "bet" : "result", text, at: e.createdAt };
+      return { id: e.id, kind: e.type === "bet" ? "bet" : "result", text, message, at: e.createdAt };
     }),
   ]
     .sort((a, b) => +new Date(b.at) - +new Date(a.at))
@@ -238,6 +235,7 @@ async function buildPublicState() {
         id: b.id,
         user: { id: b.userId, name: name(b.userId), photo: u ? photoUrl(u) : null },
         text: b.messageDeletedAt ? null : b.message,
+        race: heats.find((h) => h.id === b.heatId)?.label,
         racerName: racerName(b.racerId),
         line: b.line,
         stakeCents: b.stakeCents,

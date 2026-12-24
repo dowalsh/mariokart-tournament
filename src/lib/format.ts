@@ -34,4 +34,10 @@ export const MESSAGE_MAX = 80;
 /** Longest comment on the night. */
 export const COMMENT_MAX = 500;
 
-export const LINE_LABEL = { WIN: "Win", PROGRESS: "Progress", ELIMINATED: "Eliminated" } as const;
+const LINE_LABEL = { WIN: "Win", PROGRESS: "Progress", ELIMINATED: "Eliminated" } as const;
+/** Nobody goes through from the final, so its bets are named by where the racer finishes. */
+const FINAL_LINE_LABEL = { WIN: "1st", PROGRESS: "1st/2nd", ELIMINATED: "3rd/4th" } as const;
+
+/** What a bet is called on the race with this name. */
+export const lineLabel = (line: keyof typeof LINE_LABEL, race: string | undefined): string =>
+  (race === "Final" ? FINAL_LINE_LABEL : LINE_LABEL)[line];
