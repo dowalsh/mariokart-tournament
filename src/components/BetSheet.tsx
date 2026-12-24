@@ -77,7 +77,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         </button>
       </div>
       {/* Every stake has its own odds. */}
-      <div className="mb-4 grid grid-cols-2 gap-2">
+      <div className="mb-4 grid grid-cols-4 gap-1.5">
         {options.map((o) => {
           const qq = quoteFor(o.cents);
           const tooMuch = o.cents > balance || o.cents <= 0;
@@ -89,15 +89,13 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
                 setSel(o.key);
                 setMoved(null);
               }}
-              className={`flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border-2 ${
+              className={`flex h-[84px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 ${
                 sel === o.key ? "border-gold bg-cardhi" : "border-line bg-card"
               }`}
             >
-              <span className="flex items-baseline gap-2 font-display leading-tight">
-                <span className="text-2xl">{o.label}</span>
-                <span className="text-base text-gold">{qq ? L.stakeOdds(qq.payoutCents, qq.netCents) : "—"}</span>
-              </span>
-              <span className="text-xs font-bold text-go">{qq ? `pays ${euro(qq.payoutCents)}` : ""}</span>
+              <span className={`flex h-[30px] items-center whitespace-nowrap font-display ${o.allIn ? "text-lg" : "text-2xl"}`}>{o.label}</span>
+              <span className="font-display text-base leading-tight text-gold">{qq ? L.stakeOdds(qq.payoutCents, qq.netCents) : "—"}</span>
+              <span className="whitespace-nowrap text-[11px] font-bold text-go">{qq ? `pays ${euro(qq.payoutCents)}` : ""}</span>
             </Btn>
           );
         })}
