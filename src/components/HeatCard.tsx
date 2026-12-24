@@ -127,7 +127,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
               const mine = !!myRacer && r.id === myRacer;
               return (
                 <div key={r.id}>
-                  {i === through && (
+                  {i === through && heat.label !== "Final" && (
                     <div className="mb-1.5 flex items-center gap-2 px-1">
                       <div className="flex-1 border-t-[3px] border-dashed border-gold" />
                       <span className="text-[10px] font-extrabold tracking-[0.12em] text-gold">{through === 1 ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>

@@ -254,7 +254,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
       </div>
       {sorted.map((r, i) => (
         <div key={r.id}>
-          {i === heat.through && (
+          {i === heat.through && heat.label !== "Final" && (
             <div className="mb-2 flex items-center gap-3 px-1">
               <div className="flex-1 border-t-4 border-dashed border-gold" />
               <span className="text-sm font-extrabold tracking-[0.14em] text-gold">{one ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
