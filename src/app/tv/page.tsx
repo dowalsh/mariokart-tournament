@@ -74,7 +74,9 @@ export default function TvPage() {
           </div>
         </header>
 
-        {board.timeTrial.open ? (
+        {board.timeTrial.open && board.timeTrial.races > 0 ? (
+          <TvSuddenDeath board={board} tick={i} qr={qr} shortUrl={shortUrl} />
+        ) : board.timeTrial.open ? (
           <TvTimeTrial board={board} qr={qr} shortUrl={shortUrl} />
         ) : beforeNight(board.event.status) ? (
           <TvPreRace board={board} qr={qr} shortUrl={shortUrl} />
@@ -291,6 +293,138 @@ function TvBoard({ board }: { board: PublicState }) {
   );
 }
 
+/**
+ * Sudden death is out: its races fill the screen, cycling through the ones on a Wii like heats do.
+ * The other races and the times around the cut-off go down the side.
+ */
+function TvSuddenDeath({ board, tick, qr, shortUrl }: { board: PublicState; tick: number; qr: string | null; shortUrl: string }) {
+  const t = board.timeTrial;
+  const races = board.heats.filter((h) => h.suddenDeath);
+  const onWii = (["WII1", "WII2"] as const).flatMap((s) => races.filter((h) => h.wiiSlot === s));
+  // All raced and cleared off the Wiis: keep showing the results until Round 1 is out.
+  const cycle = onWii.length ? onWii : races;
+  const at = tick % cycle.length;
+  const waiting = board.upNext.map((id) => races.find((h) => h.id === id)).filter((h) => !!h);
+  const side = [...onWii.filter((h) => h !== cycle[at]), ...waiting].slice(0, 3);
+  const racer = (id: string) => board.racers.find((r) => r.id === id);
+  const racing = (id: string) => races.some((h) => h.racers.some((r) => r.id === id));
+  const timed = t.rows.map((r, i) => ({ ...r, place: i + 1 })).filter((r) => r.ms !== null);
+  // As many as fit: everyone in sudden death, then the slowest of those already through.
+  const room = 15 - 3 * side.length;
+  const inIt = timed.filter((r) => racing(r.racerId)).slice(0, room - 2);
+  const safe = timed.filter((r) => !racing(r.racerId)).slice(-(room - inIt.length));
+  const shown = [...safe, ...inIt];
+  const color = { THROUGH: "text-go", SUDDEN_DEATH: "text-orange", OUT: "text-dim line-through" };
+  return (
+    <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_270px] gap-6 px-9 py-4">
+      <section className="flex min-w-0 flex-col gap-3">
+        <div className="flex items-end justify-between gap-6">
+          <h1 className="pb-1 pr-2 font-display text-5xl italic leading-none text-gold [text-shadow:4px_4px_0_#FF3D8B]">SUDDEN DEATH</h1>
+          <div className="shrink-0 pb-1 text-right text-xl font-extrabold text-orange">
+            {t.cut.suddenDeath} RACING FOR THE LAST {t.cut.places === 1 ? "PLACE" : `${t.cut.places} PLACES`} IN ROUND 1
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <div className="flex h-full transition-transform duration-700 ease-in-out" style={{ transform: `translateX(-${at * 100}%)` }}>
+            {cycle.map((h, k) => (
+              <div key={h.id} className="h-full w-full shrink-0" aria-hidden={k !== at}><TvSdRace heat={h} board={board} /></div>
+            ))}
+          </div>
+        </div>
+      </section>
+      <aside className="flex min-h-0 flex-col gap-3">
+        {side.length > 0 && (
+          <div className="flex shrink-0 flex-col gap-1.5">
+            {side.map((h) => {
+              const wii = h.wiiSlot === "WII1" || h.wiiSlot === "WII2" ? board.event.wiiNames[h.wiiSlot] : null;
+              return (
+                <div key={h.id} className="rounded-xl bg-card px-3 py-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-display text-[15px] text-gold">{h.label.toUpperCase()}</span>
+                    <span className="max-w-[45%] shrink-0 truncate text-[11px] font-extrabold tracking-wider text-cyan">{wii ? wii.toUpperCase() : "UP NEXT"}</span>
+                  </div>
+                  <p className="line-clamp-2 text-[13px] font-bold leading-tight text-muted">{h.racers.map((r) => racer(r.id)?.name).join(" · ")}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className="min-h-0 overflow-hidden rounded-2xl border-2 border-line bg-panel px-3 py-2">
+          <h2 className="mb-1 text-[13px] font-extrabold tracking-[0.12em] text-cyan">TIME TRIAL TIMES</h2>
+          {shown.map((r, i) => (
+            <div key={r.racerId}>
+              {i === safe.length && i > 0 && <div className="my-0.5 border-t-2 border-dashed border-orange" />}
+              <div className="flex items-center gap-2 text-[15px] font-bold leading-[1.45]">
+                <span className="w-5 shrink-0 text-right font-display text-xs italic text-muted">{r.place}</span>
+                <span className={`min-w-0 flex-1 truncate ${r.status ? color[r.status] : ""}`}>{racer(r.racerId)?.name}</span>
+                <span className="shrink-0 tabular-nums text-cyan">{formatTime(r.ms!)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-auto flex shrink-0 items-center gap-3 rounded-2xl bg-ink p-2.5 text-bg">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {qr && <img src={qr} alt="QR code to join" width={76} height={76} />}
+          <div className="flex min-w-0 flex-col">
+            <span className="font-display text-lg italic leading-tight">SCAN TO BET</span>
+            <span className="text-[13px] font-bold">{shortUrl}</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  );
+}
+
+function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
+  const racer = (id: string) => board.racers.find((r) => r.id === id);
+  const wii = h.wiiSlot === "WII1" || h.wiiSlot === "WII2" ? board.event.wiiNames[h.wiiSlot] : null;
+  const live = h.state === "LOCKED";
+  const [status, cls] = h.state === "OPEN"
+    ? h.noBets ? ["UP NEXT", "bg-cyan text-bg"] : ["BETS OPEN", "bg-go text-bg"]
+    : live ? ["● LIVE", "bg-pink text-bg animate-pulse"]
+    : h.state === "TENTATIVE" ? ["TENTATIVE", "bg-gold text-bg"] : ["FINAL", "bg-cyan text-bg"];
+  const lines = h.noBets ? [] : h.through === 1 ? (["WIN", "ELIMINATED"] as const) : (["WIN", "PROGRESS", "ELIMINATED"] as const);
+  const tone = { WIN: "text-gold", PROGRESS: "text-go", ELIMINATED: "" };
+  const order = h.result ? h.result.order : h.racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents).map((r) => r.id);
+  return (
+    <div className={`flex h-full flex-col overflow-hidden rounded-2xl border-4 bg-panel p-5 ${live ? "border-pink" : "border-orange"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate pr-1 font-display text-3xl italic leading-tight text-gold">{(h.track || h.label).toUpperCase()}</h2>
+          <p className="truncate text-base font-extrabold text-orange">
+            {h.track && h.label !== "Sudden death" ? `${h.label.toUpperCase()} · ` : ""}{wii ? `${wii.toUpperCase()} · ` : ""}{h.through === 1 ? "WINNER GOES THROUGH" : "TOP 2 GO THROUGH"}
+          </p>
+        </div>
+        <span className={`shrink-0 rounded-md px-2 py-0.5 font-extrabold tracking-wider text-lg ${cls}`}>{status}</span>
+      </div>
+      {!h.result && lines.length > 0 && (
+        <div className="flex justify-end gap-2 text-[11px] font-extrabold tracking-wider text-muted">
+          {lines.map((l) => <span key={l} className="w-28 text-center">{l === "ELIMINATED" ? "ELIM." : l === "PROGRESS" ? "TOP 2" : "WIN"}</span>)}
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1 flex-col justify-around">
+        {order.map((id, i) => {
+          const through = i < h.through;
+          return (
+            <div key={id} className="flex min-w-0 items-center gap-3">
+              {h.result && <span className={`w-8 shrink-0 text-center font-display text-4xl italic ${rankColor[i]}`}>{i + 1}</span>}
+              <Avatar user={racer(id)} size={60} />
+              <span className={`min-w-0 flex-1 truncate text-4xl font-extrabold ${h.result && !through ? "text-muted" : ""}`}>{racer(id)?.name}</span>
+              {h.result ? (
+                <span className={`shrink-0 font-display text-3xl ${through ? "text-go" : "text-muted"}`}>{through ? "THROUGH" : "OUT"}</span>
+              ) : (
+                <span className="flex shrink-0 gap-2">
+                  {lines.map((l) => <span key={l} className={`w-28 text-center font-display text-3xl ${tone[l]}`}>{h.racers.find((r) => r.id === id)?.lines[l].odds}</span>)}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Time trials: everyone's time, fastest first, and who's still to go. */
 function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string | null; shortUrl: string }) {
   const t = board.timeTrial;
@@ -326,12 +460,7 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
         </div>
       </section>
       <aside className="flex min-h-0 flex-col gap-3">
-        {t.races > 0 ? (
-          <>
-            <WiiMini board={board} slot="WII1" />
-            <WiiMini board={board} slot="WII2" />
-          </>
-        ) : hot.length > 0 ? (
+        {hot.length > 0 ? (
           <>
             <div className="shrink-0 overflow-hidden rounded-2xl border-2 border-hot bg-hot/15">
               <div className="bg-hot px-4 py-2 text-bg">
