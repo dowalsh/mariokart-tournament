@@ -6,4 +6,6 @@ it("shortens only names that don't fit", () => {
   expect(shortName("Maximiliana Fitzgerald", 15)).toBe("Maximiliana F.");
   expect(shortName("Maximiliana Fitzgerald", 12)).toBe("Maximiliana");
   expect(shortName("Wolfeschlegelstein", 12)).toBe("Wolfeschlegelstein");
+  expect(shortName("T: Aoife Mousely", 13)).toBe("T: Aoife M.");
+  expect(shortName("T: Muinín Robinson", 13)).toBe("T: Muinín R.");
 });
