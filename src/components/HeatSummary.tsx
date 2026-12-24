@@ -6,6 +6,9 @@ import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
 import { Avatar, StateBadge } from "./ui";
 
+/** Gold, silver and bronze: only ever for actual results. */
+export const rankColor = ["text-gold [text-shadow:2px_2px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:2px_2px_0_#3DE0FF]", "text-orange", "text-muted"];
+
 /** Everything staked on a race, on every line. The folded and open cards both use this, so they always match. */
 export function MoneyTotal({ heat }: { heat: HeatView }) {
   const total = heat.racers.reduce((s, r) => s + r.plusCents + r.minusCents, 0);
@@ -17,9 +20,10 @@ export function MoneyTotal({ heat }: { heat: HeatView }) {
   );
 }
 
-/** One race folded up: who's racing and how much money is on it. Tapping it opens the full card. */
+/** One race folded up: who's racing (in finishing order once it's final) and how much money is on it. Tapping it opens the full card. */
 export function HeatSummary({ heat, board, myRacerId, onOpen }: { heat: HeatView; board: PublicState; myRacerId?: string | null; onOpen: () => void }) {
   const wii = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? board.event.wiiNames[heat.wiiSlot] : null;
+  const order = heat.state === "APPROVED" ? heat.result?.order : undefined;
   return (
     <button type="button" aria-expanded={false} onClick={onOpen} className="mx-3 flex flex-col gap-2.5 rounded-2xl bg-panel p-3 text-left">
       <span className="flex w-full items-start justify-between gap-3">
@@ -43,12 +47,13 @@ export function HeatSummary({ heat, board, myRacerId, onOpen }: { heat: HeatView
         </span>
       </span>
       <span className="grid w-full grid-cols-2 gap-x-3 gap-y-1.5">
-        {heat.racers.map((r) => {
-          const u = board.racers.find((x) => x.id === r.id);
+        {(order ?? heat.racers.map((r) => r.id)).map((id, i) => {
+          const u = board.racers.find((x) => x.id === id);
           return (
-            <span key={r.id} className="flex min-w-0 items-center gap-2">
+            <span key={id} className="flex min-w-0 items-center gap-2">
+              {order && <span className={`w-4 shrink-0 text-center font-display text-lg italic leading-none ${rankColor[i]}`}>{i + 1}</span>}
               <Avatar user={u} size={24} />
-              <span className={`truncate text-sm font-bold ${r.id === myRacerId ? "text-pinksoft" : ""}`}>{u?.name ?? "?"}</span>
+              <span className={`truncate text-sm font-bold ${id === myRacerId ? "text-pinksoft" : ""}`}>{u?.name ?? "?"}</span>
             </span>
           );
         })}

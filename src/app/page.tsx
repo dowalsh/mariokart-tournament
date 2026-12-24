@@ -1,6 +1,6 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Loading } from "@/components/Btn";
 import { HeatCard } from "@/components/HeatCard";
 import { HeatSummary } from "@/components/HeatSummary";
@@ -15,9 +15,10 @@ import { useBoard, useMe } from "@/lib/client";
 import type { PublicState } from "@/lib/state";
 
 type Tab = "WII1" | "WII2" | "ALL";
+type Heat = PublicState["heats"][number];
 
 // The open tab lives in the URL (/?wii=2), so banners can link straight to a Wii.
-// /?heat=<id> shows one heat, whatever state it's in: that's where the bracket links.
+// /?heat=<id> shows one heat: that's where the bracket links. A finished one opens under Past on the ALL tab.
 const WII_PARAM: Record<Tab, string> = { WII1: "1", WII2: "2", ALL: "all" };
 
 export default function NowPage() {
@@ -34,15 +35,30 @@ function Now() {
   const params = useSearchParams();
   const param = params.get("wii");
   const heatParam = params.get("heat");
-  const tab = (Object.keys(WII_PARAM) as Tab[]).find((t) => WII_PARAM[t] === param) ?? "WII1";
   const setTab = (t: Tab) => window.history.replaceState(null, "", `/?wii=${WII_PARAM[t]}`);
-  // Races on the ALL tab start folded up; these are the ones tapped open.
-  const [expanded, setExpanded] = useState<string[]>([]);
+  const linked = heatParam ? board?.heats.find((h) => h.id === heatParam) : undefined;
+  const linkedPast = linked?.state === "APPROVED" ? linked.id : null;
+  const picked = linkedPast ? undefined : linked;
+  const tab = linkedPast ? "ALL" : (Object.keys(WII_PARAM) as Tab[]).find((t) => WII_PARAM[t] === param) ?? "WII1";
+  // Races on the ALL tab start folded up, except a finished one you followed a link to.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  useEffect(() => { if (linkedPast) document.getElementById(`race-${linkedPast}`)?.scrollIntoView(); }, [linkedPast]);
   if (!board) return <Shell><Loading /></Shell>;
   const wii = (slot: "WII1" | "WII2") => board.heats.find((h) => h.wiiSlot === slot);
   const open = board.heats.filter((h) => h.state !== "APPROVED");
   const shown = tab === "ALL" ? open : [wii(tab)].filter(Boolean);
-  const picked = heatParam ? board.heats.find((h) => h.id === heatParam) : undefined;
+  const ranAt = (h: Heat) => +new Date(h.lockedAt ?? h.result?.submittedAt ?? 0);
+  const past = board.heats.filter((h) => h.state === "APPROVED").sort((a, b) => ranAt(b) - ranAt(a));
+  const fold = (h: Heat) => {
+    const set = (on: boolean) => setToggled((x) => ({ ...x, [h.id]: on }));
+    return (
+      <div key={h.id} id={`race-${h.id}`} className="flex scroll-mt-20 flex-col">
+        {toggled[h.id] ?? h.id === linkedPast
+          ? <HeatCard heat={h} board={board} me={me} onCollapse={() => set(false)} />
+          : <HeatSummary heat={h} board={board} myRacerId={me?.me?.user.racerId} onOpen={() => set(true)} />}
+      </div>
+    );
+  };
   const notYet =
     board.event.status === "PRE_EVENT"
       ? "Sign-ups are open! Join, add your photo and check out the racers. The heats appear once Round 1 is drawn."
@@ -95,12 +111,13 @@ function Now() {
             </Empty>
           </div>
         ) : (
-          shown.map((h) => {
-            if (tab !== "ALL") return <HeatCard key={h!.id} heat={h!} board={board} me={me} />;
-            if (!expanded.includes(h!.id))
-              return <HeatSummary key={h!.id} heat={h!} board={board} myRacerId={me?.me?.user.racerId} onOpen={() => setExpanded((x) => [...x, h!.id])} />;
-            return <HeatCard key={h!.id} heat={h!} board={board} me={me} onCollapse={() => setExpanded((x) => x.filter((id) => id !== h!.id))} />;
-          })
+          shown.map((h) => (tab === "ALL" ? fold(h!) : <HeatCard key={h!.id} heat={h!} board={board} me={me} />))
+        )}
+        {!picked && tab === "ALL" && past.length > 0 && (
+          <>
+            <h2 className="label px-4 pt-3">PAST ({past.length})</h2>
+            {past.map(fold)}
+          </>
         )}
       </div>
       {!picked && tab !== "ALL" && (

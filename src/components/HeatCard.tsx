@@ -8,7 +8,7 @@ import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
 import { HeatThread } from "./FeedList";
-import { MoneyTotal } from "./HeatSummary";
+import { MoneyTotal, rankColor } from "./HeatSummary";
 import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
 import { StaffBox, useAdminData } from "./Staff";
@@ -29,8 +29,6 @@ function MoneyOn({ plus, minus }: { plus: number; minus: number }) {
     </span>
   );
 }
-
-const rankColor = ["text-gold [text-shadow:2px_2px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:2px_2px_0_#3DE0FF]", "text-orange", "text-muted"];
 
 /** `onCollapse` adds a button that folds the card back up (the ALL tab). */
 export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; board: PublicState; me: MeData | undefined; onCollapse?: () => void }) {

@@ -354,6 +354,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Round 1:** a random draw of everyone who's through. Times don't affect the draw or the odds.
 - **RESET** deletes times and corrections.
 
+- **Past races (24/12):** the ALL tab in Betting lists finished races under the open ones, newest first, folded with the finishing order showing. "See result" on the bracket goes to that race there, opened.
 - **Next up hint (24/12):** the top of Admin → To do names the next step in the night's order and links to where it's done. It only points: it never does the step, and doesn't count in the ADMIN number.
 
 ### 7.8 Test runs (added 24/12)
