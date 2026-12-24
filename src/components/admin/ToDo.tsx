@@ -204,7 +204,7 @@ function Results({ board }: { board: PublicState }) {
               {r.order.map((id, i) => <li key={id}><b className="text-gold">{i + 1}.</b> {name(id)}</li>)}
             </ol>
             <p className="text-xs text-muted">Submitted by <b className="text-ink">{r.submittedBy}</b> at {timeIE(r.submittedAt)}</p>
-            <p className="text-xs"><span className="text-go">✓ {r.confirms.join(", ") || "no confirms"}</span> · <span className="text-orange">⚑ {r.contests.join(", ") || "no contests"}</span></p>
+            <p className="text-xs"><span className="text-go">✓ Looks right: {r.confirms.join(", ") || "nobody yet"}</span> · <span className="text-orange">⚑ Looks wrong: {r.contests.join(", ") || "nobody"}</span></p>
             <p className="mt-2 text-sm">
               Payouts {euro(paid)} to {r.payouts.length} bets · house result <b className={r.houseCents >= 0 ? "text-go" : "text-orange"}>{euro(r.houseCents)}</b>
             </p>

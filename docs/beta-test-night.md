@@ -76,7 +76,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 6.2 Another phone tries to bet on Heat A straight after. **Expect:** "Betting is closed on this heat."
 - [ ] 6.3 M taps Unlock, then someone locks again. **Expect:** it opens and closes. A normal user has no Unlock button.
 - [ ] 6.4 Someone taps Submit result, taps the racers 1st to 4th, and submits. **Expect:** the heat switches to the results view with a TENTATIVE flag, "Submitted by …" and tentative payouts, on phones and the TV.
-- [ ] 6.5 One person confirms ✓ and another contests ⚑. **Expect:** both names appear on the result.
+- [ ] 6.5 One person taps **This looks right** and another **This looks wrong**. **Expect:** both names appear on the result.
 - [ ] 6.6 Someone taps "Wrong order? Submit a correction" with a different order. **Expect:** the new order replaces the old one, still tentative.
 - [ ] 6.7 M taps Approve (or Admin → To do → Approve). **Expect:** the TENTATIVE flag goes, winners get a pop-up with their winnings, balances update, and the charity total moves by the house result shown.
 - [ ] 6.8 Check a winning bet. **Expect:** it paid exactly the "pays" amount locked in when the bet was placed.

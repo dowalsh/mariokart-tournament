@@ -201,8 +201,8 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
         )}
         {heat.state === "TENTATIVE" && approved && (
           <div className="grid grid-cols-2 gap-2">
-            <Btn className="btn-go" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONFIRM" }, "Confirmed ✓")}>Confirm ✓</Btn>
-            <Btn className="btn-ghost" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONTEST" }, "Contested ⚑")}>Contest ⚑</Btn>
+            <Btn className="btn-go" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONFIRM" }, "You said this looks right ✓")}>This looks right</Btn>
+            <Btn className="btn-ghost" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONTEST" }, "You said this looks wrong ⚑")}>This looks wrong</Btn>
           </div>
         )}
         {heat.state === "TENTATIVE" && approved && (

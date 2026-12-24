@@ -187,7 +187,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J5. Submit a result:** on a Locked heat, tap Submit result → tap the racers in finishing order → review → Submit. The heat becomes Tentative: on phones and the TV its display switches to the results view (order, "Submitted by X", list of winning bets with their tentative payouts, TENTATIVE flag). On approval the flag disappears and the payouts are credited.
 
-**J6. Confirm or contest:** on a Tentative heat, tap Confirm ✓ or Contest ⚑. The names appear on the result.
+**J6. Confirm or contest:** on a Tentative heat, tap This looks right or This looks wrong. The names appear on the result.
 
 **J7. Approve (marshal or admin):** the results queue shows the order, the submitter, confirmers and contesters, plus a preview of the payouts and the house result. Approve → settle → winners get a pop-up, balances update, the charity total updates, and the racers progress to the next round's draft.
 
