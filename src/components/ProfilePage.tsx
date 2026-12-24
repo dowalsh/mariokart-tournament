@@ -24,7 +24,7 @@ export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: st
       ) : (
         <>
           <div className="flex items-center gap-3.5 p-4">
-            <Avatar user={person} size={72} />
+            <span className={racer && !racer.racing ? "shrink-0 rounded-2xl border-2 border-dashed border-muted p-1 [&>*]:opacity-45" : "shrink-0"}><Avatar user={person} size={72} /></span>
             <div className="min-w-0">
               <h1 className="hud-title break-words text-[26px] leading-tight">{person.name.toUpperCase()}</h1>
               {racer ? <Experience racer={racer} /> : <p className="mt-1.5 text-sm text-muted">Here for the betting</p>}
