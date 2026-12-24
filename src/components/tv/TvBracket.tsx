@@ -12,12 +12,13 @@ const TINTS = [
   ["bg-[#E03DE0]/25", "bg-[#E03DE0] text-bg"],
 ];
 const FINAL = ["bg-go/25", "bg-go text-bg"];
+const PLACE = ["text-gold", "text-[#C9C6F0]", "text-orange", "text-muted"]; // finishing places, once a result is approved
 const TALL = 4; // more races than this in a round and it takes two columns
 
 /**
  * The whole bracket on one screen, left to right: heats, then each round up to the final.
  * No lines between races, because every round is a fresh random draw. Rounds that aren't
- * drawn yet are greyed out. Sizes follow the space there is, so nothing is cut off.
+ * drawn yet are greyed out. Finished races show places 1 to 4, with whoever is out greyed out. Sizes follow the space there is, so nothing is cut off.
  */
 export function TvBracket({ board }: { board: PublicState }) {
   const pages = bracketPages(board.rounds);
@@ -85,9 +86,9 @@ function RaceBox({ board, page, number, i, final, photo }: { board: PublicState;
         const through = done && (final ? n === 0 : n < h.through);
         return (
           <div key={id} className={`flex items-center gap-[0.4em] leading-none ${!done ? "font-bold" : through ? "font-extrabold" : "font-semibold text-dim"}`} style={{ height: "var(--row)" }}>
+            {done && <span className={`w-[0.7em] shrink-0 text-center font-display ${PLACE[n]} ${through ? "" : "opacity-60"}`}>{n + 1}</span>}
             <span className={`shrink-0 ${done && !through ? "opacity-50" : ""}`}><Avatar user={racer} size={photo} /></span>
-            <span className="min-w-0 flex-1 truncate leading-tight">{shortName(racer?.name ?? "?", through ? 12 : 15)}</span>
-            {through && <span className="shrink-0 font-display text-go">{final ? "🏆" : "✓"}</span>}
+            <span className="min-w-0 flex-1 truncate leading-tight">{shortName(racer?.name ?? "?", done ? 13 : 15)}</span>
           </div>
         );
       })}
