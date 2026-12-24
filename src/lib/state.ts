@@ -1,7 +1,8 @@
 // Read side: builds the JSON that phones, the TV and the admin panel poll.
 import { nameShortener } from "./shownName";
 import { trialView } from "./timeTrial";
-import { NEW_KART_IQ } from "./kartIq";
+import { finishing } from "./finishing";
+import { NEW_KART_IQ, thisYearsImproved } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
 import { DRAW_USER, inDraw, racerLabel, racingCheck } from "./racing";
 import type { BetLine } from "@/generated/prisma/client";
@@ -231,6 +232,29 @@ async function buildPublicState() {
     champion = heats.find((h) => h.id === lastRound.heats[0].id)?.result?.order[0] ?? null;
   }
 
+  const roundViews = rounds.map((r) => ({
+    id: r.id,
+    number: r.number,
+    label: roundLabel(r.heats.length, r.number),
+    heatIds: r.heats.map((h) => h.id),
+  }));
+  const trial = trialView(
+    racerRows.filter(inDraw).map((r) => ({
+      id: r.id, name: racerLabel(r), ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null, by: r.timeTrial ? name(r.timeTrial.enteredById) : null,
+    })),
+    customHeats.filter((h) => h.suddenDeath).map((h) => ({
+      id: h.id, racerIds: h.racerIds, through: h.through, order: h.state === "APPROVED" ? h.results[0]?.order ?? null : null,
+    })),
+  );
+  // For the champion screen, so only once there is one.
+  const improved = champion
+    ? thisYearsImproved(
+        ...(await Promise.all([prisma.pastTournament.findMany(), prisma.pastResult.findMany()])),
+        (lastRound.publishedAt ?? new Date()).getFullYear(),
+        finishing({ rounds: roundViews, heats, timeTrial: trial }).ranking,
+      )
+    : null;
+
   // Shared Up next queue (same rule as engine.upNextQueue).
   const upNext = heats
     .filter((h) => (h.wiiSlot === "NONE" || h.wiiSlot === "UP_NEXT") && h.state !== "APPROVED")
@@ -265,27 +289,16 @@ async function buildPublicState() {
       role: u.role,
       status: u.status,
     })),
-    rounds: rounds.map((r) => ({
-      id: r.id,
-      number: r.number,
-      label: roundLabel(r.heats.length, r.number),
-      heatIds: r.heats.map((h) => h.id),
-    })),
+    rounds: roundViews,
     heats,
     ticker,
     timeTrial: {
       open: ev.status === "SETUP" && !rounds.some((r) => r.number === 1),
-      ...trialView(
-        racerRows.filter(inDraw).map((r) => ({
-          id: r.id, name: racerLabel(r), ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null, by: r.timeTrial ? name(r.timeTrial.enteredById) : null,
-        })),
-        customHeats.filter((h) => h.suddenDeath).map((h) => ({
-          id: h.id, racerIds: h.racerIds, through: h.through, order: h.state === "APPROVED" ? h.results[0]?.order ?? null : null,
-        })),
-      ),
+      ...trial,
       corrections: corrections.map((c) => ({ id: c.id, racerId: c.racerId, ms: c.ms, by: name(c.submittedById) })),
     },
     champion,
+    improved,
     serverTime: new Date().toISOString(),
   };
 }

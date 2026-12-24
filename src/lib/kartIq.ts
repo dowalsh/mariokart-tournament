@@ -118,6 +118,24 @@ export function pastStats(tournaments: Tournament[], placings: Placing[]): Map<s
   return out;
 }
 
+/**
+ * This year's most and least improved, by the same rule as the badges: this year's places count as the
+ * newest tournament, and it goes by how far that moves each returning racer's Kart IQ. Ties share it.
+ */
+export function thisYearsImproved(tournaments: Tournament[], placings: Placing[], year: number, ranking: { racerId: string; place: number }[]) {
+  const stats = pastStats(
+    [...tournaments.filter((t) => t.year < year), { year, racers: ranking.length, estimated: false }],
+    [...placings.filter((p) => p.year < year), ...ranking.map((r) => ({ ...r, year }))],
+  );
+  const holders = (kind: "improved" | "unimproved") => {
+    const racerIds = [...stats].filter(([, s]) => s.badges.some((b) => b.kind === kind)).map(([id]) => id);
+    if (!racerIds.length) return null;
+    const [before, now] = stats.get(racerIds[0])!.history.slice(-2);
+    return { racerIds, by: Math.round(now.kartIq - before.kartIq) };
+  };
+  return { most: holders("improved"), least: holders("unimproved") };
+}
+
 /** The past results CSV: "name,2024,2025", a "Total racers" row, then a row of places per racer. */
 export function parsePastCsv(csv: string):
   | { tournaments: Tournament[]; racers: { name: string; places: { year: number; place: number }[] }[] }

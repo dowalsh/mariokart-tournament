@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kartIq, parsePastCsv, pastStats, ratingFromKartIq, yearScore } from "./kartIq";
+import { kartIq, parsePastCsv, pastStats, ratingFromKartIq, yearScore, thisYearsImproved } from "./kartIq";
 
 const T = [
   { year: 2024, racers: 5, estimated: false },
@@ -70,4 +70,18 @@ describe("past results CSV", () => {
     for (const csv of ["", "name,rating\nNiamh,6", "name,2024\nNiamh,1", "name,2024\nTotal racers,5\nNiamh,6", "name,2024\nTotal racers,5\nNiamh,x"])
       expect(parsePastCsv(csv)).toHaveProperty("error");
   });
+});
+
+it("finds this year's most and least improved among people who raced before", () => {
+  const past = [{ year: 2025, racers: 4, estimated: false }];
+  const places = [["a", 1], ["b", 2], ["c", 3], ["d", 4]].map(([racerId, place]) => ({ racerId: racerId as string, place: place as number, year: 2025 }));
+  const now = ["new", "d", "b", "c", "a"].map((racerId, i) => ({ racerId, place: i + 1 }));
+  const got = thisYearsImproved(past, places, 2026, now);
+  expect(got.most?.racerIds).toEqual(["d"]);
+  expect(got.least?.racerIds).toEqual(["a"]);
+  expect(got.most!.by).toBeGreaterThan(0);
+  expect(got.least!.by).toBeLessThan(0);
+  // Someone typing this year's results in early changes nothing.
+  expect(thisYearsImproved([...past, { year: 2026, racers: 5, estimated: false }], [...places, ...now.map((n) => ({ ...n, year: 2026 }))], 2026, now)).toEqual(got);
+  expect(thisYearsImproved([], [], 2026, now)).toEqual({ most: null, least: null });
 });

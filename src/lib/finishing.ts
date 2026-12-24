@@ -1,12 +1,16 @@
 // Where everyone finished: by the last round they raced in, then by time trial.
-import type { PublicState } from "./state";
 
-type Heat = Pick<PublicState["heats"][number], "id" | "state" | "through" | "suddenDeath"> & {
+// Spelled out, not taken from PublicState, because lib/state.ts uses this too.
+type Heat = {
+  id: string;
+  state: string;
+  through: number;
+  suddenDeath: boolean;
   racers: { id: string }[];
   result: { order: string[] } | null;
 };
 export type FinishingBoard = {
-  rounds: Pick<PublicState["rounds"][number], "number" | "heatIds">[];
+  rounds: { number: number; heatIds: string[] }[];
   heats: Heat[];
   timeTrial: { rows: { racerId: string; ms: number | null }[] };
 };
