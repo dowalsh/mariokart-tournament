@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Loading } from "@/components/Btn";
 import { Shell } from "@/components/Shell";
-import { AvatarLink, Empty, NameLink, OffGrid, Pill, Place } from "@/components/ui";
+import { AvatarLink, Empty, NameLink, OffGrid, Pill, Place, RacingStatus } from "@/components/ui";
 import { useRacers } from "@/lib/client";
 import { sortRacers, type RacerSort } from "@/lib/racerSort";
 
@@ -30,13 +30,16 @@ export default function RacersPage() {
           {heading("lastYear", "Last year")}
           {heading("kartIq", "Kart IQ")}
         </div>
-        {rows.length === 0 && <div className="pt-4"><Empty>{racing ? "Nobody is down to race yet." : "No racers yet."}</Empty></div>}
+        {rows.length === 0 && <div className="pt-4"><Empty>{racing ? "Nobody has claimed their racer yet." : "No racers yet."}</Empty></div>}
         <ul>
           {rows.map((r) => (
             <li key={r.id} className={`${COLS} border-b border-line py-2.5`}>
               <span className="flex min-w-0 items-center gap-2.5">
                 <AvatarLink user={r} size={34} />
-                <NameLink user={r} className="truncate py-1.5 text-[15px] font-bold" />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <NameLink user={r} className="truncate text-[15px] font-bold" />
+                  <RacingStatus racing={r.racing} />
+                </span>
               </span>
               <span className="text-center">{r.lastYear ? <Place n={r.lastYear} /> : <OffGrid className="text-[13px]" />}</span>
               <span className={`text-center text-cyan ${r.kartIq === null ? "text-sm" : "text-[22px] leading-none tabular-nums"}`}>{r.kartIq ?? "New"}</span>

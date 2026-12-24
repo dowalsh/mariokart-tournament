@@ -1,5 +1,6 @@
 // The spec's "scripted night" (section 12), run against a LOCAL database.
 // Wipes the database first. Checks the ledger invariants after every step.
+import { getRacers } from "../src/lib/racers";
 import { assertLocalDb, E, prisma, seedPeople, wipe } from "./_common";
 import { getFeed } from "../src/lib/feed";
 import * as L from "../src/lib/lmsr";
@@ -322,6 +323,10 @@ async function main() {
   await invariants("re-approved and Round 1 drafted");
 
   console.log("12. Past results");
+  const showsRacing = async () => new Map((await getRacers()).map((r) => [r.id, r.racing]));
+  const claimedIds = (await prisma.user.findMany({ where: { status: "APPROVED", racerListEntryId: { not: null } } })).map((u) => u.racerListEntryId!);
+  const preDraw = await showsRacing();
+  check(claimedIds.length > 0 && [...preDraw].every(([id, on]) => on === claimedIds.includes(id)), "a draft doesn't count: before Round 1 is published, racing = claimed profile");
   const csv = "name,2024,2025\nTotal racers,~5,4\nniamh,2,1\nOld Timer,1,\nPetre,3,2";
   const count = await prisma.racerListEntry.count();
   await expectError(E.uploadPastResults(bettors[0], csv, false), "only admins load past results");
@@ -343,6 +348,14 @@ async function main() {
   check(first.includes(niamh.id) && !first.includes(old.id), "past racers who aren't racing stay out of the draw");
   await E.updateRacer(me, old.id, { racing: true });
   check((await drawn()).includes(old.id), "ticking them as racing puts them in");
+  const round1 = await E.draftRound(me);
+  const leftOut = claimedIds[0];
+  const draftHeats = await prisma.heat.findMany({ where: { roundId: round1.id } });
+  for (const h of draftHeats) if (h.racerIds.includes(leftOut)) await prisma.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds.filter((r) => r !== leftOut) } });
+  await E.publishRound(me, round1.id);
+  const inRound1 = new Set((await prisma.heat.findMany({ where: { roundId: round1.id } })).flatMap((h) => h.racerIds));
+  const postDraw = await showsRacing();
+  check(!postDraw.get(leftOut) && [...postDraw].every(([id, on]) => on === inRound1.has(id)), "once Round 1 is published, racing = in Round 1, claimed or not");
   console.log(`\nCharity total: €${(finalCharity / 100).toFixed(2)}`);
   console.log(failures ? `\n${failures} CHECK(S) FAILED` : "\nAll checks passed.");
   process.exitCode = failures ? 1 : 0;

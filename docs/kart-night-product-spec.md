@@ -297,7 +297,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.5 Racers, custom races and Revolut cash-out (added 20/12)
 
-- **The admin's Racers list decides who races,** not sign-ups. Round 1 draws everyone on the list who is ticked **Racing** (24/12). Past racers stay on the list unticked, for their stats. Approving someone's claim to a racer, or adding a racer by hand, ticks them. A racer with no linked account still races and can be bet on; they show initials only and an UNLINKED flag in admin.
+- **The admin's Racers list decides who races,** not sign-ups. Round 1 draws everyone on the list who is ticked **In draw** (24/12). Past racers stay on the list unticked, for their stats. Approving someone's claim to a racer, or adding a racer by hand, ticks them. A racer with no linked account still races and can be bet on; they show initials only and an UNLINKED flag in admin.
 - **Approval** is the admin's acknowledgement of the €25. For a racer it also links their account to their racer (one account per racer). The link gives their photo to the racer and applies the self-bet rule. If someone links late, bets they already placed stand.
 - **Every round draw is fully editable:** the app suggests the top 2 from each heat, and the admin can add anyone on the list, type brand new names (which join the list), remove and move racers, and add heats.
 - **Custom races** (Admin → Wiis): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from ratings), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
@@ -326,6 +326,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Kart IQ:** weighted average of yearly scores: 50%, 25%, 12.5%, 6.25%, 6.25%, newest first. Missed years drop out and the rest scale up. Shown rounded, sorted on the exact number.
 - **Rating** = e^(Kart IQ / 20). New racers get 7.4.
 - **Profile:** photo or initials, experience, Kart IQ, last year, badges, past results. A missed year is *Off Grid*. Someone who has never raced shows "Here for the betting".
+- **Racing this year or not** shows on every row of the Racers table and on the profile, and drives the "Racing this year" filter. Once Round 1 is published: whether they're in it. Before that: whether their profile has been claimed (approved account linked to the racer).
 - **Experience:** 0 past tournaments Rookie, 1 N-Plates, 2 Regular, 3 Pro, 4 Veteran, 5 or more Legend.
 - **Badges:** Crown (won last year), Champion (won), Finalist (top 4), Most Improved and Most Unimproved (biggest Kart IQ change from last year's tournament, among people who had raced before).
 

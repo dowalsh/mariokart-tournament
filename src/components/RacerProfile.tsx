@@ -5,7 +5,7 @@ import type { RacerRow } from "@/lib/racers";
 import { ordinal } from "@/lib/format";
 import { Btn } from "./Btn";
 import { BadgeIcon, LevelIcon } from "./Icons";
-import { Empty, OffGrid, Sheet } from "./ui";
+import { Empty, OffGrid, RacingStatus, Sheet } from "./ui";
 
 const BADGE_NAME: Record<Badge["kind"], string> = {
   crown: "Crown", champion: "Champion", finalist: "Finalist", improved: "Most Improved", unimproved: "Most Unimproved",
@@ -21,12 +21,13 @@ function badgeText(b: Badge): string {
   }
 }
 
-/** "Experience: Veteran" and how many they've done. */
+/** Racing this year or not, "Experience: Veteran" and how many they've done. */
 export function Experience({ racer }: { racer: RacerRow }) {
   const n = racer.appearances;
   return (
     <div className="mt-1.5 text-sm text-muted">
-      <p className="flex items-center gap-1.5"><LevelIcon level={racer.level} /> Experience: <b className="text-ink">{racer.level}</b></p>
+      <RacingStatus racing={racer.racing} long />
+      <p className="mt-2 flex items-center gap-1.5"><LevelIcon level={racer.level} /> Experience: <b className="text-ink">{racer.level}</b></p>
       {n > 0 && <p className="mt-1 text-[13px]">{n} prior MK {n === 1 ? "appearance" : "appearances"}</p>}
     </div>
   );

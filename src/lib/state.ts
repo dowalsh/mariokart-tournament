@@ -1,4 +1,5 @@
 // Read side: builds the JSON that phones, the TV and the admin panel poll.
+import { racingCheck } from "./racing";
 import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { wiiNames } from "./wii";
@@ -86,9 +87,10 @@ async function buildPublicState() {
   const scoreCents = (u: { id: string; balanceCents: number }) =>
     settled ? betProfitCents(settled.filter((b) => b.userId === u.id)) : u.balanceCents;
   // Racers come from the list; a linked (approved) account lends its photo.
+  const racing = racingCheck(rounds.find((r) => r.number === 1)?.heats ?? null);
   const racers = racerRows.map((r) => {
     const u = users.find((x) => x.racerListEntryId === r.id && x.status === "APPROVED");
-    return { id: r.id, name: r.name, photo: u ? photoUrl(u) : null, userId: u?.id ?? null, racing: r.racing };
+    return { id: r.id, name: r.name, photo: u ? photoUrl(u) : null, userId: u?.id ?? null, racing: racing({ id: r.id, claimed: !!u }) };
   });
   const racerName = (id: string | null | undefined) => racers.find((r) => r.id === id)?.name ?? "?";
 

@@ -66,6 +66,15 @@ export function Place({ n, className = "text-2xl" }: { n: number; className?: st
   );
 }
 
+/** Whether they're racing this year: a word and a colour, so it's clear either way. */
+export function RacingStatus({ racing, long }: { racing: boolean; long?: boolean }) {
+  return (
+    <span className={`inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-md border-[1.5px] px-1.5 py-0.5 font-extrabold tracking-[0.06em] ${long ? "text-[11px]" : "text-[9px]"} ${racing ? "border-go bg-go text-bg" : "border-line2 text-muted"}`}>
+      {racing ? "RACING" : "NOT RACING"}{long && " THIS YEAR"}
+    </span>
+  );
+}
+
 /** For a year they missed. */
 export const OffGrid = ({ className = "" }: { className?: string }) => <span className={`italic text-muted ${className}`}>Off Grid</span>;
 

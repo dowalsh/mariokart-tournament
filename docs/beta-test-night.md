@@ -47,7 +47,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 ## 3. Round 1 (admin, still pre-race)
 
-- [ ] 3.1 Admin → Rounds → Draft Round 1. **Expect:** a random draw of everyone ticked Racing on the Racers list (linked or not) in heats of 3 or 4, with ratings and a worst case per heat.
+- [ ] 3.1 Admin → Rounds → Draft Round 1. **Expect:** a random draw of everyone ticked In draw on the Racers list (linked or not) in heats of 3 or 4, with ratings and a worst case per heat.
 - [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
 - [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal ratings) and "€5 pays". Heat 1 is on Wii 1 and Heat 2 on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
@@ -157,8 +157,8 @@ the qualifiers in heat order (Heat 1's top 2 with Heat 2's top 2, and so on).
 
 ## 12. Racers and profiles
 
-- [ ] 12.1 Admin → Racers → Past results: choose the CSV, Check, then Load. **Expect:** Check lists names that look like someone already on the list, and saves nothing. After Load, past racers are on the list, not ticked Racing.
-- [ ] 12.2 Racing → Racers. **Expect:** sorted by last year; tapping Kart IQ re-sorts; "Racing this year" hides everyone not racing.
+- [ ] 12.1 Admin → Racers → Past results: choose the CSV, Check, then Load. **Expect:** Check lists names that look like someone already on the list, and saves nothing. After Load, past racers are on the list, not ticked In draw.
+- [ ] 12.2 Racing → Racers. **Expect:** sorted by last year; tapping Kart IQ re-sorts; "Racing this year" hides everyone not racing. Every row and profile says Racing or Not racing: before Round 1 is published that means claimed or not, after it means in Round 1 or not.
 - [ ] 12.3 Tap a racer, then a badge and the Kart IQ button. **Expect:** their stats and a pop-up explaining each. No balance or bets.
 - [ ] 12.4 Tap a bettor's name in See bets. **Expect:** their name, photo and "Here for the betting".
 - [ ] 12.5 Bracket: tap a heat. **Expect:** that heat opens in Place bets.

@@ -811,7 +811,7 @@ function ListTab({ data }: { data: Admin }) {
             Add
           </Btn>
         </div>
-        <p className="mt-2 text-xs text-muted">Racers ticked as racing go into the Round 1 draw. Everyone else is here for their past results. People link to their racer when you approve them.</p>
+        <p className="mt-2 text-xs text-muted">Racers ticked In draw go into the Round 1 draw. Everyone else is here for their past results. People link to their racer when you approve them.</p>
       </Card>
       <Card title="Upload racer CSV (name, rating)">
         <textarea aria-label="CSV" className="input mb-2 h-40 font-mono text-xs" placeholder={"name,rating\nNiamh,6\nPeter,4"} value={csv} onChange={(e) => setCsv(e.target.value)} />
@@ -825,7 +825,7 @@ function ListTab({ data }: { data: Admin }) {
         <p className="mt-2 text-xs text-muted">Ratings must be above 0. Blank means the default (5). Ratings are dummy values for the beta.</p>
       </Card>
       <PastResultsCard />
-      <Card title={`Racers (${data.racerList.length}) · ${data.racerList.filter((r) => r.racing).length} racing · ${unlinked.length} not linked to an account`}>
+      <Card title={`Racers (${data.racerList.length}) · ${data.racerList.filter((r) => r.racing).length} in draw · ${unlinked.length} not linked to an account`}>
         {data.racerList.map((e) => (
           <div key={e.id} className="flex items-center justify-between gap-2 border-b border-line py-1.5 text-sm">
             <span className="flex min-w-0 items-center gap-2">
@@ -847,9 +847,9 @@ function ListTab({ data }: { data: Admin }) {
                   type="checkbox"
                   className="h-4 w-4 accent-[#3DFFA0]"
                   checked={e.racing}
-                  onChange={(ev) => quiet(run("updateRacer", { id: e.id, racing: ev.target.checked }, `${e.name} ${ev.target.checked ? "is" : "isn't"} racing`))}
+                  onChange={(ev) => quiet(run("updateRacer", { id: e.id, racing: ev.target.checked }, `${e.name} ${ev.target.checked ? "is in" : "is out of"} the draw`))}
                 />
-                Racing
+                In draw
               </label>
               {e.linkedTo ? (
                 <span className="text-go">✓ {e.linkedTo}</span>
@@ -891,7 +891,7 @@ function PastResultsCard() {
       {found && (
         <div className="mt-3 rounded-xl bg-bg p-3 text-sm">
           <p>
-            {found.years.join(", ")}: <b>{found.matched}</b> already on the racer list, <b>{found.added.length}</b> to add as not racing this year.
+            {found.years.join(", ")}: <b>{found.matched}</b> already on the racer list, <b>{found.added.length}</b> to add, left out of the draw.
           </p>
           {found.similar.length > 0 && (
             <div className="mt-2 text-orange">
