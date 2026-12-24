@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, FoldCard } from "@/components/admin/Card";
 import { People } from "@/components/admin/People";
 import { CustomRace, NowRacing, QueueEditor } from "@/components/admin/Races";
@@ -13,6 +13,7 @@ import { quiet, run, toCents, useAdminData, type Admin } from "@/components/Staf
 import { Confirm, Sheet, StateBadge } from "@/components/ui";
 import { useBoard, useMe } from "@/lib/client";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
+import { nextUp, type Place } from "@/lib/nextUp";
 import { beforeNight, PHASE, TRACK_MAX } from "@/lib/phase";
 import type { PublicState } from "@/lib/state";
 import { WII_NAME_MAX } from "@/lib/wii";
@@ -27,11 +28,14 @@ export default function AdminPage() {
   const { data, error } = useAdminData();
   const { data: board } = useBoard();
   const [tab, setTab] = useState<Tab>("To do");
+  const [goal, setGoal] = useState<Place | null>(null); // the card the "Next up" hint is taking you to
+  useEffect(() => { if (goal) document.getElementById(goal)?.scrollIntoView(); }, [goal]);
   if (me && me.me?.user.role !== "ADMIN")
     return <p className="p-6 text-muted">Admins only. <Link className="text-cyan underline" href="/">Back</Link></p>;
   if (error) return <p className="p-6 text-pink">Couldn&apos;t load the admin panel.</p>;
   if (!data || !board) return <Loading />;
   const todo = todoCount(data, board);
+  const go = (place: Place, on: Tab) => { setTab(on); setGoal(place); };
   return (
     <div className="mx-auto max-w-3xl pb-20">
       <div className="h-[14px] bg-violet" />
@@ -51,7 +55,7 @@ export default function AdminPage() {
         {TABS.map((t) => (
           <Btn
             key={t}
-            onClick={() => setTab(t)}
+            onClick={() => { setTab(t); setGoal(null); }}
             className={`rounded-lg px-1 py-2.5 text-sm font-extrabold ${tab === t ? "bg-violet text-bg" : "bg-card text-muted"}`}
           >
             {t}
@@ -60,13 +64,41 @@ export default function AdminPage() {
         ))}
       </nav>
       <div className="p-3">
-        {tab === "To do" && <ToDo data={data} board={board} />}
+        {tab === "To do" && <><NextUpHint data={data} board={board} go={go} /><ToDo data={data} board={board} /></>}
         {tab === "Races" && <RacesTab data={data} board={board} />}
         {tab === "People" && <People data={data} />}
-        {tab === "Night" && <NightTab data={data} board={board} />}
+        {tab === "Night" && <NightTab data={data} board={board} goal={goal} />}
       </div>
     </div>
   );
+}
+
+// ---------- Next up ----------
+const PLACE_TAB: Record<Exclude<Place, "times" | "results">, Tab> = {
+  phase: "Night", track: "Night", nightOver: "Night", suddenDeath: "Races", nextRound: "Races", wiis: "Races",
+};
+
+/** One line on what comes next, and a way there. It never does the step itself. */
+function NextUpHint({ data, board, go }: { data: Admin; board: PublicState; go: (place: Place, on: Tab) => void }) {
+  const t = board.timeTrial;
+  const next = nextUp({
+    status: data.event.status, trialTrack: data.event.trialTrack,
+    trial: { missing: t.missing, timed: t.rows.length - t.missing, suddenDeathRaces: t.cut.races },
+    suddenDeath: data.suddenDeath, rounds: data.rounds, races: board.heats, queued: board.upNext.length, wiiNames: board.event.wiiNames,
+  });
+  if (!next) return null;
+  const box = "mb-3 flex w-full items-center gap-3 rounded-2xl border-2 border-violet bg-violet/10 p-4 text-left";
+  const { to } = next;
+  const line = (
+    <span className="min-w-0 flex-1">
+      <span className="label block text-violet">NEXT UP</span>
+      <span className={`block text-lg font-extrabold ${to ? "text-ink" : "text-muted"}`}>{next.text}</span>
+    </span>
+  );
+  const arrow = <span aria-hidden className="text-2xl font-extrabold text-violet">→</span>;
+  if (!to || to === "results") return <div className={box}>{line}{to && <span aria-hidden className="text-2xl font-extrabold text-violet">↓</span>}</div>;
+  if (to === "times") return <Link href="/time-trial" className={box}>{line}{arrow}</Link>;
+  return <button type="button" className={box} onClick={() => go(to, PLACE_TAB[to])}>{line}{arrow}</button>;
 }
 
 // ---------- Races ----------
@@ -77,7 +109,7 @@ function RacesTab({ data, board }: { data: Admin; board: PublicState }) {
     <>
       <SuddenDeathRound data={data} board={board} />
       <NextRound data={data} />
-      <Card title="Now racing"><NowRacing board={board} /></Card>
+      <Card id="wiis" title="Now racing"><NowRacing board={board} /></Card>
       <Card title={`Up next (${board.upNext.length})`}><QueueEditor board={board} /></Card>
       <FoldCard title="Custom race (tie-breaker, knockout, anything)"><CustomRace data={data} names={board.event.wiiNames} /></FoldCard>
       {published.map((r) => (
@@ -96,44 +128,41 @@ function RacesTab({ data, board }: { data: Admin; board: PublicState }) {
 }
 
 // ---------- Night ----------
-function NightTab({ data, board }: { data: Admin; board: PublicState }) {
+function NightTab({ data, board, goal }: { data: Admin; board: PublicState; goal: Place | null }) {
   const [confirm, setConfirm] = useState(false);
-  const [start, setStart] = useState(false);
   const over = data.event.status === "NIGHT_OVER";
   const status = data.event.status;
   return (
     <>
-      <Card title={`Phase: ${PHASE[status]}`}>
+      <Card id="phase" title={`Phase: ${PHASE[status]}`}>
         {status === "PRE_EVENT" ? (
           <>
             <p className="mb-3 text-sm text-muted">
-              People can sign up, get approved, top up, add photos and look at the racers. Next up: time trials.
+              People can sign up, get approved, top up, add photos and look at the racers. Next up: time trials, which open when you start the night.
             </p>
-            <Btn className="btn-go" onClick={() => quiet(run("setTimeTrials", { on: true }, "Time trials are on ⏱️"))}>Start time trials</Btn>
+            <Btn className="btn-go" onClick={() => quiet(run("startNight", {}, "Time trials are on ⏱️"))}>Start the night</Btn>
           </>
         ) : status === "SETUP" ? (
           <>
             <p className="mb-3 text-sm text-muted">
-              Anyone can log times, and racers without one see a big banner. Sudden death and its betting run now too. You can draft
-              and publish Round 1 so the odds show, but the bracket and its betting stay off until you start the night.
+              Anyone can log times, and racers without one see a big banner. Sudden death and its betting run now too. Publishing
+              Round 1 ends the time trials and opens betting on the heats.
             </p>
             <div className="flex flex-wrap items-center gap-4">
-              <Btn className="btn-go" onClick={() => setStart(true)}>Start the night</Btn>
-              <Btn className="text-sm text-muted underline" onClick={() => quiet(run("setTimeTrials", { on: false }, "Back in pre-event"))}>Back to pre-event</Btn>
+              {board.rounds.some((r) => r.number === 1) && <Btn className="btn-go" onClick={() => quiet(run("startNight", {}, "We're live! 🏁"))}>Open the heats</Btn>}
+              <Btn className="text-sm text-muted underline" onClick={() => quiet(run("backToPreEvent", {}, "Back in pre-event"))}>Back to pre-event</Btn>
             </div>
           </>
         ) : status === "LIVE" ? (
           <>
-            <p className="mb-3 text-sm text-go">The night is live: betting and racing are open.</p>
-            <Btn className="text-sm text-muted underline" onClick={() => quiet(run("backToTimeTrials", {}, "Back in time trials"))}>
-              Started by mistake? Back to time trials
-            </Btn>
+            <p className="mb-1 text-sm text-go">The heats are on: betting and racing are open.</p>
+            <p className="text-sm text-muted">To go back to time trials, cancel Round 1 in Races.</p>
           </>
         ) : (
           <p className="text-sm text-muted">The night is over.</p>
         )}
       </Card>
-      <Card title="Night over">
+      <Card id="nightOver" title="Night over">
         {over ? (
           <p className="text-go">The night is over. Everyone can cash out from the Me tab.</p>
         ) : (
@@ -145,7 +174,7 @@ function NightTab({ data, board }: { data: Admin; board: PublicState }) {
       </Card>
       <TestRun data={data} />
       <Emergency data={data} />
-      <SettingsTab data={data} />
+      <SettingsTab data={data} startOpen={goal === "track"} />
       <TimelineTab data={data} board={board} />
       <FoldCard title={`Messages (${data.messages.length})`}>
         {data.messages.length === 0 && <p className="text-sm text-muted">None yet.</p>}
@@ -158,14 +187,6 @@ function NightTab({ data, board }: { data: Admin; board: PublicState }) {
       </FoldCard>
       <MoneyChecks data={data} />
       <ResetCard data={data} charityCents={board.event.charityCents} />
-      <Confirm
-        open={start}
-        title="Start the night?"
-        body="Time trials close, betting opens on every published heat, and people can start races."
-        confirmLabel="Start"
-        onClose={() => setStart(false)}
-        onConfirm={() => quiet(run("startNight", {}, "We're live! 🏁").then(() => setStart(false)))}
-      />
       <Confirm
         open={confirm}
         title="End the night?"
@@ -321,7 +342,7 @@ function TimelineTab({ data, board }: { data: Admin; board: PublicState }) {
   );
 }
 
-function SettingsTab({ data }: { data: Admin }) {
+function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
   const ev = data.event;
   const [s, setS] = useState({
     revolutUrl: ev.revolutUrl,
@@ -340,14 +361,14 @@ function SettingsTab({ data }: { data: Admin }) {
     </div>
   );
   return (
-    <FoldCard title="Settings">
+    <FoldCard id="track" title="Settings" startOpen={startOpen}>
       <div className="flex flex-col gap-3">
         {field("REVOLUT LINK", s.revolutUrl, (v) => setS({ ...s, revolutUrl: v }), "rev")}
         {field("FUNDRAISING TARGET (€)", s.target, (v) => setS({ ...s, target: v }), "target")}
         {field("RISK BUDGET (€)", s.budget, (v) => setS({ ...s, budget: v }), "budget")}
         <div>
-          <label className="label" htmlFor="track">TIME TRIAL TRACK (EVERYONE DOES THE SAME ONE)</label>
-          <input id="track" className="input" placeholder="e.g. Rainbow Road" maxLength={TRACK_MAX} value={s.trialTrack} onChange={(e) => setS({ ...s, trialTrack: e.target.value })} />
+          <label className="label" htmlFor="trialTrack">TIME TRIAL TRACK (EVERYONE DOES THE SAME ONE)</label>
+          <input id="trialTrack" className="input" placeholder="e.g. Rainbow Road" maxLength={TRACK_MAX} value={s.trialTrack} onChange={(e) => setS({ ...s, trialTrack: e.target.value })} />
         </div>
         <div>
           <span className="label">WII NAMES (WHAT EVERYONE SEES, E.G. BIG TV)</span>

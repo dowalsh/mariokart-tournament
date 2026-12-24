@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { act, ApiError, type MeData } from "@/lib/client";
-import { canRace, opensText } from "@/lib/phase";
+import { BETTING_OPENS, canRace } from "@/lib/phase";
 import { euro, LINE_LABEL, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
@@ -181,7 +181,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
             <p className="px-4 pt-2 text-xs font-bold text-cyan">No betting on this race.</p>
           )}
           {preRace && (
-            <p className="px-4 pt-2 text-xs font-bold text-cyan">Pre-race: {opensText(board.rounds).toLowerCase()}.</p>
+            <p className="px-4 pt-2 text-xs font-bold text-cyan">{BETTING_OPENS}.</p>
           )}
           {racingHere && heat.state === "OPEN" && (
             <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this one: you can only back yourself to Win{through === 1 ? "" : " or Progress"}.</p>
@@ -201,8 +201,8 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
         )}
         {heat.state === "TENTATIVE" && approved && (
           <div className="grid grid-cols-2 gap-2">
-            <Btn className="btn-go" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONFIRM" }, "Confirmed ✓")}>Confirm ✓</Btn>
-            <Btn className="btn-ghost" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONTEST" }, "Contested ⚑")}>Contest ⚑</Btn>
+            <Btn className="btn-go" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONFIRM" }, "You said this looks right ✓")}>This looks right</Btn>
+            <Btn className="btn-ghost" disabled={busy} onClick={() => run("vote", { heatId: heat.id, kind: "CONTEST" }, "You said this looks wrong ⚑")}>This looks wrong</Btn>
           </div>
         )}
         {heat.state === "TENTATIVE" && approved && (

@@ -128,7 +128,7 @@ No other bet types in the MVP. No long-range bets.
 - **Charity total** = €15 per approved sign-up + bet fees + house results from approved heats + donations ± admin adjustments − fees on refunded bets. It's shown live everywhere, next to the fundraising target (e.g. "€1,240 of €2,000"). The target is editable in the admin panel.
 - **Shared admin queue:** both admins see the same queue of pending sign-ups and top-up requests, and each item can only be actioned once.
 - **Freeze and refund buttons (admin):** "Freeze all betting" locks every open heat at once. "Refund all open bets" refunds every unsettled bet.
-- **Start the night (admin):** moves the event from pre-race to live (see 7.4).
+- **Start the night (admin):** moves the event from pre-event to time trials (see 7.7).
 - **Night over (admin):** betting ends for good and everything stays viewable. Each user's balance gets a **Cash out** button, which opens a dialog where they choose how much to donate to the charity (slider or quick buttons: none, half, all). The donation adds to the charity total immediately. The rest goes onto the admin payout list. The admin pays by cash or Revolut and taps **Paid**, which sets that balance to €0.00.
 - Every balance change is an append-only ledger entry, in integer cents. Payouts round down to the cent, and the leftover goes to the charity.
 
@@ -187,7 +187,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J5. Submit a result:** on a Locked heat, tap Submit result → tap the racers in finishing order → review → Submit. The heat becomes Tentative: on phones and the TV its display switches to the results view (order, "Submitted by X", list of winning bets with their tentative payouts, TENTATIVE flag). On approval the flag disappears and the payouts are credited.
 
-**J6. Confirm or contest:** on a Tentative heat, tap Confirm ✓ or Contest ⚑. The names appear on the result.
+**J6. Confirm or contest:** on a Tentative heat, tap This looks right or This looks wrong. The names appear on the result.
 
 **J7. Approve (marshal or admin):** the results queue shows the order, the submitter, confirmers and contesters, plus a preview of the payouts and the house result. Approve → settle → winners get a pop-up, balances update, the charity total updates, and the racers progress to the next round's draft.
 
@@ -311,10 +311,9 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.4 Pre-race mode (added 20/12; now split into pre-event and time trials, see 7.7)
 
-- The event starts in **pre-race** mode. An admin taps **Start the night** (admin panel, Night) to open betting and racing. An admin can switch back to pre-race if it was started by mistake; open bets stay as they are.
-- **Allowed in pre-race:** sign-ups, approvals, top-ups, photos, racer list, settings, roles, drafting and publishing Round 1 (heats and opening odds are visible).
-- **Off in pre-race:** betting, Start race (lock), submitting results. Bet buttons show greyed out.
-- **No fixed start time (24/12):** it shifts on the night, so phones (a banner) and the TV stay generic: "Betting opens when the heats are drawn", then once Round 1 is drawn "Betting opens soon".
+- Before Round 1 is published, bracket betting and racing are off. **Publishing Round 1 opens them by itself (24/12)**; cancelling Round 1 refunds its bets and goes back to time trials.
+- **Allowed before that:** sign-ups, approvals, top-ups, photos, racer list, settings, roles, drafting Round 1.
+- **No fixed start time (24/12):** it shifts on the night, so phones (a banner) and the TV stay generic: "Betting opens when the heats are drawn".
 - **TV in pre-race:** a "Starts soon" screen with a large QR code, the charity total and everyone on the Racers list (photos where linked). The ticker runs as normal.
 
 ### 7.3 Messages (changed 23/12: part of the bet, no separate shout-outs)
@@ -342,8 +341,8 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.7 Time trials (added 24/12)
 
-- **Phases:** pre-event (sign-ups, photos, looking at racers) → time trials → live → night over. An admin moves between them in Admin → Night. The bracket and its betting only open when live; sudden death can be bet on and raced during time trials.
-- **Where:** Racing → Time Trial, left of Bracket. Times open with the time trials phase and close when Round 1 is published or the night starts. The TV shows the ranking during time trials.
+- **Phases:** pre-event (sign-ups, photos, looking at racers) → time trials → live → night over. **Start the night** (Admin → Night) opens the time trials, publishing Round 1 goes live, and **Night over** ends it. Sudden death can be bet on and raced during time trials.
+- **Where:** Racing → Time Trial, left of Bracket. Times open with the time trials phase and close when Round 1 is published. The TV shows the ranking during time trials.
 - **Track:** everyone does the same one. An admin names it in Settings.
 - **Logging:** any approved person can log any racer's time. One go each. Digits that are missing (or typed as X) save as 9, so 1:28.5 is 1:28.599.
 - **Corrections:** anyone can suggest one; a marshal or admin approves or rejects it. A marshal's or admin's own correction goes straight in, and they can remove a time logged for the wrong racer.
@@ -354,6 +353,8 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Sudden death on the TV (24/12):** once published, its races fill the TV. The ones on a Wii take turns, 15 seconds each, like heats; the other races are listed at the side, above the times around the cut-off. Results stay up until Round 1 is published.
 - **Round 1:** a random draw of everyone who's through. Times don't affect the draw or the odds.
 - **RESET** deletes times and corrections.
+
+- **Next up hint (24/12):** the top of Admin → To do names the next step in the night's order and links to where it's done. It only points: it never does the step, and doesn't count in the ADMIN number.
 
 ### 7.8 Test runs (added 24/12)
 

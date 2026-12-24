@@ -7,7 +7,7 @@ import { prisma } from "./db";
 import type { LeaderboardBy } from "./leaderboard";
 import { MAX_KART_IQ, parsePastCsv } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
-import { raceName, raceNames } from "./raceName";
+import { raceName, raceNames, roundLabel } from "./raceName";
 import { loadRaceNamer } from "./raceNameDb";
 import * as L from "./lmsr";
 import { sameName, similarRacers } from "./names";
@@ -104,12 +104,7 @@ export function paymentRefFor(_name: string) {
   return "MK26";
 }
 
-export function roundLabel(heatCount: number, number: number) {
-  if (heatCount === 1) return "Final";
-  if (heatCount === 2) return "Semi-finals";
-  if (heatCount <= 4) return "Quarter-finals";
-  return `Round ${number}`;
-}
+export { roundLabel };
 
 export function defaultB(heatCount: number) {
   // Spec 4.4 defaults, with the final at 20 (spec 13.2 open item: keeps the
@@ -542,8 +537,7 @@ export async function updateSettings(
 async function timesOpen(tx: Tx) {
   const { status } = await getEvent(tx);
   if (status === "PRE_EVENT") throw new ActionError("Time trials haven't started yet.", 409);
-  if (status !== "SETUP") throw new ActionError("Time trials are over. An admin can go back to them from the Night tab.", 409);
-  if (await tx.round.count({ where: { number: 1, status: "PUBLISHED" } }))
+  if (status !== "SETUP" || await tx.round.count({ where: { number: 1, status: "PUBLISHED" } }))
     throw new ActionError("Time trials are over: Round 1 has been drawn.", 409);
 }
 
@@ -852,7 +846,11 @@ export async function publishRound(actor: User, roundId: string) {
     }
     await tx.round.update({ where: { id: roundId }, data: { status: "PUBLISHED", publishedAt: new Date() } });
     // Too late for a sudden death nobody published.
-    if (round.number === 1) await tx.round.deleteMany({ where: { number: SD_ROUND, status: "DRAFT" } });
+    if (round.number === 1) {
+      await tx.round.deleteMany({ where: { number: SD_ROUND, status: "DRAFT" } });
+      // The heats are what the night was waiting for: betting and racing open with them.
+      if (beforeNight((await getEvent(tx)).status)) await tx.event.update({ where: { id: "default" }, data: { status: "LIVE" } });
+    }
     await fillWiis(tx);
     await timeline(tx, "publish_round", actor.id, null, { number: round.number, heats: heats.length });
   });
@@ -881,6 +879,8 @@ export async function cancelRound(actor: User, roundId: string) {
     await tx.round.deleteMany({ where: { number: { gt: round.number }, status: "DRAFT" } });
     await tx.heat.updateMany({ where: { roundId }, data: { state: "DRAFT", wiiSlot: "NONE", wiiOrder: 0, lockedById: null, lockedAt: null } });
     await tx.round.update({ where: { id: roundId }, data: { status: "DRAFT", publishedAt: null } });
+    // Nothing in the bracket any more, so it's time trials again until Round 1 is republished.
+    if (round.number === 1) await tx.event.update({ where: { id: "default" }, data: { status: "SETUP" } });
     await fillWiis(tx);
     await timeline(tx, "cancel_round", actor.id, null, {
       label: roundLabel(round.heats.length, round.number), refunded, raced: raced.length, heatIds,
@@ -1153,7 +1153,7 @@ export async function placeBet(
     if (ev.status === "NIGHT_OVER") throw new ActionError("Betting is over for the night.");
     const heat = await tx.heat.findUnique({ where: { id: input.heatId } });
     if (!heat) throw new ActionError("Heat not found", 404);
-    if (!canRace(ev.status, heat)) throw new ActionError("Betting opens soon.");
+    if (!canRace(ev.status, heat)) throw new ActionError("Betting opens when the heats are drawn.");
     if (heat.state !== "OPEN") throw new ActionError("Betting is closed on this heat.", 409);
     if (heat.noBets) throw new ActionError("No betting on this race.");
     if (user.balanceCents <= 0) throw new ActionError("Your balance is €0.00 or less. Top up with an admin to keep betting.");
@@ -1252,7 +1252,7 @@ export async function lockHeat(actor: User, heatId: string) {
   return run(async (tx) => {
     requireApproved(await fresh(tx, actor.id));
     const race = await tx.heat.findUnique({ where: { id: heatId }, select: { suddenDeath: true } });
-    if (race && !canRace((await getEvent(tx)).status, race)) throw new ActionError("Races start when the night starts.");
+    if (race && !canRace((await getEvent(tx)).status, race)) throw new ActionError("Races start when the heats are drawn.");
     const res = await tx.heat.updateMany({
       where: { id: heatId, state: "OPEN" },
       data: { state: "LOCKED", lockedById: actor.id, lockedAt: new Date() },
@@ -1301,7 +1301,7 @@ export async function submitResult(actor: User, heatId: string, order: string[])
     requireApproved(await fresh(tx, actor.id));
     const heat = await tx.heat.findUnique({ where: { id: heatId } });
     if (!heat) throw new ActionError("Heat not found", 404);
-    if (!canRace((await getEvent(tx)).status, heat)) throw new ActionError("Races start when the night starts.");
+    if (!canRace((await getEvent(tx)).status, heat)) throw new ActionError("Races start when the heats are drawn.");
     if (heat.state !== "LOCKED" && heat.state !== "TENTATIVE")
       throw new ActionError("Lock the heat before submitting a result.", 409);
     if (!validOrder(heat, order)) throw new ActionError("Tap every racer once, 1st to last.");
@@ -1429,36 +1429,29 @@ export async function editApprovedResult(actor: User, heatId: string, order: str
 
 // ---------- phases ----------
 
-/** Pre-event -> time trials, or back again. Times already logged are kept. */
-export async function setTimeTrials(actor: User, on: boolean) {
-  requireAdmin(actor);
-  return run(async (tx) => {
-    const [from, to] = on ? (["PRE_EVENT", "SETUP"] as const) : (["SETUP", "PRE_EVENT"] as const);
-    if ((await getEvent(tx)).status !== from) throw new ActionError("The phase has already changed.", 409);
-    await tx.event.update({ where: { id: "default" }, data: { status: to } });
-    await timeline(tx, on ? "time_trials_started" : "back_to_pre_event", actor.id, null, {});
-  });
-}
-
-/** Into the live night: betting and racing open. */
+/**
+ * Pre-event -> time trials. Publishing Round 1 opens the heats (publishRound), and cancelling it
+ * goes back to time trials (cancelRound), so this is the only phase an admin starts by hand.
+ */
 export async function startNight(actor: User) {
   requireAdmin(actor);
   return run(async (tx) => {
-    const ev = await getEvent(tx);
-    if (!beforeNight(ev.status)) throw new ActionError("The night has already started.");
-    await tx.event.update({ where: { id: "default" }, data: { status: "LIVE" } });
+    const { status } = await getEvent(tx);
+    // Round 1 can be out already if it was published before publishing also opened the heats.
+    const round1Out = (await tx.round.count({ where: { number: 1, status: "PUBLISHED" } })) > 0;
+    if (!beforeNight(status) || (status === "SETUP" && !round1Out)) throw new ActionError("The night has already started.", 409);
+    await tx.event.update({ where: { id: "default" }, data: { status: round1Out ? "LIVE" : "SETUP" } });
     await timeline(tx, "night_started", actor.id, null, {});
   });
 }
 
-/** Undo a start by mistake. Open bets stay as they are. */
-export async function backToTimeTrials(actor: User) {
+/** Undo a start by mistake. Times already logged are kept. */
+export async function backToPreEvent(actor: User) {
   requireAdmin(actor);
   return run(async (tx) => {
-    const ev = await getEvent(tx);
-    if (ev.status !== "LIVE") throw new ActionError("Only a live night can go back to time trials.");
-    await tx.event.update({ where: { id: "default" }, data: { status: "SETUP" } });
-    await timeline(tx, "back_to_time_trials", actor.id, null, {});
+    if ((await getEvent(tx)).status !== "SETUP") throw new ActionError("The phase has already changed.", 409);
+    await tx.event.update({ where: { id: "default" }, data: { status: "PRE_EVENT" } });
+    await timeline(tx, "back_to_pre_event", actor.id, null, {});
   });
 }
 

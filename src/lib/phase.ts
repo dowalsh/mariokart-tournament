@@ -1,4 +1,5 @@
-// The night's phases, in order: pre-event, time trials, live, over.
+// The night's phases, in order: pre-event, time trials, live (from when Round 1 is
+// published), over.
 import type { EventStatus } from "@/generated/prisma/client";
 
 /** Longest name for a track (time trials and sudden death). */
@@ -14,10 +15,9 @@ export const PHASE: Record<EventStatus, string> = {
 /** Betting and the bracket's races are still closed. */
 export const beforeNight = (status: string) => status === "PRE_EVENT" || status === "SETUP";
 
-/** Sudden death belongs to the time trials, so it can run before the night starts. */
+/** Sudden death belongs to the time trials, so it can run before the heats are drawn. */
 export const canRace = (status: string, heat: { suddenDeath?: boolean }) =>
   !beforeNight(status) || (status === "SETUP" && !!heat.suddenDeath);
 
-/** What's next before the night starts. Never a clock time: the start tends to shift on the night. */
-export const opensText = (rounds: { number: number }[]) =>
-  rounds.some((r) => r.number === 1) ? "Betting opens soon" : "Betting opens when the heats are drawn";
+/** For before the heats are drawn. Never a clock time: the start tends to shift on the night. */
+export const BETTING_OPENS = "Betting opens when the heats are drawn";

@@ -25,3 +25,11 @@ export const savedName = (label: string | null) =>
 /** The small line over a race's name, such as ROUND 1 · WII 1. The final doesn't say FINAL twice. */
 export const raceKicker = (heat: { label: string; roundLabel: string }, wii?: string | null) =>
   [heat.roundLabel !== heat.label && heat.roundLabel, wii].filter(Boolean).join(" · ").toUpperCase();
+
+/** What a round of this many heats is called. */
+export function roundLabel(heatCount: number, number: number) {
+  if (heatCount === 1) return "Final";
+  if (heatCount === 2) return "Semi-finals";
+  if (heatCount <= 4) return "Quarter-finals";
+  return `Round ${number}`;
+}

@@ -23,13 +23,13 @@ export function NextRound({ data }: { data: Admin }) {
       {draft ? (
         <DraftEditor key={draft.id + draft.heats.map((h) => h.id + h.racerIds.join()).join()} draft={draft} data={data} />
       ) : (
-        <Card title="Next round">
+        <Card id="nextRound" title="Next round">
           <p className="mb-3 text-sm text-muted">
             {published.length === 0
-              ? "Round 1 is a random draw of everyone ticked In the draw. If that's more than 32, it's the 32 who get through the time trials and sudden death. Edit it freely before publishing."
+              ? "Round 1 is a random draw of everyone ticked In the draw. If that's more than 32, it's the 32 who get through the time trials and sudden death. Edit it freely before publishing, which opens betting on every heat."
               : "The draft starts with the top 2 from each heat. Add, remove or move anyone before publishing. Every heat in the last round must be Approved."}
           </p>
-          <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draft {published.length === 0 ? "Round 1" : "next round"}</Btn>
+          <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draw {published.length === 0 ? "Round 1" : "next round"}</Btn>
         </Card>
       )}
       {last && data.event.status !== "NIGHT_OVER" && (
@@ -146,6 +146,7 @@ function CancelRound({ round, hasDraft }: { round: Admin["rounds"][number]; hasD
         body={
           <div className="grid gap-2">
             <p>{bets === 0 ? "No bets on it yet." : <><b className="text-orange">{bets === 1 ? "1 bet is" : `${bets} bets are`} refunded in full</b>, fee included.</>} The heats come off the Wiis until you publish again.</p>
+            {round.number === 1 && <p>It goes back to time trials until then.</p>}
             {raced > 0 && <p><b className="text-pink">{count(raced)} already finished.</b> Results are thrown away and winnings are taken back, so someone who has spent theirs can go below €0.</p>}
             {running > 0 && <p><b className="text-pink">{count(running)} already started.</b></p>}
             {hasDraft && <p>The draft of the next round is deleted.</p>}
@@ -222,7 +223,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
   const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b, through, track }) => ({ id, racerIds, b, through, track })) });
 
   return (
-    <Card title={sd ? "Draft: sudden death" : `Draft: ${draft.label}`}>
+    <Card id={sd ? "suddenDeath" : "nextRound"} title={sd ? "Draft: sudden death" : `Draft: ${draft.label}`}>
       <div className="grid gap-2">
         {heats.map((h) => (
           <div key={h.id} className={`rounded-xl bg-bg p-3 ${h.racerIds.length > 4 ? "ring-2 ring-pink" : ""}`}>
@@ -329,7 +330,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
         {sd && <Btn className="btn-staff-ghost" onClick={() => quiet(run("discardSuddenDeath", {}, "Draft deleted"))}>Delete draft</Btn>}
         <Btn
           className="btn-staff"
-          onClick={() => quiet(save().then(() => run("publishRound", { roundId: draft.id }, sd ? "Published: betting is open" : "Published: all heats are open")))}
+          onClick={() => quiet(save().then(() => run("publishRound", { roundId: draft.id }, sd ? "Published: betting is open" : draft.number === 1 ? "We're live: betting is open on every heat 🏁" : "Published: all heats are open")))}
         >
           Publish {sd ? "sudden death" : "round"}
         </Btn>

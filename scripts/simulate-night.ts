@@ -91,7 +91,7 @@ async function testRunCheck(me: Account, bettor: Account, linked: Account) {
   await E.resetNight(me, "RESET");
   await E.approveSignup(me, me.id);
   await E.approveSignup(me, bettor.id);
-  await E.setTimeTrials(me, true);
+  await E.startNight(me);
   await prisma.racerListEntry.updateMany({ data: { drawOverride: null } });
   while ((await prisma.racerListEntry.count()) < 45) await E.addRacer(me, `Past ${await prisma.racerListEntry.count()}`);
   await prisma.racerListEntry.updateMany({ data: { drawOverride: null } });
@@ -156,7 +156,6 @@ async function testRunCheck(me: Account, bettor: Account, linked: Account) {
     await E.approveResult(me, h.id);
   }
   await E.publishRound(me, (await E.draftRound(me)).id);
-  await E.startNight(me);
   const testHeat = await prisma.heat.findFirstOrThrow({ where: { round: { number: 1 }, state: "OPEN" } });
   await E.placeBet(await u(bettor.id), { heatId: testHeat.id, racerId: testHeat.racerIds[0], line: "WIN", stake: 200 }).catch((e) => check(false, (e as Error).message));
   await E.refundAllOpen(me);
@@ -204,12 +203,14 @@ async function main() {
   const open = await prisma.heat.findMany({ where: { roundId: draft.id }, orderBy: { number: "asc" } });
   check(open.every((h) => h.state === "OPEN"), "all 8 heats open");
   check(open[0].wiiSlot === "WII1" && open[1].wiiSlot === "WII2", "publishing loads Heats 1 and 2 onto the idle Wiis");
-  check((await E.getEvent()).status === "PRE_EVENT", "still pre-event after publishing");
-  await expectError(E.placeBet(bettors[0], { heatId: open[0].id, racerId: open[0].racerIds[0], line: "WIN", stake: 200 }), "pre-race: betting is off");
-  await expectError(E.lockHeat(bettors[0], open[0].id), "pre-race: races can't start");
-  await expectError(E.startNight(bettors[0]), "only admins start the night");
-  await E.startNight(admin);
-  await E.backToTimeTrials(admin);
+  check((await E.getEvent()).status === "LIVE", "publishing Round 1 opens the heats by itself");
+  await E.cancelRound(admin, draft.id);
+  check((await E.getEvent()).status === "SETUP", "cancelling Round 1 goes back to time trials");
+  await E.publishRound(admin, draft.id);
+  // A Round 1 published before publishing also opened the heats.
+  await prisma.event.update({ where: { id: "default" }, data: { status: "SETUP" } });
+  await expectError(E.placeBet(bettors[0], { heatId: open[0].id, racerId: open[0].racerIds[0], line: "WIN", stake: 200 }), "before the heats open: betting is off");
+  await expectError(E.lockHeat(bettors[0], open[0].id), "before the heats open: races can't start");
   await E.startNight(admin);
   // Swap two people between open heats: only those two heats lose their bets.
   const three = open.slice(5, 8);
@@ -223,7 +224,7 @@ async function main() {
   await E.moveRacers(admin, draft.id, three.slice(0, 2).map((h) => ({ id: h.id, racerIds: h.racerIds })));
   await E.voidBet(admin, (await prisma.bet.findFirstOrThrow({ where: { heatId: three[2].id, status: "OPEN" } })).id);
   await invariants("after swapping racers");
-  check((await E.getEvent()).status === "LIVE", "admin starts the night (and can undo once)");
+  check((await E.getEvent()).status === "LIVE", "and an admin can open those heats");
   const risk = open.reduce((s, h) => s + L.worstCase(h.b, h.openingQ), 0);
   console.log(`  risk for round 1: €${risk.toFixed(2)} (Kart IQs vary, so above the ~€199 equal-odds figure)`);
 
@@ -565,7 +566,6 @@ async function main() {
   const low = await winPrice(quiet.id);
   const moved = await E.setKartIq(me, quiet.racerIds[0], 100);
   check(moved.repriced.includes("Heat A") && (await winPrice(quiet.id)) > low, "a new Kart IQ changes the odds of an open heat with no bets");
-  await E.startNight(me);
   if ((await u(bettors[0].id)).status === "PENDING") await E.approveSignup(me, bettors[0].id);
   const punter = await u(bettors[0].id);
   await E.placeBet(punter, { heatId: busy.id, racerId: busy.racerIds[1], line: "WIN", stake: 200 });
@@ -587,10 +587,11 @@ async function main() {
   await prisma.racerListEntry.updateMany({ where: { id: { notIn: field.map((r) => r.id) } }, data: { drawOverride: false } });
   check((await prisma.racerListEntry.count({ where: { drawOverride: true } })) === 38, "38 racing");
   await expectError(E.submitTime(me, field[0].id, "1:20.859"), "no times in pre-event");
-  await expectError(E.setTimeTrials(bettor, true), "only admins start time trials");
-  await E.setTimeTrials(me, true);
-  await E.setTimeTrials(me, false);
-  await E.setTimeTrials(me, true);
+  await expectError(E.startNight(bettor), "only admins start the night");
+  await E.startNight(me);
+  await E.backToPreEvent(me);
+  await E.startNight(me);
+  await expectError(E.startNight(me), "starting twice is refused");
   await E.updateSettings(me, { trialTrack: " Rainbow Road " });
   check((await E.getEvent()).trialTrack === "Rainbow Road", "the track name is saved");
   await expectError(E.updateSettings(me, { trialTrack: "x".repeat(41) }), "a very long track name is refused");
@@ -684,10 +685,9 @@ async function main() {
   await E.publishRound(me, (await E.draftRound(me)).id);
   const heat1 = await prisma.heat.findFirstOrThrow({ where: { round: { number: 1 } }, orderBy: { number: "asc" } });
   check(heat1.number === 1, "Round 1 still starts at Heat 1");
-  await expectError(E.placeBet(bettor, { heatId: heat1.id, racerId: heat1.racerIds[0], line: "WIN", stake: 200 }), "bracket betting still waits for the night");
+  check((await E.getEvent()).status === "LIVE", "publishing Round 1 after sudden death opens the heats");
+  await E.placeBet(await u(bettor.id), { heatId: heat1.id, racerId: heat1.racerIds[0], line: "WIN", stake: 200 });
   await expectError(E.editApprovedResult(me, s1.id, s1.racerIds.slice().reverse()), "a sudden death result is frozen once Round 1 is out");
-  await expectError(E.lockHeat(bettor, heat1.id), "bracket heats still wait for the night");
-  await E.startNight(me);
   await E.lockHeat(bettor, heat1.id);
   await invariants("after time trials");
 

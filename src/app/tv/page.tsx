@@ -8,7 +8,7 @@ import { Avatar, byOdds } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
 import { useBoard } from "@/lib/client";
 import { rankUsers, scoreText } from "@/lib/leaderboard";
-import { beforeNight, opensText } from "@/lib/phase";
+import { beforeNight, BETTING_OPENS } from "@/lib/phase";
 import { formatTime } from "@/lib/timeTrial";
 import { euro, LINE_LABEL } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
@@ -509,9 +509,9 @@ function TvPreRace({ board, qr, shortUrl }: { board: PublicState; qr: string | n
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-8 px-9 py-5">
       <section className="flex min-w-0 flex-col gap-4">
         <div>
-          <div className="text-xl font-extrabold tracking-[0.14em] text-cyan">{board.event.status === "PRE_EVENT" ? "PRE-EVENT" : "ROUND 1 IS DRAWN"}</div>
+          <div className="text-xl font-extrabold tracking-[0.14em] text-cyan">PRE-EVENT</div>
           <h1 className="font-display text-6xl italic leading-none text-gold [text-shadow:5px_5px_0_#FF3D8B]">STARTS SOON</h1>
-          <p className="mt-2 text-2xl font-bold">{opensText(board.rounds)}</p>
+          <p className="mt-2 text-2xl font-bold">{BETTING_OPENS}</p>
         </div>
         <div className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">
           ON THE GRID · {racers.length} RACERS · {joined} IN
