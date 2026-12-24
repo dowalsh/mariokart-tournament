@@ -18,7 +18,7 @@ export function OddsInfo({ odds, stakeCents, payoutCents, racer, line, feeBps }:
       </section>
       <section>
         <h3>Why are the odds worse on a bigger bet?</h3>
-        <p>Your own bet moves the odds too, so heavier bets will swing the odds. A €10 bet will pay more total than a €2 bet, but will pay less per euro. On the main pages, we show the payout for the default €5 bet.</p>
+        <p>Your own bet moves the odds too, so heavier bets will swing the odds. A €10 bet will pay more total than a €2 bet, but will pay less per euro. This shifts the needle in the house&apos;s favour a tad to generate some profit and limit exposure. On the main pages, we show the payout for the default €5 bet.</p>
       </section>
       <section>
         <h3>{feeBps / 100}% fee</h3>
