@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Loading } from "@/components/Btn";
+import { AddRacer } from "@/components/admin/People";
 import { Shell } from "@/components/Shell";
+import { StaffBox, useStaff } from "@/components/Staff";
 import { AvatarLink, Empty, NameLink, OffGrid, Pill, Place } from "@/components/ui";
 import { useRacers } from "@/lib/client";
 import { sortRacers, type RacerSort } from "@/lib/racerSort";
@@ -11,6 +13,7 @@ const COLS = "grid grid-cols-[minmax(0,1fr)_92px_72px] items-center";
 export default function RacersPage() {
   const { data } = useRacers();
   const [sort, setSort] = useState<RacerSort>("lastYear");
+  const { admin } = useStaff();
   const [racing, setRacing] = useState(false);
   if (!data) return <Shell><Loading /></Shell>;
   const rows = sortRacers(racing ? data.filter((r) => r.racing) : data, sort);
@@ -23,6 +26,7 @@ export default function RacersPage() {
   return (
     <Shell>
       <h1 className="sr-only">Racers</h1>
+      {admin && <StaffBox role="ADMIN" title="Add a racer" fold className="mx-4 mt-3"><AddRacer /></StaffBox>}
       <div className="px-4 pt-3">
         <Pill on={racing} onClick={() => setRacing(!racing)}>Racing this year</Pill>
         <div className={`${COLS} mt-1 border-b border-line text-[11px] font-extrabold tracking-[0.06em] text-muted`}>

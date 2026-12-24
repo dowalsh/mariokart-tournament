@@ -4,6 +4,7 @@ import { act, ApiError } from "@/lib/client";
 import type { PublicState } from "@/lib/state";
 import { Btn } from "./Btn";
 import type { HeatView } from "./HeatCard";
+import { StaffTag } from "./Staff";
 import { toast } from "./Toast";
 import { Sheet, StateBadge } from "./ui";
 
@@ -29,6 +30,7 @@ export function SwapInSheet({ heat, board, onClose }: { heat: HeatView; board: P
 
   return (
     <Sheet open onClose={onClose} title={`Swap in ${heat.label}`}>
+      <div className="mb-3"><StaffTag role="MARSHAL" /></div>
       <p className="mb-4 text-sm text-muted">Which heat should it replace? If that heat hasn&apos;t raced, it goes to the top of Up next and keeps its bets.</p>
       <div className="flex flex-col gap-3">
         {WIIS.map((slot) => {
@@ -46,7 +48,7 @@ export function SwapInSheet({ heat, board, onClose }: { heat: HeatView; board: P
               </div>
               <p className="text-xs text-muted">{out ? out.racers.map((r) => name(r.id)).join(" · ") : "Nothing on it."}</p>
               {blocked && <p className="text-xs font-bold text-orange">{blocked}</p>}
-              <Btn className="btn-gold w-full" disabled={busy || !!blocked} onClick={() => swap(slot, out?.id ?? null)}>
+              <Btn className="btn-staff w-full" disabled={busy || !!blocked} onClick={() => swap(slot, out?.id ?? null)}>
                 {out ? `Swap out ${out.label}` : `Put it on ${wii}`}
               </Btn>
             </div>

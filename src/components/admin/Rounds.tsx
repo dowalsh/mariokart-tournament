@@ -1,0 +1,194 @@
+"use client";
+import { useState } from "react";
+import { Btn } from "@/components/Btn";
+import { quiet, run, type Admin } from "@/components/Staff";
+import { toast } from "@/components/Toast";
+import { euro } from "@/lib/format";
+import { NEW_KART_IQ } from "@/lib/kartIq";
+import * as L from "@/lib/lmsr";
+import { Card, FoldCard } from "./Card";
+
+/** Draw the next round, then edit it and publish it. On Admin > Races and on the bracket. */
+export function NextRound({ data }: { data: Admin }) {
+  const draft = data.rounds.find((r) => r.status === "DRAFT");
+  const published = data.rounds.filter((r) => r.status === "PUBLISHED");
+  return (
+    <>
+      {draft ? (
+        <DraftEditor key={draft.id + draft.heats.map((h) => h.id + h.racerIds.join()).join()} draft={draft} data={data} />
+      ) : (
+        <Card title="Next round">
+          <p className="mb-3 text-sm text-muted">
+            {published.length === 0
+              ? "Round 1 is a random draw of everyone ticked In the draw. If that's more than 32, it's the 32 who get through the time trials and sudden death. Edit it freely before publishing."
+              : "The draft starts with the top 2 from each heat. Add, remove or move anyone before publishing. Every heat in the last round must be Approved."}
+          </p>
+          <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draft {published.length === 0 ? "Round 1" : "next round"}</Btn>
+        </Card>
+      )}
+    </>
+  );
+}
+
+export function Risk({ data }: { data: Admin }) {
+  const r = data.risk;
+  const total = r.draftCents + r.unsettledCents + r.customCents + r.projectedLaterCents;
+  const pct = Math.min(100, (total / Math.max(1, r.budgetCents)) * 100);
+  return (
+    <FoldCard title="Advanced: risk meter">
+      <dl className="grid grid-cols-2 gap-y-1 text-sm">
+        <dt className="text-muted">This draft round</dt><dd className="text-right font-bold">{euro(r.draftCents)}</dd>
+        <dt className="text-muted">Published heats still running</dt><dd className="text-right font-bold">{euro(r.unsettledCents)}</dd>
+        <dt className="text-muted">Custom races still running</dt><dd className="text-right font-bold">{euro(r.customCents)}</dd>
+        <dt className="text-muted">Later rounds (default b, estimate)</dt><dd className="text-right font-bold">{euro(r.projectedLaterCents)}</dd>
+        <dt className="text-muted">House result so far</dt><dd className={`text-right font-bold ${r.houseSoFarCents < 0 ? "text-orange" : "text-go"}`}>{euro(r.houseSoFarCents)}</dd>
+        <dt className="font-bold">Total vs budget</dt><dd className="text-right font-display">{euro(total)} / {euro(r.budgetCents)}</dd>
+      </dl>
+      <div className="mt-2 h-3 rounded-full bg-bg p-0.5" role="img" aria-label={`${Math.round(pct)}% of risk budget`}>
+        <div className={`h-full rounded-full ${total > r.budgetCents ? "bg-pink" : "bg-go"}`} style={{ width: `${pct}%` }} />
+      </div>
+    </FoldCard>
+  );
+}
+
+function DraftEditor({ draft, data }: { draft: Admin["rounds"][number]; data: Admin }) {
+  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, number: h.number, racerIds: h.racerIds, b: h.b })));
+  const [roundB, setRoundB] = useState(draft.heats[0]?.b ?? 10);
+  const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number }[]>([]);
+  const list = [...data.racerList, ...extra.filter((x) => !data.racerList.some((r) => r.id === x.id))];
+  const name = (id: string) => list.find((r) => r.id === id)?.name ?? "?";
+  const placed = new Set(heats.flatMap((h) => h.racerIds));
+  const unplaced = list.filter((r) => !placed.has(r.id) && ("racing" in r ? r.racing : true));
+  const ratings = Object.fromEntries(list.map((r) => [r.id, r.rating]));
+  const [advanced, setAdvanced] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newHeat, setNewHeat] = useState(heats[0]?.id ?? "");
+  async function addNew() {
+    const r = await run<{ id: string; name: string }>("addRacer", { name: newName }, `${newName.trim()} added to the racer list`);
+    if (!r) return;
+    setExtra((x) => [...x, { id: r.id, name: r.name, rating: L.DEFAULT_RATING, kartIq: NEW_KART_IQ }]);
+    if (newHeat) move(r.id, newHeat);
+    setNewName("");
+  }
+  const wc = (h: { racerIds: string[]; b: number }) =>
+    h.racerIds.length < 2 ? 0 : L.worstCaseFromRatings(h.b, h.racerIds.map((id) => ratings[id] ?? L.DEFAULT_RATING)) * 100;
+  const roundRisk = heats.reduce((s, h) => s + wc(h), 0);
+
+  function move(racerId: string, toHeatId: string) {
+    setHeats((hs) =>
+      hs.map((h) => ({
+        ...h,
+        racerIds: h.id === toHeatId ? [...h.racerIds.filter((x) => x !== racerId), racerId] : h.racerIds.filter((x) => x !== racerId),
+      })),
+    );
+  }
+  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b }) => ({ id, racerIds, b })) });
+
+  return (
+    <Card title={`Draft: ${draft.label}`}>
+      <div className="grid gap-2">
+        {heats.map((h) => (
+          <div key={h.id} className={`rounded-xl bg-bg p-3 ${h.racerIds.length > 4 ? "ring-2 ring-pink" : ""}`}>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-display text-gold">HEAT {h.number}</span>
+              {advanced && <label className="flex items-center gap-1 text-xs text-muted">
+                b
+                <input
+                  className="input h-8 !w-16 py-0 text-sm"
+                  type="number"
+                  value={h.b}
+                  onChange={(e) => setHeats((hs) => hs.map((x) => (x.id === h.id ? { ...x, b: Number(e.target.value) } : x)))}
+                />
+              </label>}
+            </div>
+            {h.racerIds.map((id) => (
+              <div key={id} className="mb-1 flex items-center gap-2 text-sm">
+                <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">IQ {Math.round(list.find((r) => r.id === id)?.kartIq ?? NEW_KART_IQ)}</span></span>
+                <select
+                  aria-label={`Move ${name(id)}`}
+                  className="rounded bg-panel px-1 py-1 text-xs"
+                  value={h.id}
+                  onChange={(e) => (e.target.value === "_out" ? setHeats((hs) => hs.map((x) => ({ ...x, racerIds: x.racerIds.filter((r) => r !== id) }))) : move(id, e.target.value))}
+                >
+                  {heats.map((x) => <option key={x.id} value={x.id}>Heat {x.number}</option>)}
+                  <option value="_out">Remove</option>
+                </select>
+              </div>
+            ))}
+            <div className="mt-1 text-xs text-dim">{h.racerIds.length} racers{advanced && ` · worst case ${euro(Math.round(wc(h)))}`}</div>
+          </div>
+        ))}
+      </div>
+      {unplaced.length > 0 && (
+        <div className="mt-3 rounded-xl border-2 border-dashed border-orange p-3">
+          <div className="label mb-2 text-orange">RACERS NOT IN A HEAT ({unplaced.length})</div>
+          {unplaced.map((u) => (
+            <div key={u.id} className="mb-1 flex items-center gap-2 text-sm">
+              <span className="flex-1">{u.name}</span>
+              <select aria-label={`Place ${u.name}`} className="rounded bg-panel px-1 py-1 text-xs" defaultValue="" onChange={(e) => e.target.value && move(u.id, e.target.value)}>
+                <option value="">Add to…</option>
+                {heats.map((x) => <option key={x.id} value={x.id}>Heat {x.number}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-bg p-3">
+        <input aria-label="New racer name" className="input h-9 flex-1 py-1 text-sm" placeholder="Someone new? Type their name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+        <select aria-label="Into heat" className="rounded bg-panel px-1 py-2 text-xs" value={newHeat} onChange={(e) => setNewHeat(e.target.value)}>
+          {heats.map((x) => <option key={x.id} value={x.id}>Heat {x.number}</option>)}
+        </select>
+        <Btn className="btn-staff h-9 text-sm" disabled={!newName.trim()} onClick={() => quiet(addNew())}>Add</Btn>
+      </div>
+      <Btn aria-expanded={advanced} className="mt-3 text-xs font-bold text-muted underline" onClick={() => setAdvanced(!advanced)}>{advanced ? "Hide advanced" : "Advanced: odds and risk"}</Btn>
+      {advanced && <div className="mb-3">
+        <label className="label" htmlFor="roundb">LIQUIDITY b FOR THE ROUND: {roundB}</label>
+        <input
+          id="roundb"
+          type="range"
+          min={2}
+          max={40}
+          step={1}
+          value={roundB}
+          onChange={(e) => {
+            const b = Number(e.target.value);
+            setRoundB(b);
+            setHeats((hs) => hs.map((h) => ({ ...h, b })));
+          }}
+          className="w-full accent-[#FFD23D]"
+        />
+        <p className="text-sm text-muted">Worst case for this round: <b className="text-ink">{euro(Math.round(roundRisk))}</b> (budget {euro(data.risk.budgetCents)})</p>
+      </div>}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Btn className="btn-staff-ghost" onClick={() => quiet(save().then(() => toast.ok("Saved")))}>Save</Btn>
+        <Btn className="btn-staff-ghost" onClick={() => quiet(save().then(() => run("addDraftHeat", { roundId: draft.id })))}>Add heat</Btn>
+        <Btn className="btn-staff-ghost" onClick={() => quiet(run("draftRound", {}, "Redrawn"))}>Redraw</Btn>
+        <Btn
+          className="btn-staff"
+          onClick={() => quiet(save().then(() => run("publishRound", { roundId: draft.id }, "Published: all heats are open")))}
+        >
+          Publish round
+        </Btn>
+      </div>
+    </Card>
+  );
+}
+
+/** Swap who's in a heat that hasn't finished. */
+export function EditRacers({ heatId, racerIds, data }: { heatId: string; racerIds: string[]; data: Admin }) {
+  const [ids, setIds] = useState(racerIds);
+  return (
+    <div className="flex flex-col gap-2">
+      {ids.map((id, i) => (
+        <select key={i} aria-label={`Racer ${i + 1}`} className="input py-2" value={id} onChange={(e) => setIds(ids.map((x, j) => (j === i ? e.target.value : x)))}>
+          {data.racerList.map((u) => <option key={u.id} value={u.id} disabled={ids.includes(u.id) && u.id !== id}>{u.name}</option>)}
+        </select>
+      ))}
+      <p className="text-xs text-orange">Saving refunds every bet on this heat in full, fee included.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Btn className="btn-staff-ghost" disabled={ids.join() === racerIds.join()} onClick={() => setIds(racerIds)}>Undo</Btn>
+        <Btn className="btn-staff" disabled={ids.join() === racerIds.join()} onClick={() => quiet(run("editHeat", { heatId, racerIds: ids }, "Heat edited, bets refunded"))}>Save</Btn>
+      </div>
+    </div>
+  );
+}

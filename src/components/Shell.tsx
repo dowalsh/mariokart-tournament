@@ -9,6 +9,8 @@ import { CoinIcon, FaceIcon, HelmetIcon } from "./Icons";
 import { RaceBanner } from "./RaceBanner";
 import { TimeTrialBanner } from "./TimeTrialBanner";
 import { SettleNotifier } from "./SettleNotifier";
+import { useAdminData } from "./Staff";
+import { todoCount } from "./admin/ToDo";
 import { Switch } from "./ui";
 
 // What's inside each tab. Racing opens on whatever's going on: Racers, then Time Trial, then Bracket.
@@ -41,6 +43,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { data: me } = useMe();
   const { data: board } = useBoard();
+  const { data: admin } = useAdminData();
+  const todo = admin && board ? todoCount(admin, board) : 0;
   const user = me?.me?.user;
   const inBetting = BETTING.some((x) => x.href === path);
   const section = inBetting ? BETTING : RACING.some((x) => x.href === path) ? RACING : null;
@@ -64,7 +68,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
           )}
           <div className="flex items-center gap-2">
             {(user?.role === "ADMIN") && (
-              <Link href="/admin" className="rounded-lg border-2 border-line px-2 py-1 text-[11px] font-extrabold text-cyan">ADMIN</Link>
+              <Link href="/admin" aria-label={todo ? `Admin, ${todo} to do` : "Admin"} className="flex items-center gap-1 rounded-lg bg-violet px-2 py-1.5 text-[11px] font-extrabold text-bg">
+                ADMIN{todo > 0 && <span className="rounded bg-pink px-1">{todo}</span>}
+              </Link>
             )}
             <CharityPill />
           </div>

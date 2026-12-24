@@ -5,7 +5,8 @@ import { Prisma } from "@/generated/prisma/client";
 import type { BetLine, Heat, LedgerType, Role, User, WiiSlot } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import type { LeaderboardBy } from "./leaderboard";
-import { parsePastCsv, pastStats, ratingFromKartIq } from "./kartIq";
+import { MAX_KART_IQ, parsePastCsv } from "./kartIq";
+import { loadKartIqs } from "./kartIqDb";
 import * as L from "./lmsr";
 import { sameName, similarRacers } from "./names";
 import { BRACKET, cut, formatTime, parseTime, standings } from "./timeTrial";
@@ -145,8 +146,8 @@ function shuffle<T>(xs: T[]): T[] {
 }
 
 async function ratingsFor(tx: Tx, racerIds: string[]) {
-  const racers = await tx.racerListEntry.findMany({ where: { id: { in: racerIds } } });
-  return racerIds.map((id) => racers.find((r) => r.id === id)?.rating ?? DEFAULT_RATING);
+  const iqs = await loadKartIqs(tx);
+  return racerIds.map((id) => iqs.get(id)?.rating ?? DEFAULT_RATING);
 }
 
 /** Heats in a round, or custom races, that count as live on the night. */
@@ -213,7 +214,7 @@ export async function updatePhoto(actor: User, photoData: string | null) {
  *
  * If the admin links them to a racer they didn't pick themselves (they couldn't
  * find their name, say), that racer takes the name on the account. It's the same
- * racer, so heats, rating and bets carry on. Someone who picked their own racer
+ * racer, so heats, Kart IQ and bets carry on. Someone who picked their own racer
  * leaves the list name as it is.
  */
 export async function approveSignup(actor: User, userId: string, racer?: string | null) {
@@ -223,7 +224,7 @@ export async function approveSignup(actor: User, userId: string, racer?: string 
     const u = await fresh(tx, userId);
     let link: string | null = null;
     if (racer === "new") {
-      link = (await tx.racerListEntry.create({ data: { name: u.displayName, rating: DEFAULT_RATING } })).id;
+      link = (await tx.racerListEntry.create({ data: { name: u.displayName } })).id;
     } else if (racer !== null) {
       link = racer ?? (u.isRacer ? u.claimedRacerId : null);
     }
@@ -297,37 +298,6 @@ export async function setRacer(actor: User, userId: string, isRacer: boolean) {
   });
 }
 
-export async function uploadRacerList(actor: User, csv: string) {
-  requireAdmin(actor);
-  const rows = csv
-    .split(/\r?\n/)
-    .map((l) => l.split(",").map((c) => c.trim().replace(/^"|"$/g, "")))
-    .filter((r) => r[0]);
-  const parsed: { name: string; rating: number }[] = [];
-  for (const [name, ratingRaw] of rows) {
-    if (/^name$/i.test(name)) continue; // header
-    const r = Number(ratingRaw);
-    // Spec 9.13: ratings must be > 0; missing or blank means the default.
-    parsed.push({ name, rating: ratingRaw && r > 0 && Number.isFinite(r) ? r : DEFAULT_RATING });
-  }
-  return run(async (tx) => {
-    let added = 0;
-    let updated = 0;
-    for (const p of parsed) {
-      const found = await tx.racerListEntry.findFirst({ where: { name: { equals: p.name, mode: "insensitive" } } });
-      if (found) {
-        await tx.racerListEntry.update({ where: { id: found.id }, data: { rating: p.rating, racing: true } });
-        updated++;
-      } else {
-        await tx.racerListEntry.create({ data: p });
-        added++;
-      }
-    }
-    await timeline(tx, "racer_list", actor.id, null, { added, updated });
-    return { added, updated };
-  });
-}
-
 export type PastUpload = {
   years: number[];
   matched: number;
@@ -339,7 +309,7 @@ export type PastUpload = {
 /**
  * Load past tournaments: a header of years, a "Total racers" row ("~39" = an
  * estimate) and a row of places per racer, blank for a year they missed.
- * Replaces those years. Sets each racer's rating from their Kart IQ. Racers who
+ * Replaces those years. A Kart IQ an admin set by hand stays as it is. Racers who
  * weren't on the list are added as not racing this year.
  * With `check` nothing is saved; it only says what would happen.
  */
@@ -369,53 +339,78 @@ export async function uploadPastResults(actor: User, csv: string, check: boolean
     await tx.pastTournament.createMany({ data: tournaments });
     const results: { racerId: string; year: number; place: number }[] = [];
     for (const r of rows) {
-      const racerId = r.found?.id ?? (await tx.racerListEntry.create({ data: { name: r.name, rating: DEFAULT_RATING, racing: false } })).id;
+      const racerId = r.found?.id ?? (await tx.racerListEntry.create({ data: { name: r.name, racing: false } })).id;
       results.push(...r.places.map((p) => ({ racerId, ...p })));
     }
     await tx.pastResult.createMany({ data: results });
-    const [allT, allR] = await Promise.all([tx.pastTournament.findMany(), tx.pastResult.findMany()]);
-    for (const [racerId, s] of pastStats(allT, allR))
-      if (s.kartIqExact !== null) await tx.racerListEntry.update({ where: { id: racerId }, data: { rating: ratingFromKartIq(s.kartIqExact) } });
     await timeline(tx, "past_results", actor.id, null, { years, matched: ids.length, added: added.length });
     return out;
   });
 }
 
-/** Add one racer to the list (also used when typing a new name into a draw). */
-export async function addRacer(actor: User, name: string, rating?: number | null) {
+/** Add a racer who isn't signing up themselves (typing a new name into a draw or custom race). */
+export async function addRacer(actor: User, name: string) {
   requireAdmin(actor);
   const n = name.trim().slice(0, 40);
   if (!n) throw new ActionError("Enter a name.");
-  const r = rating != null && rating > 0 && Number.isFinite(rating) ? rating : DEFAULT_RATING;
   return run(async (tx) => {
     const found = await tx.racerListEntry.findFirst({ where: { name: { equals: n, mode: "insensitive" } } });
     // Adding a past racer by name means they're racing this year.
     if (found) return found.racing ? found : tx.racerListEntry.update({ where: { id: found.id }, data: { racing: true } });
-    const e = await tx.racerListEntry.create({ data: { name: n, rating: r } });
+    const e = await tx.racerListEntry.create({ data: { name: n } });
     await timeline(tx, "add_racer", actor.id, null, { name: n });
     return e;
   });
 }
 
-export async function updateRacer(actor: User, id: string, data: { name?: string; rating?: number; racing?: boolean }) {
+export async function updateRacer(actor: User, id: string, data: { name?: string; racing?: boolean }) {
   requireAdmin(actor);
-  const d: { name?: string; rating?: number; racing?: boolean } = {};
+  const d: { name?: string; racing?: boolean } = {};
   if (typeof data.racing === "boolean") d.racing = data.racing;
   if (data.name != null) {
     if (!data.name.trim()) throw new ActionError("Enter a name.");
     d.name = data.name.trim().slice(0, 40);
   }
-  if (data.rating != null) {
-    if (!(data.rating > 0)) throw new ActionError("Ratings must be above 0.");
-    d.rating = data.rating;
-  }
   await prisma.racerListEntry.update({ where: { id }, data: d });
+}
+
+/**
+ * Set a racer's Kart IQ by hand, or null to go back to the one from their past
+ * results. Open heats nobody has bet on get new odds straight away. Once there's
+ * a bet the odds belong to the market, so that heat keeps them.
+ */
+export async function setKartIq(actor: User, id: string, value: number | null) {
+  requireAdmin(actor);
+  if (value !== null && !(typeof value === "number" && value >= 0 && value <= MAX_KART_IQ))
+    throw new ActionError(`Kart IQ goes from 0 to ${MAX_KART_IQ}.`);
+  return run(async (tx) => {
+    const racer = await tx.racerListEntry.findUnique({ where: { id } });
+    if (!racer) throw new ActionError("Racer not found", 404);
+    await tx.racerListEntry.update({ where: { id }, data: { kartIqSet: value } });
+    // Custom races are left alone: their odds may come from chances typed in by hand.
+    const heats = await tx.heat.findMany({
+      where: { state: "OPEN", round: { status: "PUBLISHED" }, racerIds: { has: id } },
+      include: { _count: { select: { bets: true } } },
+      orderBy: { number: "asc" },
+    });
+    const repriced: number[] = [];
+    const kept: number[] = [];
+    for (const h of heats) {
+      if (h._count.bets) { kept.push(h.number); continue; }
+      const q = L.openingQ(await ratingsFor(tx, h.racerIds), h.b);
+      await tx.heat.update({ where: { id: h.id }, data: { q, openingQ: q } });
+      repriced.push(h.number);
+    }
+    await timeline(tx, "set_kart_iq", actor.id, null, { name: racer.name, kartIq: value });
+    return { repriced, kept };
+  });
 }
 
 export async function deleteRacerEntry(actor: User, id: string) {
   requireAdmin(actor);
   const used = await prisma.heat.count({ where: { racerIds: { has: id }, state: { not: "DRAFT" } } });
   if (used) throw new ActionError("That racer has raced or is in a published heat, so they can't be removed.");
+  if (await prisma.pastResult.count({ where: { racerId: id } })) throw new ActionError("That racer has past results, so they can't be removed. Take them out of the draw instead.");
   await prisma.$transaction(async (tx) => {
     const drafts = await tx.heat.findMany({ where: { racerIds: { has: id } } });
     for (const h of drafts) await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds.filter((x) => x !== id) } });
@@ -616,7 +611,7 @@ async function trialField(tx: Tx) {
 function requireAllTimes(field: { name: string; ms: number | null }[]) {
   const missing = field.filter((r) => r.ms === null).map((r) => r.name);
   if (missing.length)
-    throw new ActionError(`Still no time for ${missing.join(", ")}. Add their times, or untick them in Racers if they're not racing.`);
+    throw new ActionError(`Still no time for ${missing.join(", ")}. Add their times, or untick In the draw on their profile if they're not racing.`);
 }
 
 /** Splits the slowest racers into random races. One winner from each gets a last place in Round 1. No betting: "Progress" pays for the top 2, but only 1 goes through. */
@@ -659,7 +654,7 @@ async function qualifiers(tx: Tx): Promise<string[]> {
   const inSuddenDeath = new Set(races.flatMap((h) => h.racerIds));
   const ids = [...field.filter((r) => !inSuddenDeath.has(r.id)).map((r) => r.id), ...races.map((h) => h.results[0].order[0])];
   if (ids.length > BRACKET)
-    throw new ActionError(`That's ${ids.length} racers for ${BRACKET} places. Someone was added after sudden death was drawn: untick them in Racers.`);
+    throw new ActionError(`That's ${ids.length} racers for ${BRACKET} places. Someone was added after sudden death was drawn: untick In the draw on their profile.`);
   return ids;
 }
 
@@ -781,6 +776,7 @@ export async function editPublishedHeat(actor: User, heatId: string, racerIds: s
     if (!heat) throw new ActionError("Heat not found", 404);
     if (heat.state !== "OPEN" && heat.state !== "LOCKED")
       throw new ActionError("Only open or locked heats can be edited. Edit the result instead.");
+    if (heat.suddenDeath) throw new ActionError("Sudden death comes from the times. Redraw it on the Time Trial page instead.");
     if (racerIds.length < 2 || racerIds.length > 4 || new Set(racerIds).size !== racerIds.length)
       throw new ActionError("A heat needs 2 to 4 different racers.");
     if ((await tx.racerListEntry.count({ where: { id: { in: racerIds } } })) !== racerIds.length)

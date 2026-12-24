@@ -4,11 +4,15 @@ import { Suspense, useState } from "react";
 import { Loading } from "@/components/Btn";
 import { HeatCard } from "@/components/HeatCard";
 import { HeatSummary } from "@/components/HeatSummary";
+import { CustomRace, NowRacing, QueueEditor } from "@/components/admin/Races";
+import { Btn } from "@/components/Btn";
 import { Shell } from "@/components/Shell";
-import { Empty } from "@/components/ui";
+import { quiet, run, StaffBox, useAdminData } from "@/components/Staff";
+import { Confirm, Empty, Sheet } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
 import { beforeNight } from "@/lib/phase";
 import { useBoard, useMe } from "@/lib/client";
+import type { PublicState } from "@/lib/state";
 
 type Tab = "WII1" | "WII2" | "ALL";
 
@@ -104,6 +108,31 @@ function Now() {
           <UpNext board={board} />
         </div>
       )}
+      <RaceControls board={board} />
     </Shell>
+  );
+}
+
+/** Admins: what's on each Wii, the queue, a custom race and the freeze button, without leaving the races. */
+function RaceControls({ board }: { board: PublicState }) {
+  const { data: admin } = useAdminData();
+  const [custom, setCustom] = useState(false);
+  const [freeze, setFreeze] = useState(false);
+  if (!admin) return null;
+  return (
+    <StaffBox role="ADMIN" title="Race controls" fold className="mx-4 mt-4">
+      <h3 className="label mb-2">NOW RACING</h3>
+      <NowRacing board={board} />
+      <h3 className="label mb-2 mt-5">UP NEXT</h3>
+      <QueueEditor board={board} />
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <Btn className="btn-staff px-2 text-sm" onClick={() => setCustom(true)}>Custom race</Btn>
+        <Btn className="btn-pink px-2 text-sm" onClick={() => setFreeze(true)}>Freeze betting</Btn>
+      </div>
+      <Sheet open={custom} onClose={() => setCustom(false)} title="Custom race">
+        <CustomRace data={admin} names={board.event.wiiNames} onDone={() => setCustom(false)} />
+      </Sheet>
+      <Confirm open={freeze} title="Freeze all betting?" body="Locks every open heat at once." confirmLabel="Freeze" onClose={() => setFreeze(false)} onConfirm={() => quiet(run("freezeAll", {}, "All heats locked").then(() => setFreeze(false)))} />
+    </StaffBox>
   );
 }

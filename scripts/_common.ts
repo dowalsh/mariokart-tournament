@@ -21,7 +21,7 @@ export function assertLocalDb() {
 
 export async function wipe() {
   await prisma.$executeRawUnsafe(
-    `TRUNCATE "LedgerEntry","TimelineEvent","ResultVote","Result","Bet","Heat","Round","TopUpRequest","CashOut","Shout","User","RacerListEntry","Event" CASCADE`,
+    `TRUNCATE "LedgerEntry","TimelineEvent","ResultVote","Result","Bet","Heat","Round","TopUpRequest","CashOut","Shout","User","RacerListEntry","PastTournament","Event" CASCADE`,
   );
 }
 
@@ -29,7 +29,8 @@ export async function wipe() {
 export async function seedPeople() {
   await E.getEvent();
   const admin0 = await E.join("dev-admin", "admin@dev.local", { displayName: "Admin Dylan", isRacer: false }, true);
-  await E.uploadRacerList(admin0, ["name,rating", ...NAMES.map((n, i) => `${n},${(i % 8) + 3}`)].join("\n"));
+  // Kart IQs that give odds weights of 3 to 10.
+  await prisma.racerListEntry.createMany({ data: NAMES.map((n, i) => ({ name: n, kartIqSet: 20 * Math.log((i % 8) + 3) })) });
   const list = await prisma.racerListEntry.findMany();
   const racers = [];
   for (const n of NAMES) {

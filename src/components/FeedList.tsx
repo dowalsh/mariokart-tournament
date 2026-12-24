@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useFeed } from "@/lib/client";
 import type { Feed } from "@/lib/feed";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
+import { Btn } from "./Btn";
+import { quiet, run, StaffBox, useStaff } from "./Staff";
 import { AvatarLink, NameLink } from "./ui";
 
 export type FeedItem = Feed["items"][number];
@@ -18,6 +20,9 @@ const OUTCOME: Record<string, [string, string]> = {
 /** One bet as a post: who, what they said, and the bet under it. */
 function Post({ item, showHeat }: { item: FeedItem; showHeat?: boolean }) {
   const { bet } = item;
+  const { admin } = useStaff();
+  const [tools, setTools] = useState(false);
+  const canVoid = bet?.status === "OPEN";
   const [word, colour] = bet ? OUTCOME[bet.status] : ["", ""];
   return (
     <li className="flex gap-2.5">
@@ -33,6 +38,19 @@ function Post({ item, showHeat }: { item: FeedItem; showHeat?: boolean }) {
             <b className="text-gold">{euro(bet.stakeCents, { whole: true })}</b> {LINE_LABEL[bet.line]} <NameLink user={{ id: bet.racerId, name: bet.racerName, userId: null }} className="font-bold" />{" "}
             <span className={colour}>· {word}{bet.status === "OPEN" || bet.status === "WON" ? ` ${euro(bet.payoutCents)}` : ""}</span>
           </p>
+        )}
+        {admin && (canVoid || item.text) && (
+          <>
+            <button type="button" aria-expanded={tools} onClick={() => setTools(!tools)} className="-ml-2 px-2 py-1.5 text-[11px] font-extrabold text-violet">ADMIN {tools ? "▴" : "▾"}</button>
+            {tools && (
+              <StaffBox role="ADMIN">
+                <div className="flex flex-wrap gap-2">
+                  {canVoid && <Btn className="btn-staff h-9 text-sm" onClick={() => quiet(run("voidBet", { betId: item.id }, "Bet voided and refunded"))}>Void and refund bet</Btn>}
+                  {item.text && <Btn className="btn-staff-ghost h-9 text-sm" onClick={() => quiet(run("deleteMessage", { betId: item.id }, "Message removed"))}>Delete message</Btn>}
+                </div>
+              </StaffBox>
+            )}
+          </>
         )}
       </div>
     </li>

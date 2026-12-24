@@ -1,7 +1,9 @@
 "use client";
 import { useId, useState } from "react";
 import { Btn, Loading } from "@/components/Btn";
+import { Corrections } from "@/components/Corrections";
 import { Shell } from "@/components/Shell";
+import { StaffBox } from "@/components/Staff";
 import { toast } from "@/components/Toast";
 import { AvatarLink, Avatar, Confirm, Empty, NameLink, Sheet } from "@/components/ui";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
@@ -103,27 +105,15 @@ export default function TimeTrialPage() {
           </p>
         )}
 
-        {t.corrections.length > 0 && t.open && (
-          <section className="rounded-2xl border-2 border-gold bg-card p-4">
-            <h2 className="mb-1 font-extrabold text-gold">Corrections to approve</h2>
-            {!marshal && <p className="text-sm text-muted">Waiting for a marshal or admin.</p>}
-            {t.corrections.map((c) => {
-              const now = t.rows.find((r) => r.racerId === c.racerId)?.ms;
-              return (
-                <div key={c.id} className="mt-3 border-t border-line pt-3">
-                  <p className="font-bold">{racer(c.racerId)?.name}: <span className="tabular-nums text-muted line-through">{now != null && formatTime(now)}</span> <span className="tabular-nums text-gold">{formatTime(c.ms)}</span></p>
-                  <p className="text-xs text-muted">Suggested by {c.by}</p>
-                  {marshal && (
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      <Btn className="btn-ghost" onClick={() => send("handleCorrection", { id: c.id, approve: false }, "Correction rejected")}>Reject</Btn>
-                      <Btn className="btn-go" onClick={() => send("handleCorrection", { id: c.id, approve: true }, "Correction approved")}>Approve</Btn>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+        {t.corrections.length > 0 && t.open && (marshal ? (
+          <StaffBox role="MARSHAL" title="Time corrections"><Corrections board={board} canApprove /></StaffBox>
+        ) : (
+          <section className="rounded-2xl bg-card p-4">
+            <h2 className="font-extrabold">Suggested corrections</h2>
+            <p className="mb-3 text-sm text-muted">Waiting for a marshal or admin.</p>
+            <Corrections board={board} canApprove={false} />
           </section>
-        )}
+        ))}
 
         {t.rows.length === 0 ? (
           <Empty>Nobody is down to race yet.</Empty>
@@ -204,7 +194,7 @@ function FixSheet({ racerId, name, ms, by, marshal, onClose }: { racerId: string
       <TimeInput value={time} onChange={setTime} />
       {!marshal && <p className="mt-3 text-sm text-muted">A marshal or admin has to approve it before it changes.</p>}
       <Btn
-        className="btn-gold mt-4 w-full"
+        className={`${marshal ? "btn-staff" : "btn-gold"} mt-4 w-full`}
         disabled={parseTime(time) === null}
         onClick={async () => {
           if (await send("correctTime", { racerId, time }, (r) => (r.approved ? "Time corrected" : "Sent for approval"))) onClose();
@@ -212,7 +202,7 @@ function FixSheet({ racerId, name, ms, by, marshal, onClose }: { racerId: string
       >
         {marshal ? "Correct it" : "Send correction"}
       </Btn>
-      {marshal && <Btn className="btn-ghost mt-2 w-full" onClick={() => setRemoving(true)}>Remove this time</Btn>}
+      {marshal && <Btn className="btn-staff-ghost mt-2 w-full" onClick={() => setRemoving(true)}>Remove this time</Btn>}
     </Sheet>
   );
 }
@@ -222,21 +212,20 @@ function SuddenDeath({ t }: { t: Trial }) {
   const { races, suddenDeath } = t.cut;
   const drawn = t.races > 0;
   return (
-    <section className="rounded-2xl border-2 border-orange bg-card p-4">
-      <h2 className="font-extrabold text-orange">Sudden death (admin)</h2>
-      <p className="mt-1 text-sm text-muted">
+    <StaffBox role="ADMIN" title="Sudden death">
+      <p className="text-sm text-muted">
         {t.missing > 0
-          ? `Waiting on ${t.missing} more ${t.missing === 1 ? "time" : "times"}. If someone isn't racing, untick them in Admin, Racers.`
+          ? `Waiting on ${t.missing} more ${t.missing === 1 ? "time" : "times"}. If someone isn't racing, untick In the draw on their profile.`
           : drawn
-            ? `Drawn. ${races === 1 ? "The winner goes" : "Each winner goes"} through once the result is approved. Then draft Round 1 in Admin.`
+            ? `Drawn. ${races === 1 ? "The winner goes" : "Each winner goes"} through once the result is approved. Then draft Round 1 in Admin, Races.`
             : `${suddenDeath} racers drawn at random into ${races === 1 ? "1 race" : `${races} races`}, with 1 winner from each. No betting. They go first in Up next.`}
       </p>
       {drawn && t.stale && <p className="mt-2 text-sm font-bold text-pink">The times or racers have changed since this was drawn{t.canRedraw ? ". Redraw it." : ", but it's already under way."}</p>}
       {t.missing === 0 && (!drawn || t.canRedraw) && (
-          <Btn className={`${drawn ? "btn-ghost" : "btn-gold"} mt-3 w-full`} onClick={() => send("suddenDeath", {}, "Sudden death drawn")}>
+          <Btn className={`${drawn ? "btn-staff-ghost" : "btn-staff"} mt-3 w-full`} onClick={() => send("suddenDeath", {}, "Sudden death drawn")}>
             {drawn ? "Redraw sudden death" : "Draw sudden death"}
           </Btn>
       )}
-    </section>
+    </StaffBox>
   );
 }
