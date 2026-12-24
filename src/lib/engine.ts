@@ -219,7 +219,7 @@ export async function approveSignup(actor: User, userId: string, racer?: string 
     const u = await fresh(tx, userId);
     let link: string | null = null;
     if (racer === "new") {
-      link = (await tx.racerListEntry.create({ data: { name: u.displayName } })).id;
+      link = (await tx.racerListEntry.create({ data: { name: u.displayName, rating: DEFAULT_RATING } })).id;
     } else if (racer !== null) {
       link = racer ?? (u.isRacer ? u.claimedRacerId : null);
     }
