@@ -122,10 +122,6 @@ export default function MePage() {
       </section>
 
       {racer && <RacerStats racer={racer} />}
-      <p className="px-4 pt-6 text-center text-[11px] text-dim">
-        Some icons by Delapouite and Lorc, <a className="underline" href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>,{" "}
-        <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>, recoloured
-      </p>
 
       <Sheet open={photoOpen} onClose={() => setPhotoOpen(false)} title="Your photo">
         <PhotoCapture value={photo} onChange={setPhoto} />
