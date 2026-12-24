@@ -8,13 +8,14 @@ import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
 import { HeatThread } from "./FeedList";
+import { MoneyTotal } from "./HeatSummary";
 import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
 import { StaffBox, useAdminData } from "./Staff";
 import { openLines } from "@/lib/lmsr";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
-import { AvatarLink, byOdds, Confirm, FavouriteTag, NameLink, StateBadge } from "./ui";
+import { AvatarLink, byOdds, Confirm, NameLink, StateBadge } from "./ui";
 
 export type HeatView = PublicState["heats"][number];
 type Line = "WIN" | "PROGRESS" | "ELIMINATED";
@@ -90,7 +91,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
   ].filter(Boolean);
 
   const showResult = heat.result && (heat.state === "TENTATIVE" || heat.state === "APPROVED");
-  const { sorted, favourite } = byOdds(heat.racers);
+  const sorted = byOdds(heat.racers);
 
   return (
     <section className="rounded-2xl bg-panel/60 pb-3">
@@ -102,12 +103,15 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
           <h2 className="hud-title text-4xl leading-none">{heat.label.toUpperCase()}</h2>
           {heat.track && <span className="text-lg font-extrabold leading-tight">{heat.track}</span>}
         </div>
-        <div className="flex flex-col items-end gap-1 rounded-xl border-2 border-line bg-panel px-2.5 py-1.5">
-          {preRace && heat.state === "OPEN" ? (
-            <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>
-          ) : (
-            <StateBadge state={heat.state} lockedBy={heat.lockedBy} noBets={heat.noBets} />
-          )}
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <div className="flex flex-col items-end gap-1 rounded-xl border-2 border-line bg-panel px-2.5 py-1.5">
+            {preRace && heat.state === "OPEN" ? (
+              <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>
+            ) : (
+              <StateBadge state={heat.state} lockedBy={heat.lockedBy} noBets={heat.noBets} />
+            )}
+          </div>
+          {!heat.noBets && <MoneyTotal heat={heat} />}
         </div>
       </div>
       {onCollapse && (
@@ -121,10 +125,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
       ) : (
         <>
           {heat.suddenDeath && <p className="px-4 pb-2 text-sm font-bold text-orange">{through === 1 ? "The winner goes" : "The top 2 go"} into Round 1. Everyone else is out.</p>}
-          <div className="flex justify-between px-4 pb-1.5 text-[10px] font-bold tracking-[0.08em] text-muted">
-            <span>ODDS · €5 PAYS</span>
-            <span>MONEY ON</span>
-          </div>
+          <div className="px-4 pb-1.5 text-[10px] font-bold tracking-[0.08em] text-muted">ODDS · €5 PAYS</div>
           <div className="flex flex-col gap-1.5 px-3">
             {sorted.map((r, i) => {
               const u = racer(r.id);
@@ -142,10 +143,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
                     <div className="grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-2.5">
                       <AvatarLink user={u} size={38} />
                       <div className="flex min-w-0 flex-col">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <NameLink user={u} className="truncate text-[15px] font-extrabold" />
-                          {r.id === favourite && !heat.noBets && <FavouriteTag />}
-                        </div>
+                        <NameLink user={u} className="truncate text-[15px] font-extrabold" />
                         {mine && <span className="text-[10px] font-extrabold text-pinksoft">THAT&apos;S YOU</span>}
                       </div>
                       <MoneyOn plus={r.plusCents} minus={r.minusCents} />

@@ -5,9 +5,19 @@ import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
 import { Avatar, StateBadge } from "./ui";
 
+/** Everything staked on a race, on every line. The folded and open cards both use this, so they always match. */
+export function MoneyTotal({ heat }: { heat: HeatView }) {
+  const total = heat.racers.reduce((s, r) => s + r.plusCents + r.minusCents, 0);
+  return (
+    <span className="flex flex-col items-end gap-1">
+      <span className="font-display text-xl leading-none text-go">{euro(total, { whole: true })}</span>
+      <span className="text-[10px] font-bold tracking-[0.08em] text-muted">MONEY ON</span>
+    </span>
+  );
+}
+
 /** One race folded up: who's racing and how much money is on it. Tapping it opens the full card. */
 export function HeatSummary({ heat, board, myRacerId, onOpen }: { heat: HeatView; board: PublicState; myRacerId?: string | null; onOpen: () => void }) {
-  const total = heat.racers.reduce((s, r) => s + r.plusCents + r.minusCents, 0);
   const wii = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? ` · ${board.event.wiiNames[heat.wiiSlot].toUpperCase()}` : "";
   return (
     <button type="button" aria-expanded={false} onClick={onOpen} className="mx-3 flex flex-col gap-2.5 rounded-2xl bg-panel p-3 text-left">
@@ -26,10 +36,7 @@ export function HeatSummary({ heat, board, myRacerId, onOpen }: { heat: HeatView
           {heat.noBets ? (
             <span className="text-xs font-bold text-muted">No betting</span>
           ) : (
-            <span className="flex flex-col items-end gap-1">
-              <span className="font-display text-xl leading-none text-go">{euro(total, { whole: true })}</span>
-              <span className="text-[10px] font-bold tracking-[0.08em] text-muted">MONEY ON</span>
-            </span>
+            <MoneyTotal heat={heat} />
           )}
           <span aria-hidden className="text-lg text-muted">▾</span>
         </span>

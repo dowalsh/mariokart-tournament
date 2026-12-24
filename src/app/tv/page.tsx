@@ -4,7 +4,7 @@ import { TestBanner } from "@/components/TestBanner";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Bracket } from "@/components/Bracket";
-import { byOdds, FavouriteTag, Avatar } from "@/components/ui";
+import { Avatar, byOdds } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
 import { useBoard } from "@/lib/client";
 import { rankUsers, scoreText } from "@/lib/leaderboard";
@@ -230,7 +230,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
       </div>
     );
   }
-  const { sorted, favourite } = byOdds(heat.racers);
+  const sorted = byOdds(heat.racers);
   const one = heat.through === 1; // only the winner goes through
   const cols = one ? "grid-cols-[60px_minmax(0,1fr)_150px_90px_90px]" : "grid-cols-[60px_minmax(0,1fr)_150px_90px_90px_90px]";
   return (
@@ -251,10 +251,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
           )}
           <div className={`grid ${cols} items-center gap-3 rounded-2xl bg-card px-3 py-2`}>
             <Avatar user={user(r.id)} size={60} />
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="truncate text-3xl font-extrabold">{user(r.id)?.name}</span>
-              {r.id === favourite && !heat.noBets && <FavouriteTag className="text-sm" />}
-            </span>
+            <span className="truncate text-3xl font-extrabold">{user(r.id)?.name}</span>
             <span className="text-right text-xl font-extrabold">
               <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span> <span className="text-dim">·</span>{" "}
               <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>

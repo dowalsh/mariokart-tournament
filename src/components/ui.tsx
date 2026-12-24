@@ -66,16 +66,9 @@ export function Place({ n, className = "text-2xl" }: { n: number; className?: st
   );
 }
 
-/** Beside the racer with the shortest odds. Places and medal colours are kept for results. */
-export function FavouriteTag({ className = "text-[9px]" }: { className?: string }) {
-  return <span className={`shrink-0 rounded-[5px] border border-dim px-1.5 py-0.5 font-extrabold tracking-[0.08em] text-muted ${className}`}>FAVOURITE</span>;
-}
-
-/** Shortest odds first, and the favourite's id: null when the top two pay the same. */
-export function byOdds<T extends { id: string; lines: { WIN: { pays5Cents: number } } }>(racers: T[]): { sorted: T[]; favourite: string | null } {
-  const sorted = racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents);
-  const clear = sorted.length > 1 && sorted[0].lines.WIN.pays5Cents < sorted[1].lines.WIN.pays5Cents;
-  return { sorted, favourite: clear ? sorted[0].id : null };
+/** Shortest odds first. No places or medal colours here: those are kept for results. */
+export function byOdds<T extends { lines: { WIN: { pays5Cents: number } } }>(racers: T[]): T[] {
+  return racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents);
 }
 
 /** For a year they missed. */
