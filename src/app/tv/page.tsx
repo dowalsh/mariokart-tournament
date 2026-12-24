@@ -1,4 +1,5 @@
 "use client";
+import { hotseatText } from "@/components/Hotseat";
 import { TestBanner } from "@/components/TestBanner";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
@@ -295,6 +296,7 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
   const racer = (id: string) => board.racers.find((r) => r.id === id);
   const timed = t.rows.filter((r) => r.ms !== null);
   const waiting = t.rows.filter((r) => r.ms === null);
+  const hot = t.open ? timed.filter((r) => t.hotseat.includes(r.racerId)) : [];
   const color = { THROUGH: "text-go", SUDDEN_DEATH: "text-orange", OUT: "text-dim line-through" };
   return (
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-6 px-9 py-4">
@@ -314,9 +316,9 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
         {timed.length === 0 && <p className="text-2xl font-bold text-muted">No times yet. Who&apos;s first?</p>}
         <div className="grid min-h-0 flex-1 auto-cols-fr grid-flow-col gap-x-5" style={{ gridTemplateRows: `repeat(${Math.max(13, Math.ceil(timed.length / 3))}, minmax(0, 1fr))`, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
           {timed.map((r, i) => (
-            <div key={r.racerId} className="flex min-w-0 items-center gap-2 border-b border-line text-[17px] font-bold">
+            <div key={r.racerId} className={`flex min-w-0 items-center gap-2 border-b text-[17px] font-bold ${hot.includes(r) ? "border-hot/50 bg-hot/20" : "border-line"}`}>
               <span className="w-7 shrink-0 text-right font-display italic text-muted">{i + 1}</span>
-              <span className={`min-w-0 flex-1 truncate ${t.cut.races > 0 && r.status ? color[r.status] : ""}`}>{racer(r.racerId)?.name}</span>
+              <span className={`min-w-0 flex-1 truncate ${hot.includes(r) ? "text-hot" : t.cut.races > 0 && r.status ? color[r.status] : ""}`}>{racer(r.racerId)?.name}</span>
               <span className="shrink-0 tabular-nums text-cyan">{formatTime(r.ms!)}</span>
             </div>
           ))}
@@ -327,6 +329,29 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
           <>
             <WiiMini board={board} slot="WII1" />
             <WiiMini board={board} slot="WII2" />
+          </>
+        ) : hot.length > 0 ? (
+          <>
+            <div className="shrink-0 overflow-hidden rounded-2xl border-2 border-hot bg-hot/15">
+              <div className="bg-hot px-4 py-2 text-bg">
+                <h2 className="font-display text-3xl italic leading-tight">🔥 HOTSEAT!</h2>
+                <p className="text-sm font-extrabold leading-tight">{hotseatText(t)}</p>
+              </div>
+              <div className="px-4 py-1.5">
+                {hot.slice(-14).map((r) => (
+                  <div key={r.racerId} className={`flex items-center gap-2 font-bold ${hot.length > 8 ? "text-base leading-snug" : "text-lg"}`}>
+                    <span className="min-w-0 flex-1 truncate">{racer(r.racerId)?.name}</span>
+                    <span className="shrink-0 tabular-nums">{formatTime(r.ms!)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {waiting.length > 0 && (
+              <div className="min-h-0 overflow-hidden rounded-2xl border-2 border-pink bg-panel px-4 py-2">
+                <h2 className="font-display text-lg italic text-pink">NO TIME YET ({waiting.length})</h2>
+                <p className="line-clamp-3 font-bold leading-tight">{waiting.map((r) => racer(r.racerId)?.name).join(", ")}</p>
+              </div>
+            )}
           </>
         ) : waiting.length > 0 && (
           <div className="min-h-0 overflow-hidden rounded-2xl border-2 border-pink bg-panel p-4">

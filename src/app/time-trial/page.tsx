@@ -2,6 +2,7 @@
 import { useId, useState } from "react";
 import { Btn, Loading } from "@/components/Btn";
 import { Corrections } from "@/components/Corrections";
+import { Hotseat } from "@/components/Hotseat";
 import { Shell } from "@/components/Shell";
 import { SuddenDeathRound } from "@/components/admin/SuddenDeath";
 import { StaffBox, useAdminData } from "@/components/Staff";
@@ -69,11 +70,36 @@ export default function TimeTrialPage() {
   const chosen = picked ?? user?.racerId ?? "";
   const racerId = waiting.some((r) => r.racerId === chosen) ? chosen : "";
   const fix = t.rows.find((r) => r.racerId === fixing);
+  const hot = t.open ? timed.filter((r) => t.hotseat.includes(r.racerId)) : [];
+  const safe = timed.filter((r) => !hot.includes(r));
+  const row = (r: Trial["rows"][number], i: number) => {
+    const [label, cls] = r.status ? STATUS[r.status] : ["", ""];
+    return (
+      <li key={r.racerId}>
+        <div className="flex items-center gap-2.5 border-b border-line py-2.5">
+          <span className="w-6 shrink-0 text-center font-display italic text-muted">{i + 1}</span>
+          <AvatarLink user={racer(r.racerId)} size={34} />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <NameLink user={racer(r.racerId)} className="truncate text-[15px] font-bold" />
+            {t.cut.races > 0 && !hot.includes(r) && <span className={`w-fit rounded-md border-[1.5px] px-1.5 text-[9px] font-extrabold tracking-[0.06em] ${cls}`}>{label}</span>}
+          </span>
+          {t.open && approved ? (
+            <button type="button" onClick={() => setFixing(r.racerId)} aria-label={`Correct ${racer(r.racerId)?.name}'s time, ${formatTime(r.ms!)}`} className="flex h-10 flex-col items-end justify-center">
+              <span className="text-lg font-bold leading-tight tabular-nums text-cyan">{formatTime(r.ms!)}</span>
+              <span className="text-[11px] text-muted underline">Correct it</span>
+            </button>
+          ) : (
+            <span className="text-lg font-bold tabular-nums text-cyan">{formatTime(r.ms!)}</span>
+          )}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <Shell>
       <h1 className="sr-only">Time Trial</h1>
-      <div className="flex flex-col gap-3 px-4 pt-3">
+      <div className={`flex flex-col gap-3 px-4 pt-3 ${hot.length ? "pb-14" : ""}`}>
         {board.event.trialTrack && (
           <div>
             <div className="label">TIME TRIAL TRACK</div>
@@ -126,36 +152,8 @@ export default function TimeTrialPage() {
               {t.open && t.missing > 0 && <b className="text-ink"> {t.missing} still to set a time{t.cut.races > 0 && ", so this can change"}.</b>}
             </p>
             {admin && (admin.suddenDeath || (t.open && t.cut.races > 0)) && <StaffBox role="ADMIN" title="Sudden death" fold={admin.suddenDeath?.status !== "DRAFT"}><SuddenDeathRound data={admin} board={board} /></StaffBox>}
-            <ol>
-              {timed.map((r, i) => {
-                const [label, cls] = r.status ? STATUS[r.status] : ["", ""];
-                return (
-                  <li key={r.racerId}>
-                    {i === t.cut.through && t.cut.races > 0 && !t.races && (
-                      <div className="flex items-center gap-2 py-1 text-[11px] font-extrabold tracking-[0.1em] text-orange">
-                        <span className="flex-1 border-t-2 border-dashed border-orange" />SUDDEN DEATH<span className="flex-1 border-t-2 border-dashed border-orange" />
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2.5 border-b border-line py-2.5">
-                      <span className="w-6 shrink-0 text-center font-display italic text-muted">{i + 1}</span>
-                      <AvatarLink user={racer(r.racerId)} size={34} />
-                      <span className="flex min-w-0 flex-1 flex-col gap-1">
-                        <NameLink user={racer(r.racerId)} className="truncate text-[15px] font-bold" />
-                        {t.cut.races > 0 && <span className={`w-fit rounded-md border-[1.5px] px-1.5 text-[9px] font-extrabold tracking-[0.06em] ${cls}`}>{label}</span>}
-                      </span>
-                      {t.open && approved ? (
-                        <button type="button" onClick={() => setFixing(r.racerId)} aria-label={`Correct ${racer(r.racerId)?.name}'s time, ${formatTime(r.ms!)}`} className="flex h-10 flex-col items-end justify-center">
-                          <span className="text-lg font-bold leading-tight tabular-nums text-cyan">{formatTime(r.ms!)}</span>
-                          <span className="text-[11px] text-muted underline">Correct it</span>
-                        </button>
-                      ) : (
-                        <span className="text-lg font-bold tabular-nums text-cyan">{formatTime(r.ms!)}</span>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+            {safe.length > 0 && <ol>{safe.map(row)}</ol>}
+            {hot.length > 0 && <Hotseat board={board} me={user?.racerId}>{hot.map((r, i) => row(r, safe.length + i))}</Hotseat>}
             {waiting.length > 0 && (
               <section className="mt-2">
                 <h2 className="label">NO TIME YET ({waiting.length})</h2>

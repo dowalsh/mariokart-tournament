@@ -20,6 +20,7 @@ const config: Config = {
         pinksoft: "#FFB3D0",
         go: "#3DFFA0",
         cyan: "#3DE0FF",
+        hot: "#FF4B3E",
         orange: "#FF9A55",
         violet: "#A98BFF",
       },

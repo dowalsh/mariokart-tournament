@@ -63,18 +63,24 @@ export function trialView<T extends Entry>(racers: T[], races: Race[]) {
   const field = standings(racers);
   const c = cut(field.length);
   const slowest = field.slice(c.through).map((r) => r.id);
+  // The slowest so far, as many as sudden death takes. Everyone faster is sure to be through, whatever
+  // times are still to come (unless more people join), so this is exactly who's still at risk.
+  const timed = field.filter((r) => r.ms !== null).map((r) => r.id);
+  const hotseat = races.length || !c.suddenDeath ? [] : timed.slice(-c.suddenDeath);
   const inRace = (id: string) => races.find((h) => h.racerIds.includes(id));
-  const status = (id: string, i: number, ms: number | null): TrialStatus => {
+  const status = (id: string, ms: number | null): TrialStatus => {
     const race = inRace(id);
     if (race) return !race.order ? "SUDDEN_DEATH" : race.order.slice(0, race.through).includes(id) ? "THROUGH" : "OUT";
     if (ms === null) return null;
-    return races.length || i < c.through ? "THROUGH" : "SUDDEN_DEATH";
+    return hotseat.includes(id) ? "SUDDEN_DEATH" : "THROUGH";
   };
   const drawn = races.flatMap((h) => h.racerIds);
   return {
     /** Once drawn, the real numbers: an admin may have changed the races by hand. */
     cut: races.length ? { through: field.filter((r) => !inRace(r.id)).length, races: races.length, places: races.reduce((s, h) => s + h.through, 0), suddenDeath: drawn.length } : c,
-    rows: field.map((r, i) => ({ racerId: r.id, ms: r.ms, by: "by" in r ? (r.by as string | null) : null, status: status(r.id, i, r.ms) })),
+    rows: field.map((r) => ({ racerId: r.id, ms: r.ms, by: "by" in r ? (r.by as string | null) : null, status: status(r.id, r.ms) })),
+    /** Racer ids, fastest first. Empty once the sudden death races are drawn. */
+    hotseat,
     missing: field.filter((r) => r.ms === null).length,
     races: races.length,
     /** Different people are in it than the times say: they changed since, or an admin edited it. */

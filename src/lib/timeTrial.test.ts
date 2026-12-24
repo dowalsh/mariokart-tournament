@@ -40,6 +40,19 @@ const racer = (id: string, ms: number | null, at = 0) => ({ id, name: id, ms, at
 it("ranks fastest first, ties by who was first, no time last", () => {
   expect(standings([racer("none", null), racer("late", 90, 2), racer("slow", 99), racer("early", 90, 1)]).map((r) => r.id)).toEqual(["early", "late", "slow", "none"]);
 });
+it("puts exactly the racers who could still end up in sudden death in the hotseat", () => {
+  const field = (timed: number, n = 38) => Array.from({ length: n }, (_, i) => racer(`r${i}`, i < timed ? 80000 + i : null));
+  const hot = (timed: number, n?: number) => trialView(field(timed, n), []).hotseat;
+  expect(hot(0)).toEqual([]);
+  expect(hot(5)).toEqual(["r0", "r1", "r2", "r3", "r4"]); // 33 to come: any of them could still be caught
+  expect(hot(20)).toEqual(["r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19"]);
+  expect(hot(38)).toEqual(field(38).slice(30).map((r) => r.id));
+  expect(hot(20, 32)).toEqual([]);
+  // The best of the hotseat can still be caught; the slowest above it can't.
+  const beaten = field(20).map((r) => (r.ms === null ? { ...r, ms: 1, at: new Date(9) } : r));
+  const end = trialView(beaten, []);
+  expect(end.hotseat).toEqual(hot(20));
+});
 it("follows the sudden death races once they're drawn", () => {
   const field = Array.from({ length: 35 }, (_, i) => racer(`r${i}`, 80000 + i));
   const before = trialView(field, []);
