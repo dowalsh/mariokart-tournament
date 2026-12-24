@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { TvBets } from "@/components/tv/TvBets";
 import { TvBracket } from "@/components/tv/TvBracket";
+import { TvComments } from "@/components/tv/TvComments";
 import { TvFinale } from "@/components/tv/TvFinale";
 import { TvRankings } from "@/components/tv/TvRankings";
 import { TvLeaders } from "@/components/tv/TvLeaders";
@@ -12,7 +13,7 @@ import { TvSpotlight } from "@/components/tv/TvSpotlight";
 import { TvTicker } from "@/components/tv/TvTicker";
 import { Avatar, byOdds } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
-import { useBoard, useRacers } from "@/lib/client";
+import { useBoard, usePublicComments, useRacers } from "@/lib/client";
 import { useSpotlight } from "@/lib/useSpotlight";
 import { beforeNight, BETTING_OPENS, inFinal } from "@/lib/phase";
 import { tvScreens } from "@/lib/tvScreens";
@@ -25,6 +26,7 @@ const rankColor = ["text-gold [text-shadow:3px_3px_0_#FF3D8B]", "text-[#C9C6F0] 
 
 export default function TvPage() {
   const { data: board } = useBoard();
+  const { data: comments } = usePublicComments(board?.event.status === "NIGHT_OVER");
   const [i, setI] = useState(0);
   const [qr, setQr] = useState<string | null>(null);
   const [scale, setScale] = useState(1);
@@ -46,8 +48,9 @@ export default function TvPage() {
   }, []);
 
   if (!board) return <div className="h-screen bg-bg" />;
-  const avail = tvScreens(board);
+  const avail = tvScreens(board, !!comments?.items.length);
   const screen = avail[i % avail.length];
+  const ending = screen === "FINALE" || screen === "COMMENTS"; // these two share the side panel
   const heat = screen === "WII1" || screen === "WII2" ? board.heats.find((h) => h.wiiSlot === screen) : undefined;
   const round = board.rounds[board.rounds.length - 1];
   const pct = Math.min(100, (board.event.charityCents / Math.max(1, board.event.targetCents)) * 100);
@@ -75,7 +78,7 @@ export default function TvPage() {
             )}
           </div>
           {/* The finale has its own, bigger total. */}
-          <div className={`flex shrink-0 items-center gap-4 whitespace-nowrap ${screen === "FINALE" && !beforeNight(board.event.status) ? "invisible" : ""}`}>
+          <div className={`flex shrink-0 items-center gap-4 whitespace-nowrap ${ending && !beforeNight(board.event.status) ? "invisible" : ""}`}>
             <span className="rounded bg-bg px-2 py-1 font-display text-lg italic text-gold">FOR CHARITY</span>
             <span className="font-display text-3xl">{euro(board.event.charityCents)}</span>
             <div className="h-4 w-40 rounded-full bg-bg p-[3px]" role="img" aria-label={`${Math.round(pct)}% of target`}>
@@ -94,7 +97,7 @@ export default function TvPage() {
         ) : (
         <main
           className="grid min-h-0 flex-1 gap-5 px-9 py-3 transition-[grid-template-columns] duration-700 ease-in-out"
-          style={{ gridTemplateColumns: `minmax(0, 1fr) ${heat ? 300 : screen === "FINALE" ? 330 : 236}px` }}
+          style={{ gridTemplateColumns: `minmax(0, 1fr) ${heat ? 300 : ending ? 330 : 236}px` }}
         >
           {/* All screens sit side by side; the track slides to the current one. */}
           <section className="min-w-0 overflow-hidden">
@@ -108,13 +111,14 @@ export default function TvPage() {
                   <div key={s} className="h-full w-full shrink-0 overflow-hidden pr-1" aria-hidden={s !== screen}>
                     {h ? <TvHeat heat={h} board={board} />
                       : s === "FINALE" ? <TvFinale board={board} />
+                      : s === "COMMENTS" ? <TvComments items={comments?.items ?? []} on={s === screen} />
                       : <TvBracket board={board} />}
                   </div>
                 );
               })}
             </div>
           </section>
-          {screen === "FINALE" ? (
+          {ending ? (
             <aside className="flex min-h-0 flex-col gap-4">
               <div className="shrink-0 rounded-2xl bg-pink px-4 py-3 text-center text-bg">
                 <div className="text-lg font-extrabold tracking-[0.1em]">RAISED FOR CHARITY</div>

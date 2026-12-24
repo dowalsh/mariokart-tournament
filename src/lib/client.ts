@@ -32,6 +32,11 @@ export function useComments(limit: number) {
   return useSWR<Comments>(`/api/comments?limit=${limit}`, { refreshInterval: 3000, dedupingInterval: 500, keepPreviousData: true });
 }
 
+/** The same for the TV: never a private comment, whoever is signed in there. Only asked for once the night is over. */
+export function usePublicComments(on: boolean) {
+  return useSWR<Comments>(on ? "/api/comments?public=1&limit=50" : null, { refreshInterval: 5000, keepPreviousData: true });
+}
+
 export type MeData = { signedIn: boolean; accountName?: string | null; me: Awaited<ReturnType<typeof import("./state").getMe>> };
 export function useMe() {
   return useSWR<MeData>("/api/me", { refreshInterval: 2000, dedupingInterval: 500 });

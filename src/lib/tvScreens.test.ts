@@ -17,4 +17,8 @@ describe("TV screens", () => {
     expect(tvScreens(board(["WII1"], "x"))).toEqual(["WII1", "FINALE"]);
     expect(tvScreens(board(["WII1"], "x", "NIGHT_OVER"))).toEqual(["FINALE"]);
   });
+  it("takes turns with the comments and donations once the night is over and there are some", () => {
+    expect(tvScreens(board([], "x", "NIGHT_OVER"), true)).toEqual(["FINALE", "COMMENTS"]);
+    expect(tvScreens(board(["WII1"], "x"), true)).toEqual(["WII1", "FINALE"]);
+  });
 });
