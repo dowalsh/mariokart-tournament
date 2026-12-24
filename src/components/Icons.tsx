@@ -1,7 +1,6 @@
 "use client";
 // Tab, badge and experience icons.
-// GLYPHS are from game-icons.net by Delapouite and Lorc, CC BY 3.0 (credited on
-// the Me page). The coin, the face and the L and N plates are our own drawings.
+// GLYPHS are from game-icons.net by Delapouite and Lorc, CC BY 3.0. The coin, the face and the L and N plates are our own drawings.
 import { useId } from "react";
 import type { Badge, Level } from "@/lib/kartIq";
 
