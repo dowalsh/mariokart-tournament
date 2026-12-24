@@ -1,6 +1,6 @@
 "use client";
 import { Shell } from "@/components/Shell";
-import { Bracket } from "@/components/Bracket";
+import { BracketPager } from "@/components/BracketPager";
 import { NextRound } from "@/components/admin/Rounds";
 import { StaffBox, useAdminData } from "@/components/Staff";
 import { Empty } from "@/components/ui";
@@ -20,7 +20,7 @@ export default function BracketPage() {
       {!board ? null : board.rounds.length === 0 ? (
         <div className="p-4"><Empty>The bracket appears once Round 1 is published.</Empty></div>
       ) : (
-        <Bracket board={board} links />
+        <BracketPager board={board} />
       )}
     </Shell>
   );
