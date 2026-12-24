@@ -9,7 +9,7 @@ import { MAX_KART_IQ, parsePastCsv } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
 import * as L from "./lmsr";
 import { sameName, similarRacers } from "./names";
-import { BRACKET, cut, formatTime, parseTime, standings } from "./timeTrial";
+import { BRACKET, cut, plan, formatTime, parseTime, standings } from "./timeTrial";
 import { beforeNight, canRace, TRACK_MAX } from "./phase";
 import { WII_NAME_MAX, wiiNames } from "./wii";
 import { MESSAGE_MAX } from "./format";
@@ -153,10 +153,10 @@ async function ratingsFor(tx: Tx, racerIds: string[]) {
 /** Heats in a round, or custom races, that count as live on the night. */
 export const LIVE_HEAT = { OR: [{ round: { status: "PUBLISHED" as const } }, { roundId: null }] };
 
-export function lineWins(line: BetLine, racerId: string, order: string[], suddenDeath: boolean) {
+export function lineWins(line: BetLine, racerId: string, order: string[], through: number) {
   if (line === "WIN") return order[0] === racerId;
-  const through = order.slice(0, suddenDeath ? 1 : 2).includes(racerId);
-  return line === "PROGRESS" ? through : !through;
+  const isThrough = order.slice(0, through).includes(racerId);
+  return line === "PROGRESS" ? isThrough : !isThrough;
 }
 
 // ---------- sign-up ----------
@@ -617,13 +617,15 @@ function requireAllTimes(field: { name: string; ms: number | null }[]) {
 /** Sudden death is drafted, edited and published like any round. It's round 0, so it comes before Round 1. */
 export const SD_ROUND = 0;
 
-/** Everyone in the draw who isn't in a sudden death race goes straight through, plus one winner per race. */
-async function requireRoom(tx: Tx, races: { racerIds: string[] }[]) {
+/** Everyone in the draw who isn't in a sudden death race goes straight through, plus 1 or 2 from each race. */
+async function requireRoom(tx: Tx, races: { racerIds: string[]; through: number }[]) {
   const inRaces = races.flatMap((h) => h.racerIds);
   if (new Set(inRaces).size !== inRaces.length) throw new ActionError("A racer is in two sudden death races.");
   const through = await tx.racerListEntry.count({ where: { racing: true, id: { notIn: inRaces } } });
-  if (through + races.length > BRACKET)
-    throw new ActionError(`That's ${through} straight through plus ${races.length} ${races.length === 1 ? "winner" : "winners"}, for ${BRACKET} places. Put more racers in sudden death.`);
+  if (races.some((h) => h.racerIds.length <= h.through)) throw new ActionError("Each sudden death race needs more racers than go through.");
+  const places = races.reduce((s, h) => s + h.through, 0);
+  if (through + places > BRACKET)
+    throw new ActionError(`That's ${through} straight through plus ${places} from sudden death, for ${BRACKET} places. Put more racers in sudden death, or send fewer through.`);
 }
 
 function requireNotStarted(races: { state: string }[]) {
@@ -637,7 +639,7 @@ async function refundRaces(tx: Tx, races: { id: string }[], actorId: string) {
   return bets.length;
 }
 
-/** Drafts sudden death: the slowest racers in random races, with one winner from each going into Round 1. */
+/** Drafts sudden death: the slowest racers in random races, as few as possible (lib/timeTrial.ts, plan). */
 export async function setUpSuddenDeath(actor: User) {
   requireAdmin(actor);
   return run(async (tx) => {
@@ -650,11 +652,12 @@ export async function setUpSuddenDeath(actor: User) {
     await refundRaces(tx, races, actor.id);
     await tx.heat.deleteMany({ where: { id: { in: races.map((h) => h.id) } } });
     await tx.round.deleteMany({ where: { number: SD_ROUND } });
-    const groups = chunk(shuffle(field.slice(c.through).map((r) => r.id)), heatSizes(c.suddenDeath));
+    const drawn = plan(field.length);
+    const groups = chunk(shuffle(field.slice(c.through).map((r) => r.id)), drawn.map((r) => r.racers));
     await tx.round.create({
       data: {
         number: SD_ROUND,
-        heats: { create: groups.map((racerIds, k) => ({ number: k + 1, suddenDeath: true, racerIds, b: 10, state: "DRAFT" as const })) },
+        heats: { create: groups.map((racerIds, k) => ({ number: k + 1, suddenDeath: true, through: drawn[k].through, racerIds, b: 10, state: "DRAFT" as const })) },
       },
     });
     await fillWiis(tx);
@@ -688,7 +691,7 @@ export async function discardSuddenDeath(actor: User) {
   });
 }
 
-/** Who goes into the Round 1 draw: the fastest, plus each sudden death winner. */
+/** Who goes into the Round 1 draw: the fastest, plus whoever got through sudden death. */
 async function qualifiers(tx: Tx): Promise<string[]> {
   const { field, races } = await trialField(tx);
   if (field.length < 2) throw new ActionError("Mark at least 2 racers as racing on the racer list first.");
@@ -698,7 +701,7 @@ async function qualifiers(tx: Tx): Promise<string[]> {
   if (!races.length) throw new ActionError(`${field.length} racers is more than ${BRACKET}. Draft and publish sudden death first.`);
   if (races.some((h) => h.state !== "APPROVED" || !h.results[0])) throw new ActionError("Every sudden death race needs an approved result first.");
   const inSuddenDeath = new Set(races.flatMap((h) => h.racerIds));
-  const ids = [...field.filter((r) => !inSuddenDeath.has(r.id)).map((r) => r.id), ...races.map((h) => h.results[0].order[0])];
+  const ids = [...field.filter((r) => !inSuddenDeath.has(r.id)).map((r) => r.id), ...races.flatMap((h) => h.results[0].order.slice(0, h.through))];
   if (ids.length > BRACKET)
     throw new ActionError(`That's ${ids.length} racers for ${BRACKET} places. Untick In the draw on someone's profile if they're not racing.`);
   return ids;
@@ -759,7 +762,7 @@ export async function draftRound(actor: User) {
   });
 }
 
-export async function saveDraft(actor: User, roundId: string, heats: { id: string; racerIds: string[]; b: number }[]) {
+export async function saveDraft(actor: User, roundId: string, heats: { id: string; racerIds: string[]; b: number; through?: number }[]) {
   requireAdmin(actor);
   return run(async (tx) => {
     const round = await tx.round.findUnique({ where: { id: roundId }, include: { heats: true } });
@@ -769,12 +772,13 @@ export async function saveDraft(actor: User, roundId: string, heats: { id: strin
     for (const h of heats) {
       if (h.racerIds.length > 4) throw new ActionError("A heat can have at most 4 racers.");
       if (!(h.b >= 1 && h.b <= 200)) throw new ActionError("b must be between 1 and 200.");
+      if (h.through != null && h.through !== 1 && h.through !== 2) throw new ActionError("1 or 2 racers can go through.");
     }
     // Any round can add, drop or move racers (the admin has the final say).
     const known = await tx.racerListEntry.count({ where: { id: { in: after } } });
     if (known !== after.length) throw new ActionError("Every racer must be on the racer list.");
     for (const h of heats) {
-      await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds, b: h.b } });
+      await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds, b: h.b, through: round.number === SD_ROUND ? h.through : undefined } });
     }
     // Drop empty heats.
     await tx.heat.deleteMany({ where: { roundId, racerIds: { isEmpty: true } } });
@@ -871,8 +875,8 @@ export async function editPublishedHeat(actor: User, heatId: string, racerIds: s
     if ((await tx.racerListEntry.count({ where: { id: { in: racerIds } } })) !== racerIds.length)
       throw new ActionError("Every racer must be on the racer list.");
     if (heat.suddenDeath) {
-      const others = await tx.heat.findMany({ where: { suddenDeath: true, id: { not: heatId } }, select: { racerIds: true } });
-      await requireRoom(tx, [...others, { racerIds }]);
+      const others = await tx.heat.findMany({ where: { suddenDeath: true, id: { not: heatId } }, select: { racerIds: true, through: true } });
+      await requireRoom(tx, [...others, { racerIds, through: heat.through }]);
     }
     const bets = await tx.bet.findMany({ where: { heatId, status: "OPEN" } });
     for (const b of bets) await refundBet(tx, b.id, actor.id, "REFUNDED");
@@ -1092,14 +1096,14 @@ export async function placeBet(
     if (stakeCents > user.balanceCents) throw new ActionError("Not enough balance for that stake.");
     const r = heat.racerIds.indexOf(input.racerId);
     if (r < 0) throw new ActionError("That racer isn't in this heat.");
-    if (!L.openLines(heat.racerIds.length, heat.suddenDeath).includes(input.line))
-      throw new ActionError(heat.suddenDeath ? "Only the winner goes through, so it's Win or Eliminated." : "With 2 racers both go through, so only Win bets are open.");
+    if (!L.openLines(heat.racerIds.length, heat.through).includes(input.line))
+      throw new ActionError(heat.through === 1 ? "Only the winner goes through, so it's Win or Eliminated." : "With 2 racers both go through, so only Win bets are open.");
     const mine = user.racerListEntryId;
     if (mine && heat.racerIds.includes(mine)) {
       if (input.racerId !== mine || input.line === "ELIMINATED")
-        throw new ActionError(`You're racing in this GP: you can only back yourself to Win${heat.suddenDeath ? "" : " or Progress"}.`);
+        throw new ActionError(`You're racing in this GP: you can only back yourself to Win${heat.through === 1 ? "" : " or Progress"}.`);
     }
-    const idx = L.bundle(heat.racerIds.length, r, input.line, heat.suddenDeath);
+    const idx = L.bundle(heat.racerIds.length, r, input.line, heat.through);
     const qt = L.quote(heat.q, heat.b, idx, stakeCents, ev.feeBps);
     if (input.seenPayoutCents != null && qt.payoutCents < input.seenPayoutCents * 0.95) {
       throw new ActionError("Odds moved", 409, { priceMoved: true, payoutCents: qt.payoutCents, stakeCents });
@@ -1262,13 +1266,13 @@ export async function voteResult(actor: User, heatId: string, kind: "CONFIRM" | 
 }
 
 async function settle(tx: Tx, heatId: string, order: string[], actorId: string) {
-  const { suddenDeath } = await tx.heat.findUniqueOrThrow({ where: { id: heatId }, select: { suddenDeath: true } });
+  const { through } = await tx.heat.findUniqueOrThrow({ where: { id: heatId }, select: { through: true } });
   const bets = await tx.bet.findMany({ where: { heatId, status: { in: ["OPEN", "WON", "LOST"] } } });
   let net = 0;
   let paid = 0;
   const now = new Date();
   for (const b of bets) {
-    const won = lineWins(b.line, b.racerId, order, suddenDeath);
+    const won = lineWins(b.line, b.racerId, order, through);
     const payout = won ? Math.floor(b.shares * 100 + 1e-9) : 0;
     net += b.netCents;
     paid += payout;

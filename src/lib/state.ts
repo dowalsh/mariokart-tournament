@@ -114,7 +114,7 @@ async function buildPublicState() {
           .reduce((s, b) => s + b.stakeCents, 0);
         const lines = Object.fromEntries(
           LINES.map((line) => {
-            const idx = L.bundle(n, r, line, h.suddenDeath);
+            const idx = L.bundle(n, r, line, h.through);
             const p = h.q.length ? L.bundlePrice(h.q, h.b, idx) : 1 / n;
             // Odds are what a €5 bet actually gets (spec 4.5), fee not counted.
             const qt = h.q.length ? L.quote(h.q, h.b, idx, DISPLAY_STAKE, ev.feeBps) : null;
@@ -128,7 +128,7 @@ async function buildPublicState() {
       let result = null;
       if (res && (h.state === "TENTATIVE" || h.state === "APPROVED")) {
         const winners = h.bets
-          .filter((b) => lineWins(b.line, b.racerId, res.order, h.suddenDeath))
+          .filter((b) => lineWins(b.line, b.racerId, res.order, h.through))
           .map((b) => ({
             betId: b.id,
             userId: b.userId,
@@ -163,6 +163,7 @@ async function buildPublicState() {
         label: round ? `Heat ${h.number}` : h.label ?? "Custom race",
         noBets: h.noBets,
         suddenDeath: h.suddenDeath,
+        through: h.through,
         roundNumber: round?.number ?? 0,
         roundLabel: round ? roundLabel(round.heats.length, round.number) : h.suddenDeath ? "Time trial" : "Extra race",
         state: h.state,
@@ -274,7 +275,7 @@ async function buildPublicState() {
           id: r.id, name: r.name, ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null, by: r.timeTrial ? name(r.timeTrial.enteredById) : null,
         })),
         customHeats.filter((h) => h.suddenDeath).map((h) => ({
-          id: h.id, racerIds: h.racerIds, winner: h.state === "APPROVED" ? h.results[0]?.order[0] ?? null : null,
+          id: h.id, racerIds: h.racerIds, through: h.through, order: h.state === "APPROVED" ? h.results[0]?.order ?? null : null,
         })),
       ),
       corrections: corrections.map((c) => ({ id: c.id, racerId: c.racerId, ms: c.ms, by: name(c.submittedById) })),
@@ -391,6 +392,7 @@ export async function getAdminState() {
       state: h.state,
       wiiSlot: h.wiiSlot,
       b: h.b,
+      through: h.through,
       racerIds: h.racerIds,
       worstCaseCents: h.racerIds.length >= 2 ? Math.round(L.worstCaseFromRatings(h.b, h.racerIds.map(ratingOf)) * 100) : 0,
     })),

@@ -17,7 +17,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
   const balance = me?.me?.user.balanceCents ?? 0;
   const racer = board.racers.find((u) => u.id === pick.racerId);
   const r = heat.racers.findIndex((x) => x.id === pick.racerId); // racers are in market order
-  const idx = useMemo(() => L.bundle(heat.racers.length, r, pick.line, heat.suddenDeath), [heat.racers.length, r, pick.line, heat.suddenDeath]);
+  const idx = useMemo(() => L.bundle(heat.racers.length, r, pick.line, heat.through), [heat.racers.length, r, pick.line, heat.through]);
   const fee = board.event.feeBps;
   const options = [
     ...board.event.stakeButtonsCents.map((c) => ({ key: String(c), label: euro(c, { whole: true }), cents: c, allIn: false })),

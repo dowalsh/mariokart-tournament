@@ -91,15 +91,15 @@ export function Risk({ data }: { data: Admin }) {
 /** `sd`: a sudden death draft. Whoever isn't in a race goes straight through. */
 export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number]; data: Admin; sd?: boolean }) {
   const unit = sd ? "Race" : "Heat";
-  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, number: h.number, racerIds: h.racerIds, b: h.b })));
+  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, number: h.number, racerIds: h.racerIds, b: h.b, through: h.through })));
   const [roundB, setRoundB] = useState(draft.heats[0]?.b ?? 10);
   const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number }[]>([]);
   const list = [...data.racerList, ...extra.filter((x) => !data.racerList.some((r) => r.id === x.id))];
   const name = (id: string) => list.find((r) => r.id === id)?.name ?? "?";
   const placed = new Set(heats.flatMap((h) => h.racerIds));
   const unplaced = list.filter((r) => !placed.has(r.id) && ("racing" in r ? r.racing : true));
-  const races = heats.filter((h) => h.racerIds.length > 0).length;
-  const places = unplaced.length + races;
+  const fromRaces = heats.reduce((s, h) => s + (h.racerIds.length ? h.through : 0), 0);
+  const places = unplaced.length + fromRaces;
   const ratings = Object.fromEntries(list.map((r) => [r.id, r.rating]));
   const [advanced, setAdvanced] = useState(false);
   const [newName, setNewName] = useState("");
@@ -123,7 +123,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
       })),
     );
   }
-  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b }) => ({ id, racerIds, b })) });
+  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b, through }) => ({ id, racerIds, b, through })) });
 
   return (
     <Card title={sd ? "Draft: sudden death" : `Draft: ${draft.label}`}>
@@ -132,6 +132,17 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
           <div key={h.id} className={`rounded-xl bg-bg p-3 ${h.racerIds.length > 4 ? "ring-2 ring-pink" : ""}`}>
             <div className="mb-2 flex items-center justify-between">
               <span className="font-display text-gold">{unit.toUpperCase()} {h.number}</span>
+              {sd && (
+                <select
+                  aria-label={`How many go through from race ${h.number}`}
+                  className="rounded bg-panel px-1 py-1 text-xs font-bold text-orange"
+                  value={h.through}
+                  onChange={(e) => setHeats((hs) => hs.map((x) => (x.id === h.id ? { ...x, through: Number(e.target.value) } : x)))}
+                >
+                  <option value={1}>Winner goes through</option>
+                  <option value={2}>Top 2 go through</option>
+                </select>
+              )}
               {advanced && <label className="flex items-center gap-1 text-xs text-muted">
                 b
                 <input
@@ -176,7 +187,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
       )}
       {sd && (
         <p className={`mt-3 text-sm font-bold ${places > BRACKET ? "text-pink" : "text-muted"}`}>
-          {unplaced.length} straight through + {races} {races === 1 ? "winner" : "winners"} = {places} of {BRACKET} places{places > BRACKET && ". Put more racers in sudden death"}.
+          {unplaced.length} straight through + {fromRaces} from sudden death = {places} of {BRACKET} places{places > BRACKET && ". Put more racers in sudden death, or send fewer through"}.
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-bg p-3">

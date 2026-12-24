@@ -461,11 +461,11 @@ async function main() {
   await expectError(E.setUpSuddenDeath(bettor), "only admins draw sudden death");
   await expectError(E.draftRound(me), "Round 1 waits for sudden death");
   const sdRound = async () => prisma.round.findUniqueOrThrow({ where: { number: E.SD_ROUND }, include: { heats: { orderBy: { number: "asc" } } } });
-  const asDraft = (hs: { id: string; racerIds: string[]; b: number }[]) => hs.map(({ id, racerIds, b }) => ({ id, racerIds, b }));
+  const asDraft = (hs: { id: string; racerIds: string[]; b: number; through: number }[]) => hs.map(({ id, racerIds, b, through }) => ({ id, racerIds, b, through }));
   await E.setUpSuddenDeath(me);
   await E.setUpSuddenDeath(me);
   let sdr = await sdRound();
-  check(sdr.status === "DRAFT" && sdr.heats.length === 2 && sdr.heats.every((h) => h.racerIds.length === 4 && h.state === "DRAFT") && field.slice(30).every((r) => sdr.heats.some((h) => h.racerIds.includes(r.id))), "38 racing: the slowest 8 drafted into 2 races of 4 (redrawing replaces them)");
+  check(sdr.status === "DRAFT" && sdr.heats.length === 2 && sdr.heats.every((h) => h.racerIds.length === 4 && h.through === 1 && h.state === "DRAFT") && field.slice(30).every((r) => sdr.heats.some((h) => h.racerIds.includes(r.id))), "38 racing: the slowest 8 drafted into 2 races of 4 (redrawing replaces them)");
   check((await E.upNextQueue()).every((h) => !h.suddenDeath), "a draft isn't queued");
   // Swap two racers between races, and send one straight through (which leaves too few in sudden death).
   const [raceA, raceB] = sdr.heats;
@@ -474,6 +474,11 @@ async function main() {
   await E.saveDraft(me, sdr.id, asDraft([{ ...raceA, racerIds: [raceB.racerIds[0], ...raceA.racerIds.slice(1)] }, { ...raceB, racerIds: [raceA.racerIds[0], ...raceB.racerIds.slice(1)] }]));
   await E.addDraftHeat(me, sdr.id);
   await E.saveDraft(me, sdr.id, asDraft((await sdRound()).heats));
+  await E.saveDraft(me, sdr.id, asDraft((await sdRound()).heats.map((h) => ({ ...h, through: 2 }))));
+  await expectError(E.publishRound(me, sdr.id), "30 through + 2 from each race is too many");
+  // 2 through from the second race fits once someone else drops out of the draw.
+  await prisma.racerListEntry.update({ where: { id: field[0].id }, data: { racing: false } });
+  await E.saveDraft(me, sdr.id, asDraft((await sdRound()).heats.map((h, i) => ({ ...h, through: i ? 2 : 1 }))));
   await expectError(E.publishRound(bettor, sdr.id), "only admins publish sudden death");
   await E.publishRound(me, sdr.id);
   sdr = await sdRound();
@@ -481,7 +486,7 @@ async function main() {
   // Betting: Win or Eliminated, during time trials.
   const [s1, s2] = sdr.heats;
   await E.topUp(me, bettor.id, 5000);
-  const bet = (racerId: string, line: "WIN" | "PROGRESS" | "ELIMINATED") => E.placeBet(bettor, { heatId: s1.id, racerId, line, stake: 200 });
+  const bet = (racerId: string, line: "WIN" | "PROGRESS" | "ELIMINATED", heatId = s1.id) => E.placeBet(bettor, { heatId, racerId, line, stake: 200 });
   await expectError(bet(s1.racerIds[0], "PROGRESS"), "no Progress bets on sudden death");
   await bet(s1.racerIds[0], "WIN");
   await expectError(E.editPublishedHeat(me, s1.id, [s2.racerIds[0], ...s1.racerIds.slice(1)]), "nobody can be in both races");
@@ -494,6 +499,9 @@ async function main() {
   await bet(s1.racerIds[1], "WIN");
   await bet(s1.racerIds[1], "ELIMINATED");
   await bet(s1.racerIds[0], "ELIMINATED");
+  await bet(s2.racerIds[1], "PROGRESS", s2.id);
+  await bet(s2.racerIds[1], "ELIMINATED", s2.id);
+  await bet(s2.racerIds[2], "ELIMINATED", s2.id);
   const sd = [s1, s2];
   for (const h of sd) {
     await expectError(E.draftRound(me), "Round 1 waits for both results");
@@ -504,12 +512,14 @@ async function main() {
   }
   const settledBets = await prisma.bet.findMany({ where: { heatId: s1.id, status: { in: ["WON", "LOST"] } }, orderBy: { createdAt: "asc" } });
   check(settledBets.map((b) => b.status).join() === "WON,LOST,WON,LOST", "Win pays on the winner; Eliminated pays on 2nd");
+  const top2Bets = await prisma.bet.findMany({ where: { heatId: s2.id, status: { in: ["WON", "LOST"] } }, orderBy: { createdAt: "asc" } });
+  check(top2Bets.map((b) => b.status).join() === "WON,LOST,WON", "with the top 2 through, Progress pays on 2nd and Eliminated on 3rd");
   await invariants("after sudden death");
   await expectError(E.setUpSuddenDeath(me), "raced sudden deaths can't be redrawn");
   check((await E.getEvent()).status === "SETUP", "sudden death ran without starting the night");
   const into = await drawn();
-  const winners = sd.map((h) => h.racerIds[0]);
-  check(into.length === 32 && field.slice(0, 30).every((r) => into.includes(r.id)) && winners.every((id) => into.includes(id)), "Round 1 = the fastest 30 plus the 2 winners");
+  const winners = [s1.racerIds[0], ...s2.racerIds.slice(0, 2)];
+  check(into.length === 32 && field.slice(1, 30).every((r) => into.includes(r.id)) && winners.every((id) => into.includes(id)), "Round 1 = the 29 straight through, 1 from the first race and 2 from the second");
   check(into.join() !== (await drawn()).join(), "and the draw is random");
   await E.publishRound(me, (await E.draftRound(me)).id);
   const heat1 = await prisma.heat.findFirstOrThrow({ where: { round: { number: 1 } }, orderBy: { number: "asc" } });

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cut, formatTime, parseTime, standings, trialView } from "./timeTrial";
+import { cut, plan, formatTime, parseTime, standings, trialView } from "./timeTrial";
 
 const read = (s: string) => {
   const ms = parseTime(s);
@@ -17,13 +17,19 @@ it("refuses what can't be a time", () => {
   for (const s of ["", "abc", "1:75.000", "1:5.2", "1208591", "X:20.859", "-120859", "0:00.000"]) expect(read(s)).toBeNull();
 });
 it("always leaves 32 for the bracket", () => {
-  expect(cut(38)).toEqual({ through: 30, races: 2, suddenDeath: 8 });
-  expect(cut(35)).toEqual({ through: 31, races: 1, suddenDeath: 4 });
-  expect(cut(32)).toEqual({ through: 32, races: 0, suddenDeath: 0 });
-  expect(cut(20)).toEqual({ through: 20, races: 0, suddenDeath: 0 });
+  // Dylan's examples: 6 too many = 8 race for 2; 3 too many = 4 race for 1.
+  expect(cut(38)).toEqual({ through: 30, races: 2, places: 2, suddenDeath: 8 });
+  expect(cut(35)).toEqual({ through: 31, races: 1, places: 1, suddenDeath: 4 });
+  // Otherwise the top 2 go through where they can, without adding a race.
+  expect(plan(33)).toEqual([{ racers: 3, through: 2 }]);
+  expect(plan(34)).toEqual([{ racers: 4, through: 2 }]);
+  expect(plan(36)).toEqual([{ racers: 4, through: 2 }, { racers: 4, through: 2 }]);
+  expect(plan(37)).toEqual([{ racers: 4, through: 1 }, { racers: 4, through: 2 }]);
+  expect(cut(32)).toEqual({ through: 32, races: 0, places: 0, suddenDeath: 0 });
+  expect(cut(20)).toEqual({ through: 20, races: 0, places: 0, suddenDeath: 0 });
   for (let n = 33; n <= 90; n++) {
     const c = cut(n);
-    expect(c.through + c.races).toBe(32);
+    expect(c.through + c.places).toBe(32);
     expect(c.through + c.suddenDeath).toBe(n);
     expect(c.suddenDeath).toBeLessThanOrEqual(c.races * 4);
     expect(c.suddenDeath).toBeGreaterThanOrEqual(c.races * 2);
@@ -38,11 +44,12 @@ it("follows the sudden death races once they're drawn", () => {
   const field = Array.from({ length: 35 }, (_, i) => racer(`r${i}`, 80000 + i));
   const before = trialView(field, []);
   expect(before.rows.map((r) => r.status).slice(30)).toEqual(["THROUGH", ...Array(4).fill("SUDDEN_DEATH")]);
-  const race = { id: "h", racerIds: ["r31", "r32", "r33", "r34"], winner: "r33" };
+  const race = { id: "h", racerIds: ["r31", "r32", "r33", "r34"], through: 1, order: ["r33", "r31", "r32", "r34"] };
   const after = trialView(field, [race]);
   expect(after.rows.map((r) => r.status).slice(31)).toEqual(["OUT", "OUT", "THROUGH", "OUT"]);
   expect(after.stale).toBe(false);
-  expect(after.cut).toEqual({ through: 31, races: 1, suddenDeath: 4 });
-  expect(trialView(field, [{ ...race, racerIds: ["r33", "r34"] }]).cut).toEqual({ through: 33, races: 1, suddenDeath: 2 });
+  expect(after.cut).toEqual({ through: 31, races: 1, places: 1, suddenDeath: 4 });
+  expect(trialView(field, [{ ...race, racerIds: ["r33", "r34"] }]).cut).toEqual({ through: 33, races: 1, places: 1, suddenDeath: 2 });
+  expect(trialView(field, [{ ...race, through: 2 }]).rows.map((r) => r.status).slice(31)).toEqual(["THROUGH", "OUT", "THROUGH", "OUT"]);
   expect(trialView(field.map((r) => (r.id === "r34" ? { ...r, ms: 1 } : r)), [race]).stale).toBe(true);
 });

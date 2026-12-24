@@ -46,9 +46,9 @@ function TimeInput({ value, onChange }: { value: string; onChange: (s: string) =
 
 function howItWorks(t: Trial) {
   const n = t.rows.length;
-  const { through, suddenDeath, races } = t.cut;
+  const { through, suddenDeath, races, places } = t.cut;
   if (!races) return `${n} racing. ${BRACKET} go into the bracket, so everyone's through.`;
-  return `${n} racing for ${BRACKET} places. The fastest ${through} go straight through. The other ${suddenDeath} race sudden death for the last ${races === 1 ? "place" : `${races} places`}.`;
+  return `${n} racing for ${BRACKET} places. The fastest ${through} go straight through. The other ${suddenDeath} race sudden death for the last ${places === 1 ? "place" : `${places} places`}${races > 1 ? `, in ${races} races` : ""}.`;
 }
 
 export default function TimeTrialPage() {

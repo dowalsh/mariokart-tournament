@@ -12,19 +12,19 @@ export function pairs(n: number): [number, number][] {
   return out;
 }
 
-/** Bets open on a race. In sudden death only the winner goes through, so there's no Progress line.
- *  With 2 racers in a normal heat both go through, so only Win means anything. */
-export function openLines(n: number, suddenDeath = false): Line[] {
-  if (suddenDeath) return ["WIN", "ELIMINATED"];
-  return n <= 2 ? ["WIN"] : ["WIN", "PROGRESS", "ELIMINATED"];
+/** Bets open on a race. If only the winner goes through (some sudden death races), Progress would be
+ *  the same as Win. If everyone goes through (2 racers in a normal heat), only Win means anything. */
+export function openLines(n: number, through = 2): Line[] {
+  if (n <= through) return ["WIN"];
+  return through === 1 ? ["WIN", "ELIMINATED"] : ["WIN", "PROGRESS", "ELIMINATED"];
 }
 
-/** Outcome indexes that make up a bet line on racer r. In sudden death, not winning is out. */
-export function bundle(n: number, r: number, line: Line, suddenDeath = false): number[] {
+/** Outcome indexes that make up a bet line on racer r. `through`: how many of the race go through, 1 or 2. */
+export function bundle(n: number, r: number, line: Line, through = 2): number[] {
   const ps = pairs(n);
   const idx: number[] = [];
   ps.forEach(([a, b], k) => {
-    const inPair = a === r || (b === r && !suddenDeath);
+    const inPair = a === r || (b === r && through > 1);
     if (line === "WIN" && a === r) idx.push(k);
     else if (line === "PROGRESS" && inPair) idx.push(k);
     else if (line === "ELIMINATED" && !inPair) idx.push(k);
