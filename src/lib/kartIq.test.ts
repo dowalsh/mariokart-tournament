@@ -43,6 +43,21 @@ describe("past stats", () => {
   });
 });
 
+describe("Kart IQ over time", () => {
+  const T3 = [...T, { year: 2025, racers: 5, estimated: false }];
+  const s = pastStats(T3, [P("a", 2023, 1), P("a", 2024, 5), P("b", 2024, 1), P("c", 2025, 3), P("x", 2023, 2), P("x", 2024, 2)]);
+  it("ends on today's Kart IQ and only uses results up to each year", () => {
+    const a = s.get("a")!;
+    expect(a.history.map((h) => [h.year, h.raced])).toEqual([[2023, true], [2024, true], [2025, false]]);
+    expect(a.history[0].kartIq).toBe(100);
+    expect(a.history[2].kartIq).toBe(a.kartIqExact);
+  });
+  it("starts from the first year they raced and carries on over a missed one", () => {
+    expect(s.get("b")!.history).toEqual([{ year: 2024, kartIq: 100, raced: true }, { year: 2025, kartIq: 100, raced: false }]);
+    expect(s.get("c")!.history).toHaveLength(1);
+  });
+});
+
 describe("past results CSV", () => {
   it("reads years, totals, estimates and missed years", () => {
     const r = parsePastCsv("name,2023,2024\nTotal racers,~11,5\nNiamh,1,\nPeter,-,2\n");

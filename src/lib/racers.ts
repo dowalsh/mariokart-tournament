@@ -27,6 +27,8 @@ export async function getRacers() {
       ...s,
       kartIq: exact === null ? null : Math.round(exact),
       kartIqExact: exact,
+      // The chart ends on the number shown, so one an admin set gets its own last point.
+      history: r.kartIqSet !== null && s.history.length ? [...s.history, { year: null, kartIq: r.kartIqSet, raced: false }] : s.history,
       id: r.id,
       name: racerLabel(r),
       realName: r.name,

@@ -5,6 +5,7 @@ import type { RacerRow } from "@/lib/racers";
 import { ordinal } from "@/lib/format";
 import { Btn } from "./Btn";
 import { BadgeIcon, LevelIcon } from "./Icons";
+import { KartIqChart } from "./KartIqChart";
 import { Empty, OffGrid, Sheet } from "./ui";
 
 const BADGE_NAME: Record<Badge["kind"], string> = {
@@ -97,6 +98,13 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
           </ul>
         )}
       </section>
+
+      {racer.history.length > 0 && (
+        <section>
+          <h2 className="label mb-2">KART IQ OVER TIME</h2>
+          <KartIqChart points={racer.history} />
+        </section>
+      )}
 
       <Sheet open={!!info} onClose={() => setInfo(null)} title={info === "kartIq" ? "KART IQ" : info ? BADGE_NAME[info.kind].toUpperCase() : undefined} back={false}>
         {info && info !== "kartIq" && <BadgeIcon kind={info.kind} size={56} />}

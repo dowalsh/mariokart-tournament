@@ -14,6 +14,9 @@ export type Badge =
   | { kind: "champion" | "finalist"; years: number[] }
   | { kind: "crown" | "improved" | "unimproved" };
 
+/** Kart IQ as it stood after a tournament. `year` is null for a number an admin has set since. */
+export type IqPoint = { year: number | null; kartIq: number; raced: boolean };
+
 export type RacerStats = {
   kartIq: number | null; // whole number, for showing
   kartIqExact: number | null; // for sorting and ratings
@@ -22,6 +25,7 @@ export type RacerStats = {
   lastYear: number | null; // place in the latest past tournament
   results: { year: number; place: number | null; racers: number | null }[]; // newest first
   badges: Badge[];
+  history: IqPoint[]; // oldest first, from the first year they raced
 };
 
 /**
@@ -61,7 +65,7 @@ export const kartIqFor = (set: number | null, worked: number | null | undefined)
 export const ratingFromKartIq = (iq: number) => Math.round(Math.exp(iq / 20) * 10) / 10;
 
 export const NEW_RACER: RacerStats = {
-  kartIq: null, kartIqExact: null, appearances: 0, level: "Rookie", lastYear: null, results: [], badges: [],
+  kartIq: null, kartIqExact: null, appearances: 0, level: "Rookie", lastYear: null, results: [], badges: [], history: [],
 };
 
 /** Stats for everyone who has raced before, by racer id. */
@@ -96,6 +100,13 @@ export function pastStats(tournaments: Tournament[], placings: Placing[]): Map<s
       lastYear: mine.get(latest) ?? null,
       results: ts.map((t) => ({ year: t.year, place: mine.get(t.year) ?? null, racers: t.estimated ? null : t.racers })),
       badges,
+      // The same sum as today's Kart IQ, using only the tournaments up to each year.
+      history: ts
+        .flatMap((t, i) => {
+          const iq = kartIq(scores.slice(i));
+          return iq === null ? [] : [{ year: t.year, kartIq: iq, raced: mine.has(t.year) }];
+        })
+        .reverse(),
     });
   }
   const most = Math.max(0, ...change.map((c) => c.by));
