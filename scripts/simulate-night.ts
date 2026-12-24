@@ -100,7 +100,6 @@ async function testRunCheck(me: Account, bettor: Account, linked: Account) {
   await E.approveSignup(me, linked.id, mine.id);
   await E.updateRacer(me, byHand.id, { racing: true });
   const racerRows = async () => JSON.stringify(await prisma.racerListEntry.findMany({ orderBy: { id: "asc" } }));
-  const [racersBefore, charityBefore, pastBefore] = [await racerRows(), await charity(), await prisma.pastResult.count()];
   const { getPublicState, invalidatePublicState } = await import("../src/lib/state");
   const board = async () => { invalidatePublicState(); return getPublicState(); };
   await expectError(E.startTest(bettor, 36), "only admins start a test");
@@ -108,6 +107,24 @@ async function testRunCheck(me: Account, bettor: Account, linked: Account) {
   await expectError(E.startTest(me, 500), "or more than the list");
   await expectError(E.startTest(me, 3.5), "or half a racer");
   await expectError(E.endTest(me), "no test to end yet");
+  // Someone who raced before but is only betting this time, linked for their stats.
+  const [punter] = await prisma.user.findMany({ where: { status: "PENDING", isRacer: false }, take: 1 });
+  const [oldRacer] = await prisma.racerListEntry.findMany({ where: { user: null, drawOverride: null }, orderBy: { name: "desc" }, take: 1 });
+  const drawNow = async () => (await board()).timeTrial.rows.map((r) => r.racerId);
+  await E.approveSignup(me, punter.id, oldRacer.id);
+  check(!(await drawNow()).includes(oldRacer.id), "linking someone who's only betting keeps them out of the draw");
+  await E.matchRacer(me, punter.id, null);
+  await E.matchRacer(me, punter.id, oldRacer.id);
+  check(!(await drawNow()).includes(oldRacer.id), "linking them from their profile does too");
+  await E.updateRacer(me, oldRacer.id, { racing: true });
+  check((await drawNow()).includes(oldRacer.id) && (await u(punter.id)).isRacer, "an admin can put them in, and then they count as racing");
+  await E.matchRacer(me, punter.id, null);
+  check(!(await drawNow()).includes(oldRacer.id), "unlinking takes them out again");
+  await E.matchRacer(me, punter.id, oldRacer.id);
+  await E.updateRacer(me, oldRacer.id, { racing: false });
+  await E.matchRacer(me, punter.id, null);
+  check((await prisma.racerListEntry.findUniqueOrThrow({ where: { id: oldRacer.id } })).drawOverride === null, "and leaves nothing behind on the racer");
+  const [racersBefore, charityBefore, pastBefore] = [await racerRows(), await charity(), await prisma.pastResult.count()];
   await E.submitTime(me, mine.id, "1:20.000");
   await expectError(E.startTest(me, 36), "a real time blocks a test");
   await E.removeTime(me, mine.id);
@@ -123,7 +140,7 @@ async function testRunCheck(me: Account, bettor: Account, linked: Account) {
   await E.submitTime(me, byHand.id, "1:21.000");
   // Someone real signs up as a pretend racer halfway through.
   const swap = shown.find((r) => r.name.startsWith("T: "))!.racerId;
-  const late = await prisma.user.findFirstOrThrow({ where: { status: "PENDING" } });
+  const late = await prisma.user.findFirstOrThrow({ where: { status: "PENDING", isRacer: true } });
   await E.approveSignup(me, late.id, swap);
   b = await board();
   check(b.timeTrial.rows.length === 36 && b.timeTrial.rows.find((r) => r.racerId === swap)?.ms === null && !b.racers.find((r) => r.id === swap)!.name.startsWith("T: "), "a real sign-up takes over their pretend racer, without the made-up time");

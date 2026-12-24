@@ -92,6 +92,9 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
           />
         </label>
       )}
+      {racer && approved && !user.isRacer && !racer.racing && (
+        <p className="rounded-xl border-2 border-orange p-3 font-bold text-orange">They said they&apos;re only betting, so they&apos;re out of the draw. Tick it if they are racing.</p>
+      )}
       {user && approved && (
         <>
           <div>
@@ -211,7 +214,7 @@ export function People({ data }: { data: Admin }) {
                       p.user && p.user.name !== p.name && `account: ${p.user.name}`,
                       p.user?.role === "ADMIN" ? "admin" : p.user?.role === "MARSHAL" ? "marshal" : null,
                       p.user?.status === "PENDING" ? "waiting for approval" : p.user?.status === "REJECTED" ? "rejected" : null,
-                      p.racer?.racing ? "in the draw" : p.racer ? "not in the draw" : "betting only",
+                      p.racer?.racing ? "in the draw" : p.racer ? p.user?.status === "APPROVED" && !p.user.isRacer ? "said only betting, not in the draw" : "not in the draw" : "betting only",
                       p.racer && !p.user && "no account",
                     ].filter(Boolean).join(" · ")}
                   </span>
