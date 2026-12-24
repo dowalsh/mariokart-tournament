@@ -192,7 +192,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J8. Unlock (marshal or admin):** tap Unlock on a Locked heat → Open.
 
-**J9. Admin: before the night:** load past results (once a year), adjust any Kart IQs, set the Revolut link, fundraising target, risk budget and stake buttons, and make marshals.
+**J9. Admin: before the night:** adjust any Kart IQs, set the Revolut link, fundraising target, risk budget and stake buttons, and make marshals.
 
 **J10. Admin: approve a sign-up:** the shared queue shows the name, racing yes/no, the racer they picked and the reference. Prompt: "Received €25?" with a **Link to racer** dropdown (their pick, "New racer: NAME", any racer, or "Not racing") → Approve (+€10 balance, +€15 charity, and the link) or Reject. Anyone who asked to join as a new racer has an orange NEW RACER flag in the queue and the prompt. If their name also looks like an unlinked racer on the list, the prompt warns the admin, who must say which racer they are, or that they really are new, before approving. Linking someone to a racer they didn't pick themselves renames that racer to the name on the account; heats, rating and bets carry on. The racer keeps its old name if another racer already has the new one. Links can be changed later in People.
 
@@ -323,7 +323,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.6 Racer profiles and past results (added 24/12)
 
-- **Past results:** Admin → People → Past results takes a CSV: `name` then a year per column, a `Total racers` row (`~39` marks a guess, which profiles don't show), and a place per racer, blank for a missed year. Check shows what would happen before Load saves it. Only full names match; lookalikes are flagged for the admin. Loading replaces those years. A Kart IQ set by hand stays. RESET keeps past results.
+- **Past results:** fixed data, kept only in the database, with no upload in the app. Once a year, `scripts/load-past-results.ts` loads a CSV: `name` then a year per column, a `Total racers` row (`~39` marks a guess, which profiles don't show), and a place per racer, blank for a missed year. It only says what would happen unless you add `--save`. Only full names match; lookalikes are flagged for the admin. Loading replaces those years. A Kart IQ set by hand stays. RESET keeps past results.
 - **Yearly score:** the share of the other racers you beat, out of 100, rounded up. Shared places get the middle of the places shared.
 - **Kart IQ:** weighted average of yearly scores: 50%, 25%, 12.5%, 6.25%, 6.25%, newest first. Missed years drop out and the rest scale up. Shown rounded, sorted on the exact number.
 - **Where staff controls live (24/12):** next to the thing they change. Profiles have role, Kart IQ, draw, top up, fix balance and racer link. Heats have swap in, unlock, approve and edit. Bets have void and delete message. The bracket has the draw. The betting page has the Wiis, the queue, custom races and freeze.

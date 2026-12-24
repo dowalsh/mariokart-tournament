@@ -25,7 +25,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 1.3 A1 joins (Racing tonight? → No → name). **Expect:** the payment page with ref `MK26` and "Waiting for approval". An ADMIN button in the header.
 - [ ] 1.4 Admin → To do → approve yourself. **Expect:** the prompt "Have you received €25 from …?". Then your balance is €10.00 and the charity is €15.00.
 - [ ] 1.5 Admin → Night → Settings: Revolut link, target, start time (e.g. today 20:00). Save. **Expect:** phones and TV say "Betting opens at 20:00".
-- [ ] 1.6 Admin → People: load the past results (12.1), then change one racer's Kart IQ. **Expect:** it saves, the box turns gold and an Undo appears. 101 is refused.
+- [ ] 1.6 Admin → People: change one racer's Kart IQ. **Expect:** it saves, the box turns gold and an Undo appears. 101 is refused.
 - [ ] 1.7 M's profile → Manage → Marshal: make M a marshal (after they join in step 2).
 
 ## 2. Sign-ups (everyone, pre-race)
@@ -157,7 +157,7 @@ the qualifiers in heat order (Heat 1's top 2 with Heat 2's top 2, and so on).
 
 ## 12. Racers and profiles
 
-- [ ] 12.1 Admin → People → Past results: choose the CSV, Check, then Load. **Expect:** Check lists names that look like someone already on the list, and saves nothing. After Load, past racers are on the list, not ticked In draw.
+- [ ] 12.1 Racing → Racers → show past racers. **Expect:** past racers are on the list and not in the draw. Admin → People has no upload.
 - [ ] 12.2 Racing → Racers. **Expect:** sorted by last year; tapping Kart IQ re-sorts; "Racing this year" hides everyone not racing. Anyone not racing is faded with a dashed photo, and their profile says so: before Round 1 is published that means claimed or not, after it means in Round 1 or not.
 - [ ] 12.3 Tap a racer, then a badge and the Kart IQ button. **Expect:** their stats and a pop-up explaining each. No balance or bets.
 - [ ] 12.4 Tap a bettor's name in See bets. **Expect:** their name, photo and "Here for the betting".

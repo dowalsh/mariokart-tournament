@@ -29,7 +29,6 @@ export async function POST(req: Request) {
       case "rejectSignup": await E.rejectSignup(a, body.userId); break;
       case "matchRacer": await E.matchRacer(a, body.userId, body.entryId ?? null); break;
       case "setRacer": await E.setRacer(a, body.userId, !!body.isRacer); break;
-      case "pastResults": result = await E.uploadPastResults(a, String(body.csv ?? ""), body.check !== false); break;
       case "addRacer": result = await E.addRacer(a, String(body.name ?? "")); break;
       case "updateRacer": await E.updateRacer(a, body.id, { name: body.name, racing: body.racing }); break;
       case "setKartIq": result = await E.setKartIq(a, String(body.id ?? ""), body.kartIq ?? null); break;

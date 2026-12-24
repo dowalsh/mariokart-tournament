@@ -7,7 +7,7 @@ import { toast } from "@/components/Toast";
 import { Avatar, Confirm, Empty, Pill } from "@/components/ui";
 import { euro } from "@/lib/format";
 import { MAX_KART_IQ } from "@/lib/kartIq";
-import { Card, FoldCard } from "./Card";
+import { Card } from "./Card";
 
 type Racer = Admin["racerList"][number];
 type Account = Admin["users"][number];
@@ -230,54 +230,6 @@ export function People({ data }: { data: Admin }) {
         ))}
       </Card>
       <Card title="Add a racer"><AddRacer /></Card>
-      <PastResults />
     </>
-  );
-}
-
-type PastCheck = { years: number[]; matched: number; added: string[]; similar: { name: string; listed: string[] }[] };
-
-/** Past tournaments: check first, then load. Kart IQ and badges follow from them. */
-export function PastResults() {
-  const [csv, setCsv] = useState("");
-  const [found, setFound] = useState<PastCheck | null>(null);
-  const edit = (v: string) => { setCsv(v); setFound(null); };
-  return (
-    <FoldCard title="Upload past results">
-      <textarea
-        aria-label="Past results CSV"
-        className="input mb-2 h-40 font-mono text-xs"
-        placeholder={"name,2024,2025\nTotal racers,~30,32\nNiamh,1,4\nPeter,,2"}
-        value={csv}
-        onChange={(e) => edit(e.target.value)}
-      />
-      <div className="flex gap-2">
-        <label className="btn-staff-ghost cursor-pointer">
-          Choose file
-          <input type="file" accept=".csv,text/csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) edit(await f.text()); }} />
-        </label>
-        <Btn className="btn-staff" disabled={!csv.trim()} onClick={() => quiet(run<PastCheck>("pastResults", { csv, check: true }).then((r) => setFound(r ?? null)))}>Check</Btn>
-      </div>
-      {found && (
-        <div className="mt-3 rounded-xl bg-bg p-3 text-sm">
-          <p>
-            {found.years.join(", ")}: <b>{found.matched}</b> already on the racer list, <b>{found.added.length}</b> to add, left out of the draw.
-          </p>
-          {found.similar.length > 0 && (
-            <div className="mt-2 text-orange">
-              <p className="font-bold">Same person? If so, match the spelling before you load:</p>
-              <ul>{found.similar.map((s) => <li key={s.name}>{s.name} (on the list: {s.listed.join(", ")})</li>)}</ul>
-            </div>
-          )}
-          <Btn
-            className="btn-staff mt-3 w-full"
-            onClick={() => quiet(run<PastCheck>("pastResults", { csv, check: false }, "Past results loaded").then((r) => r && edit("")))}
-          >
-            Load past results
-          </Btn>
-        </div>
-      )}
-      <p className="mt-2 text-xs text-muted">Leave a year blank if they missed it. Put ~ before a total that&apos;s a guess. Loading replaces those years. A Kart IQ you set yourself stays.</p>
-    </FoldCard>
   );
 }

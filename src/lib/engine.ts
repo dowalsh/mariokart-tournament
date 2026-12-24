@@ -312,9 +312,9 @@ export type PastUpload = {
  * Replaces those years. A Kart IQ an admin set by hand stays as it is. Racers who
  * weren't on the list are added as not racing this year.
  * With `check` nothing is saved; it only says what would happen.
+ * Past results are fixed, so nothing in the app calls this: scripts/load-past-results.ts does.
  */
-export async function uploadPastResults(actor: User, csv: string, check: boolean): Promise<PastUpload> {
-  requireAdmin(actor);
+export async function loadPastResults(csv: string, check: boolean): Promise<PastUpload> {
   const parsed = parsePastCsv(csv);
   if ("error" in parsed) throw new ActionError(parsed.error);
   const { tournaments, racers } = parsed;
@@ -343,7 +343,7 @@ export async function uploadPastResults(actor: User, csv: string, check: boolean
       results.push(...r.places.map((p) => ({ racerId, ...p })));
     }
     await tx.pastResult.createMany({ data: results });
-    await timeline(tx, "past_results", actor.id, null, { years, matched: ids.length, added: added.length });
+    await timeline(tx, "past_results", null, null, { years, matched: ids.length, added: added.length });
     return out;
   });
 }

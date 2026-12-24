@@ -46,7 +46,7 @@ the night (and the reverse).
 
 1. Sign up yourself first (your email is in `ADMIN_EMAILS`), then approve yourself in Admin → To do.
 2. Admin → Night → Settings: your Revolut link, the fundraising target, risk budget, stake buttons.
-3. Admin → People: load past results. New racers add themselves when they join; past racers find their name.
+3. Past results: load them straight into the database with `npx tsx scripts/load-past-results.ts results.csv` (checks only), then again with `--save`. New racers add themselves when they join; past racers find their name.
 4. Admin → People: make your 3 to 4 marshals.
 5. Put /tv on the TV and leave it running.
 6. Do a dry run with a few phones: sign up, approve, publish a round, bet, lock, submit, approve.
