@@ -2,11 +2,12 @@ import { BadgeIcon } from "@/components/Icons";
 import { Avatar, Place } from "@/components/ui";
 import type { PublicState } from "@/lib/state";
 
-// Second on the left, the champion in the middle, third on the right.
+// Second on the left, then the champion, third and fourth, each a step lower. Fourth has no medal colour.
 const STEPS = [
-  { at: 1, photo: 126, block: "h-[66px]", tone: "border-[#C9C6F0]", name: "text-2xl" },
+  { at: 1, photo: 126, block: "h-[70px]", tone: "border-[#C9C6F0]", name: "text-2xl" },
   { at: 0, photo: 158, block: "h-[92px]", tone: "border-gold", name: "text-3xl" },
-  { at: 2, photo: 126, block: "h-[48px]", tone: "border-orange", name: "text-2xl" },
+  { at: 2, photo: 126, block: "h-[52px]", tone: "border-orange", name: "text-2xl" },
+  { at: 3, photo: 104, block: "h-[36px]", tone: "border-line2", name: "text-xl" },
 ];
 
 export function TvFinale({ board }: { board: PublicState }) {
@@ -24,10 +25,10 @@ export function TvFinale({ board }: { board: PublicState }) {
   return (
     <div className="flex h-full flex-col">
       <h1 className="shrink-0 text-center font-display text-5xl italic leading-tight text-gold [text-shadow:4px_4px_0_#FF3D8B]">🏆 CHAMPION 🏆</h1>
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_1.25fr_1fr] items-end gap-4 px-2">
+      <div className="grid min-h-0 flex-1 items-end gap-3 px-2" style={{ gridTemplateColumns: order.length > 3 ? "1fr 1.25fr 1fr 0.9fr" : "1fr 1.25fr 1fr" }}>
         {STEPS.map((s) => {
           const r = racer(order[s.at]);
-          if (!r) return <div key={s.at} />;
+          if (!r) return s.at === 3 ? null : <div key={s.at} />;
           return (
             <div key={s.at} className="flex min-w-0 flex-col items-center gap-2">
               <div className={`relative rounded-xl border-4 ${s.tone}`}>
@@ -36,7 +37,7 @@ export function TvFinale({ board }: { board: PublicState }) {
                 {s.at === 0 && <span className="absolute -right-8 -top-[52px] rotate-[17deg] [filter:drop-shadow(4px_4px_0_#FF3D8B)]"><BadgeIcon kind="crown" size={98} /></span>}
               </div>
               <div className={`w-full truncate text-center font-extrabold leading-tight ${s.name}`}>{r.name}</div>
-              <div className={`flex w-full items-center justify-center rounded-t-2xl border-x-4 border-t-4 bg-card ${s.tone} ${s.block}`}><Place n={s.at + 1} className="text-4xl" /></div>
+              <div className={`flex w-full items-center justify-center rounded-t-2xl border-x-4 border-t-4 bg-card ${s.tone} ${s.block}`}><Place n={s.at + 1} className={s.at === 3 ? "text-2xl" : "text-4xl"} /></div>
             </div>
           );
         })}
