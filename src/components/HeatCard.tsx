@@ -97,7 +97,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
       <div className="flex items-center justify-between px-4 pb-1.5 pt-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-[11px] font-extrabold tracking-[0.14em] text-cyan">
-            {heat.roundLabel.toUpperCase()} · ONE GP{heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? ` · ${board.event.wiiNames[heat.wiiSlot].toUpperCase()}` : ""}
+            {heat.roundLabel.toUpperCase()}{heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? ` · ${board.event.wiiNames[heat.wiiSlot].toUpperCase()}` : ""}
           </span>
           <h2 className="hud-title text-4xl leading-none">{heat.label.toUpperCase()}</h2>
           {heat.track && <span className="text-lg font-extrabold leading-tight">{heat.track}</span>}
@@ -185,7 +185,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
             <p className="px-4 pt-2 text-xs font-bold text-cyan">Pre-race: {opensText(board.rounds).toLowerCase()}.</p>
           )}
           {racingHere && heat.state === "OPEN" && (
-            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this GP: you can only back yourself to Win{through === 1 ? "" : " or Progress"}.</p>
+            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this one: you can only back yourself to Win{through === 1 ? "" : " or Progress"}.</p>
           )}
         </>
       )}

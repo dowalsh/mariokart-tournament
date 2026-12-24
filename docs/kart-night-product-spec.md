@@ -180,7 +180,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 2. The confirm sheet opens with €5 selected. Switch to €2 / €10 / ALL IN, each showing its payout.
 3. Confirm → the server re-prices. Within 5% → done. Otherwise → "Odds moved: €5 now pays €X. Confirm?"
 4. Success: the balance drops, the bet appears in My bets, the board and TV update the odds and +€/−€, and the ticker shows the bet.
-- Blocked with a message: heat not Open; balance ≤ €0 or below the stake; own-GP rule (the button is hidden or disabled with "You're racing in this GP").
+- Blocked with a message: heat not Open; balance ≤ €0 or below the stake; own-GP rule (the button is hidden or disabled with "You're racing in this one").
 
 **J4. Lock a heat:** tap Lock → confirm → the heat is Locked for everyone, showing "Locked by X". Bets placed at the same instant are refused.
 

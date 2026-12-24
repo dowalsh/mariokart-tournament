@@ -64,7 +64,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity goes up €0.25, the racer's "+€" goes up, the odds shorten, the bet appears in See bets → My bets, and the TV's live bets and ticker show it within 2 seconds.
 - [ ] 5.2b Place a bet with a message. **Expect:** it shows with the bet on the TV ticker, under BETS & MESSAGES on the heat, and at the top of See bets. The box stops at 80 characters. Admin → Night → Messages → Delete takes the message down and leaves the bet.
 - [ ] 5.3 Place €2, €10 and ALL IN bets across Win, Progress and Eliminated. **Expect:** ALL IN takes the whole balance, and Eliminated adds to "−€".
-- [ ] 5.4 A racer in Heat 1 opens Heat 1. **Expect:** only Win and Progress on themselves are allowed, the rest are greyed out, and "You're racing in this GP" shows.
+- [ ] 5.4 A racer in Heat 1 opens Heat 1. **Expect:** only Win and Progress on themselves are allowed, the rest are greyed out, and "You're racing in this one" shows.
 - [ ] 5.5 That racer bets on a different heat. **Expect:** allowed on anyone.
 - [ ] 5.6 Two phones open the same bet sheet. Phone 1 confirms a big bet, then phone 2 confirms its old quote. **Expect:** phone 2 sees "Odds moved: €X now pays €Y. Confirm?"
 - [ ] 5.7 Spend a balance to €0. **Expect:** "Balance is €0.00, top up with an admin", and no bets.

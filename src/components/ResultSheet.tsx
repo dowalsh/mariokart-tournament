@@ -33,7 +33,7 @@ export function ResultSheet({ heat, board, mode, onClose }: { heat: HeatView; bo
     <Sheet open onClose={onClose} title={mode === "edit" ? `Edit ${heat.label} result` : `${heat.label} result`}>
       {mode === "edit" && <div className="mb-3"><StaffTag role="ADMIN" /></div>}
       <p className="mb-3 text-sm text-muted">
-        {done ? "Check the order, then submit." : `Tap who finished ${ordinal(order.length + 1)} in the GP standings.`}
+        {done ? "Check the order, then submit." : `Tap who finished ${ordinal(order.length + 1)}${heat.suddenDeath ? "" : " in the GP standings"}.`}
       </p>
       <div className="mb-4 grid grid-cols-2 gap-2">
         {heat.racers.map((r) => {
