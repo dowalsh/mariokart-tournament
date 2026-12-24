@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Loading } from "@/components/Btn";
 import { Shell } from "@/components/Shell";
-import { AvatarLink, Empty, NameLink, OffGrid, Pill, Place, RacingStatus } from "@/components/ui";
+import { AvatarLink, Empty, NameLink, OffGrid, Pill, Place } from "@/components/ui";
 import { useRacers } from "@/lib/client";
 import { sortRacers, type RacerSort } from "@/lib/racerSort";
 
@@ -33,13 +33,11 @@ export default function RacersPage() {
         {rows.length === 0 && <div className="pt-4"><Empty>{racing ? "Nobody has claimed their racer yet." : "No racers yet."}</Empty></div>}
         <ul>
           {rows.map((r) => (
-            <li key={r.id} className={`${COLS} border-b border-line py-2.5`}>
+            <li key={r.id} className={`${COLS} border-b py-2.5 ${r.racing ? "border-line" : "border-dashed border-line2 opacity-45"}`}>
               <span className="flex min-w-0 items-center gap-2.5">
-                <AvatarLink user={r} size={34} />
-                <span className="flex min-w-0 flex-col gap-1">
-                  <NameLink user={r} className="truncate text-[15px] font-bold" />
-                  <RacingStatus racing={r.racing} />
-                </span>
+                <span className={`shrink-0 rounded-xl border-2 border-dashed p-0.5 ${r.racing ? "border-transparent" : "border-ink"}`}><AvatarLink user={r} size={34} /></span>
+                <NameLink user={r} className="truncate py-1.5 text-[15px] font-bold" />
+                {!r.racing && <span className="sr-only">Not racing this year</span>}
               </span>
               <span className="text-center">{r.lastYear ? <Place n={r.lastYear} /> : <OffGrid className="text-[13px]" />}</span>
               <span className={`text-center text-cyan ${r.kartIq === null ? "text-sm" : "text-[22px] leading-none tabular-nums"}`}>{r.kartIq ?? "New"}</span>

@@ -326,7 +326,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Kart IQ:** weighted average of yearly scores: 50%, 25%, 12.5%, 6.25%, 6.25%, newest first. Missed years drop out and the rest scale up. Shown rounded, sorted on the exact number.
 - **Rating** = e^(Kart IQ / 20). New racers get 7.4.
 - **Profile:** photo or initials, experience, Kart IQ, last year, badges, past results. A missed year is *Off Grid*. Someone who has never raced shows "Here for the betting".
-- **Racing this year or not** shows on every row of the Racers table and on the profile, and drives the "Racing this year" filter. Once Round 1 is published: whether they're in it. Before that: whether their profile has been claimed (approved account linked to the racer).
+- **Racing this year or not** shows in the Racers table (not racing = faded, dashed) and on the profile ("Not racing this year"), and drives the "Racing this year" filter. Once Round 1 is published: whether they're in it. Before that: whether their profile has been claimed (approved account linked to the racer).
 - **Experience:** 0 past tournaments Rookie, 1 N-Plates, 2 Regular, 3 Pro, 4 Veteran, 5 or more Legend.
 - **Badges:** Crown (won last year), Champion (won), Finalist (top 4), Most Improved and Most Unimproved (biggest Kart IQ change from last year's tournament, among people who had raced before).
 
