@@ -6,6 +6,7 @@ import * as L from "@/lib/lmsr";
 import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
 import { Btn } from "./Btn";
+import { OddsInfo } from "./OddsInfo";
 import { toast } from "./Toast";
 import { Avatar, Sheet } from "./ui";
 
@@ -27,19 +28,18 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
   const [moved, setMoved] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useState(false);
   const chosen = options.find((o) => o.key === sel) ?? options[0];
   const quoteFor = (cents: number) => (cents > 0 ? L.quote(heat.q, heat.b, idx, cents, fee) : null);
   const q = quoteFor(chosen.cents);
-  // Odds for the chosen stake: €2 and €10 show different odds from the €5 on the board.
-  const odds = q ? L.stakeOdds(q.payoutCents, q.netCents) : L.fractionalOdds(L.bundlePrice(heat.q, heat.b, idx), fee);
 
   async function place(seen: number) {
     setBusy(true);
     try {
-      await act("bet", {
+      const bet = await act<{ quotedPayoutCents: number }>("bet", {
         input: { heatId: heat.id, racerId: pick.racerId, line: pick.line, stake: chosen.allIn ? "ALL_IN" : chosen.cents, seenPayoutCents: seen, message },
       });
-      toast.ok(`Bet placed: ${euro(chosen.cents)} pays ${euro(seen)} if ${racer?.name} ${pick.line === "WIN" ? "wins" : pick.line === "PROGRESS" ? "progresses" : "is eliminated"}`);
+      toast.ok(`Bet placed: ${euro(chosen.cents)} pays ${euro(bet.quotedPayoutCents)} if ${racer?.name} ${pick.line === "WIN" ? "wins" : pick.line === "PROGRESS" ? "progresses" : "is eliminated"}`);
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.data.priceMoved) setMoved(e.data.payoutCents as number);
@@ -49,6 +49,9 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
     }
   }
 
+  // Swaps the sheet's content, so going back finds the stake and message as they were.
+  if (info) return <Sheet key="info" open onClose={() => setInfo(false)} title="How the odds work"><OddsInfo feeBps={fee} /></Sheet>;
+
   return (
     <Sheet open onClose={onClose} title="Confirm bet">
       <div className="mb-4 flex items-center gap-3 rounded-xl bg-card p-3">
@@ -56,11 +59,19 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         <div className="flex-1">
           <div className="text-lg font-extrabold">{racer?.name}</div>
           <div className="text-sm text-muted">
-            {LINE_LABEL[pick.line]} · {heat.label} · <span className="font-display text-gold">{odds}</span>
+            {LINE_LABEL[pick.line]} · {heat.label}
           </div>
         </div>
       </div>
       {heat.state !== "OPEN" && <p className="mb-3 rounded-lg bg-pink p-2 text-center font-bold text-bg">Betting just closed on this heat.</p>}
+      <div className="mb-1 flex items-center justify-between">
+        <span className="label">YOUR STAKE</span>
+        <button type="button" onClick={() => setInfo(true)} className="-my-1 flex h-10 items-center gap-1.5 text-sm font-bold text-cyan">
+          <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-cyan text-xs font-extrabold">i</span>
+          How the odds work
+        </button>
+      </div>
+      {/* Every stake has its own odds: the board shows them for €5. */}
       <div className="mb-4 grid grid-cols-4 gap-2">
         {options.map((o) => {
           const qq = quoteFor(o.cents);
@@ -73,12 +84,13 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
                 setSel(o.key);
                 setMoved(null);
               }}
-              className={`flex h-16 flex-col items-center justify-center rounded-xl border-2 ${
+              className={`flex h-[84px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 ${
                 sel === o.key ? "border-gold bg-cardhi" : "border-line bg-card"
               }`}
             >
               <span className="font-display text-sm">{o.label}</span>
-              <span className="text-[11px] font-bold text-go">{qq ? `pays ${euro(qq.payoutCents)}` : "—"}</span>
+              <span className="font-display text-lg leading-tight text-gold">{qq ? L.stakeOdds(qq.payoutCents, qq.netCents) : "—"}</span>
+              <span className="text-[11px] font-bold text-go">{qq ? `pays ${euro(qq.payoutCents)}` : ""}</span>
             </Btn>
           );
         })}
@@ -87,7 +99,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         <dl className="mb-4 grid grid-cols-2 gap-y-1 text-sm">
           <dt className="text-muted">Stake</dt>
           <dd className="text-right font-bold">{euro(chosen.cents)}</dd>
-          <dt className="text-muted">To charity (5% fee)</dt>
+          <dt className="text-muted">To charity ({fee / 100}%)</dt>
           <dd className="text-right font-bold text-pinksoft">{euro(q.feeCents)}</dd>
           <dt className="text-muted">Pays if it lands</dt>
           <dd className="text-right font-display text-lg text-go">{euro(q.payoutCents)}</dd>
@@ -110,7 +122,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
           onChange={(e) => setMessage(e.target.value)}
         />
       </div>
-      <p className="mb-4 text-xs text-muted">The payout is locked when you confirm. Bigger stakes get a slightly lower multiple.</p>
+      <p className="mb-4 text-xs text-muted">Your payout is locked when you confirm.</p>
       {moved != null ? (
         <div className="space-y-3">
           <p className="rounded-xl bg-gold p-3 text-center font-extrabold text-bg">
