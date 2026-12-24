@@ -289,7 +289,7 @@ function DraftEditor({ draft, data }: { draft: Admin["rounds"][number]; data: Ad
   const list = [...data.racerList, ...extra.filter((x) => !data.racerList.some((r) => r.id === x.id))];
   const name = (id: string) => list.find((r) => r.id === id)?.name ?? "?";
   const placed = new Set(heats.flatMap((h) => h.racerIds));
-  const unplaced = list.filter((r) => !placed.has(r.id));
+  const unplaced = list.filter((r) => !placed.has(r.id) && ("racing" in r ? r.racing : true));
   const ratings = Object.fromEntries(list.map((r) => [r.id, r.rating]));
   const [newName, setNewName] = useState("");
   const [newHeat, setNewHeat] = useState(heats[0]?.id ?? "");
@@ -796,7 +796,7 @@ function ListTab({ data }: { data: Admin }) {
   const [csv, setCsv] = useState("");
   const [nm, setNm] = useState("");
   const [rt, setRt] = useState("");
-  const unlinked = data.racerList.filter((r) => !r.linkedUserId);
+  const unlinked = data.racerList.filter((r) => r.racing && !r.linkedUserId);
   return (
     <>
       <Card title="Add a racer">
@@ -811,7 +811,7 @@ function ListTab({ data }: { data: Admin }) {
             Add
           </Btn>
         </div>
-        <p className="mt-2 text-xs text-muted">This list decides who races. People link to their racer when you approve them.</p>
+        <p className="mt-2 text-xs text-muted">Racers ticked as racing go into the Round 1 draw. Everyone else is here for their past results. People link to their racer when you approve them.</p>
       </Card>
       <Card title="Upload racer CSV (name, rating)">
         <textarea aria-label="CSV" className="input mb-2 h-40 font-mono text-xs" placeholder={"name,rating\nNiamh,6\nPeter,4"} value={csv} onChange={(e) => setCsv(e.target.value)} />
@@ -824,7 +824,8 @@ function ListTab({ data }: { data: Admin }) {
         </div>
         <p className="mt-2 text-xs text-muted">Ratings must be above 0. Blank means the default (5). Ratings are dummy values for the beta.</p>
       </Card>
-      <Card title={`Racers (${data.racerList.length}) · ${unlinked.length} not linked to an account`}>
+      <PastResultsCard />
+      <Card title={`Racers (${data.racerList.length}) · ${data.racerList.filter((r) => r.racing).length} racing · ${unlinked.length} not linked to an account`}>
         {data.racerList.map((e) => (
           <div key={e.id} className="flex items-center justify-between gap-2 border-b border-line py-1.5 text-sm">
             <span className="flex min-w-0 items-center gap-2">
@@ -841,9 +842,18 @@ function ListTab({ data }: { data: Admin }) {
               />
             </span>
             <span className="flex shrink-0 items-center gap-2 text-xs">
+              <label className="flex items-center gap-1 text-muted">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-[#3DFFA0]"
+                  checked={e.racing}
+                  onChange={(ev) => quiet(run("updateRacer", { id: e.id, racing: ev.target.checked }, `${e.name} ${ev.target.checked ? "is" : "isn't"} racing`))}
+                />
+                Racing
+              </label>
               {e.linkedTo ? (
                 <span className="text-go">✓ {e.linkedTo}</span>
-              ) : (
+              ) : !e.racing && !e.pendingClaims ? null : (
                 <span className="rounded bg-orange px-1.5 font-extrabold text-bg">UNLINKED{e.pendingClaims ? ` · ${e.pendingClaims} claim pending` : ""}</span>
               )}
               <Btn className="text-pink underline" onClick={() => quiet(run("deleteRacerEntry", { id: e.id }))}>Delete</Btn>
@@ -852,6 +862,53 @@ function ListTab({ data }: { data: Admin }) {
         ))}
       </Card>
     </>
+  );
+}
+
+type PastCheck = { years: number[]; matched: number; added: string[]; similar: { name: string; listed: string[] }[] };
+
+/** Past tournaments: check first, then load. Ratings follow from Kart IQ. */
+function PastResultsCard() {
+  const [csv, setCsv] = useState("");
+  const [found, setFound] = useState<PastCheck | null>(null);
+  const edit = (v: string) => { setCsv(v); setFound(null); };
+  return (
+    <Card title="Past results (Kart IQ and badges)">
+      <textarea
+        aria-label="Past results CSV"
+        className="input mb-2 h-40 font-mono text-xs"
+        placeholder={"name,2024,2025\nTotal racers,~30,32\nNiamh,1,4\nPeter,,2"}
+        value={csv}
+        onChange={(e) => edit(e.target.value)}
+      />
+      <div className="flex gap-2">
+        <label className="btn-ghost cursor-pointer">
+          Choose file
+          <input type="file" accept=".csv,text/csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) edit(await f.text()); }} />
+        </label>
+        <Btn className="btn-gold" disabled={!csv.trim()} onClick={() => quiet(run<PastCheck>("pastResults", { csv, check: true }).then((r) => setFound(r ?? null)))}>Check</Btn>
+      </div>
+      {found && (
+        <div className="mt-3 rounded-xl bg-bg p-3 text-sm">
+          <p>
+            {found.years.join(", ")}: <b>{found.matched}</b> already on the racer list, <b>{found.added.length}</b> to add as not racing this year.
+          </p>
+          {found.similar.length > 0 && (
+            <div className="mt-2 text-orange">
+              <p className="font-bold">Same person? If so, match the spelling before you load:</p>
+              <ul>{found.similar.map((s) => <li key={s.name}>{s.name} (on the list: {s.listed.join(", ")})</li>)}</ul>
+            </div>
+          )}
+          <Btn
+            className="btn-gold mt-3 w-full"
+            onClick={() => quiet(run<PastCheck>("pastResults", { csv, check: false }, "Past results loaded").then((r) => r && edit("")))}
+          >
+            Load and set ratings
+          </Btn>
+        </div>
+      )}
+      <p className="mt-2 text-xs text-muted">Leave a year blank if they missed it. Put ~ before a total that&apos;s a guess. Loading replaces those years and changes ratings for later draws, but not odds on heats already published.</p>
+    </Card>
   );
 }
 

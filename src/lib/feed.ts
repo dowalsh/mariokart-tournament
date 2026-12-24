@@ -1,5 +1,5 @@
 // The Feed: every bet, with its message if it has one, newest first. One heat's
-// share of it is that heat's thread.
+// share of it is that heat's thread. One person's share is their "My bets".
 import { prisma } from "./db";
 import { photoUrl } from "./state";
 
@@ -8,11 +8,11 @@ export type Feed = Awaited<ReturnType<typeof getFeed>>;
 const FEED_MAX = 2000;
 const userSelect = { id: true, displayName: true, photoVersion: true } as const;
 
-export async function getFeed({ heatId, limit = FEED_MAX }: { heatId?: string; limit?: number }) {
+export async function getFeed({ heatId, userId, limit = FEED_MAX }: { heatId?: string; userId?: string; limit?: number }) {
   const take = Math.min(FEED_MAX, Math.max(1, Math.floor(limit) || 50));
   const [bets, racers] = await Promise.all([
     prisma.bet.findMany({
-      where: heatId ? { heatId } : {},
+      where: { heatId, userId },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: take + 1,
       include: { user: { select: userSelect }, heat: { select: { number: true, label: true, roundId: true } } },
@@ -27,6 +27,7 @@ export async function getFeed({ heatId, limit = FEED_MAX }: { heatId?: string; l
     at: b.createdAt,
     bet: {
       heatLabel: b.heat.roundId ? `Heat ${b.heat.number}` : b.heat.label ?? "Custom race",
+      racerId: b.racerId,
       racerName: racers.find((r) => r.id === b.racerId)?.name ?? "?",
       line: b.line,
       stakeCents: b.stakeCents,

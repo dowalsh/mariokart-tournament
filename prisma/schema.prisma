@@ -148,8 +148,27 @@ model RacerListEntry {
   id        String   @id @default(cuid())
   name      String
   rating    Float    @default(5)
+  racing    Boolean  @default(true) // racing this year; past racers who aren't stay on the list for their stats
   createdAt DateTime @default(now())
   user      User?
+  past      PastResult[]
+}
+
+// Past tournaments, loaded by an admin. Kart IQ, badges and experience are worked out from these (lib/kartIq.ts).
+model PastTournament {
+  year      Int     @id
+  racers    Int     // how many raced
+  estimated Boolean @default(false) // the total is a guess, so it isn't shown
+}
+
+model PastResult {
+  id      String        @id @default(cuid())
+  racerId String
+  racer   RacerListEntry @relation(fields: [racerId], references: [id], onDelete: Cascade)
+  year    Int
+  place   Int           // racers can share a place
+
+  @@unique([racerId, year])
 }
 
 model Round {

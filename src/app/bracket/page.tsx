@@ -8,11 +8,11 @@ export default function BracketPage() {
   const { data: board } = useBoard();
   return (
     <Shell>
-      <h1 className="hud-title px-4 pt-4 text-3xl">BRACKET</h1>
+      <h1 className="sr-only">Bracket</h1>
       {!board ? null : board.rounds.length === 0 ? (
         <div className="p-4"><Empty>The bracket appears once Round 1 is published.</Empty></div>
       ) : (
-        <Bracket board={board} />
+        <Bracket board={board} links />
       )}
     </Shell>
   );

@@ -10,7 +10,7 @@ import { HeatThread } from "./FeedList";
 import { ResultSheet } from "./ResultSheet";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
-import { Avatar, Confirm, NameLink, StateBadge } from "./ui";
+import { AvatarLink, Confirm, NameLink, StateBadge } from "./ui";
 
 export type HeatView = PublicState["heats"][number];
 type Line = "WIN" | "PROGRESS" | "ELIMINATED";
@@ -118,7 +118,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
                         {i + 1}
                         <span className="text-[11px]">{ordinal(i + 1).slice(-2).toUpperCase()}</span>
                       </span>
-                      <Avatar user={u} />
+                      <AvatarLink user={u} />
                       <div className="flex min-w-0 flex-col">
                         <NameLink user={u} className="truncate text-[15px] font-extrabold" />
                         {mine && <span className="text-[10px] font-extrabold text-pinksoft">THAT&apos;S YOU</span>}
@@ -248,7 +248,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
             {i + 1}
             <span className="text-[11px]">{ordinal(i + 1).slice(-2).toUpperCase()}</span>
           </span>
-          <Avatar user={racer(id)} />
+          <AvatarLink user={racer(id)} />
           <NameLink user={racer(id)} className="text-[15px] font-extrabold" />
         </div>
       ))}

@@ -12,6 +12,7 @@ import { useBoard, useMe } from "@/lib/client";
 type Tab = "WII1" | "WII2" | "ALL";
 
 // The open tab lives in the URL (/?wii=2), so banners can link straight to a Wii.
+// /?heat=<id> shows one heat, whatever state it's in: that's where the bracket links.
 const WII_PARAM: Record<Tab, string> = { WII1: "1", WII2: "2", ALL: "all" };
 
 export default function NowPage() {
@@ -25,7 +26,9 @@ export default function NowPage() {
 function Now() {
   const { data: board } = useBoard();
   const { data: me } = useMe();
-  const param = useSearchParams().get("wii");
+  const params = useSearchParams();
+  const param = params.get("wii");
+  const heatParam = params.get("heat");
   const tab = (Object.keys(WII_PARAM) as Tab[]).find((t) => WII_PARAM[t] === param) ?? "WII1";
   const setTab = (t: Tab) => window.history.replaceState(null, "", `/?wii=${WII_PARAM[t]}`);
   // Races on the ALL tab start folded up; these are the ones tapped open.
@@ -34,6 +37,7 @@ function Now() {
   const wii = (slot: "WII1" | "WII2") => board.heats.find((h) => h.wiiSlot === slot);
   const open = board.heats.filter((h) => h.state !== "APPROVED");
   const shown = tab === "ALL" ? open : [wii(tab)].filter(Boolean);
+  const picked = heatParam ? board.heats.find((h) => h.id === heatParam) : undefined;
   const champ = board.champion && board.racers.find((u) => u.id === board.champion);
 
   return (
@@ -47,7 +51,7 @@ function Now() {
       <div role="tablist" className="grid grid-cols-3 gap-2 px-4 pt-2.5">
         {(["WII1", "WII2", "ALL"] as Tab[]).map((t) => {
           const h = t === "ALL" ? null : wii(t);
-          const active = tab === t;
+          const active = picked ? picked.wiiSlot === t : tab === t;
           return (
             <button
               key={t}
@@ -65,7 +69,9 @@ function Now() {
         })}
       </div>
       <div className="flex flex-col gap-4 py-3">
-        {shown.length === 0 ? (
+        {picked ? (
+          <HeatCard key={picked.id} heat={picked} board={board} me={me} />
+        ) : shown.length === 0 ? (
           <div className="px-4">
             <Empty>
               {tab === "ALL"
@@ -88,7 +94,7 @@ function Now() {
           })
         )}
       </div>
-      {tab !== "ALL" && (
+      {!picked && tab !== "ALL" && (
         <div className="px-4">
           <UpNext board={board} />
         </div>

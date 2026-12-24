@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { BetList } from "@/components/BetList";
 import { Btn, LinkBtn, Loading, usePending } from "@/components/Btn";
 import { PhotoCapture } from "@/components/PhotoCapture";
+import { Experience, RacerStats } from "@/components/RacerProfile";
 import { Shell } from "@/components/Shell";
 import { SignOut } from "@/components/SignOut";
 import { toast } from "@/components/Toast";
 import { Avatar, Sheet } from "@/components/ui";
-import { act, ApiError, useBoard, useMe } from "@/lib/client";
+import { act, ApiError, useBoard, useMe, useRacers } from "@/lib/client";
 import { euro, timeIE } from "@/lib/format";
 
 const LEDGER_LABEL: Record<string, string> = {
@@ -21,6 +21,8 @@ const err = (e: unknown) => toast.err(e instanceof ApiError ? e.message : "Somet
 export default function MePage() {
   const { data } = useMe();
   const { data: board } = useBoard();
+  const { data: racers } = useRacers();
+  const [history, setHistory] = useState(false);
   const [topUp, setTopUp] = useState("");
   const [sendingTopUp, sendTopUp] = usePending();
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -35,29 +37,29 @@ export default function MePage() {
     return (
       <Shell>
         <div className="flex flex-col items-center gap-4 p-8 text-center">
-          <h1 className="hud-title text-3xl">MY BETS</h1>
+          <h1 className="hud-title text-3xl">ME</h1>
           <p className="text-muted">Join to bet. Everything else is open to watch.</p>
           <LinkBtn href="/join" className="btn-gold">Join!</LinkBtn>
         </div>
       </Shell>
     );
   const u = me.user;
-  const open = me.bets.filter((b) => b.status === "OPEN");
-  const settled = me.bets.filter((b) => b.status !== "OPEN");
+  const racer = racers?.find((r) => r.id === u.racerId);
   const nightOver = board?.event.status === "NIGHT_OVER";
 
   return (
     <Shell>
-      <div className="flex items-center gap-3 p-4">
-        <Btn onClick={() => setPhotoOpen(true)} aria-label="Change photo"><Avatar user={u} size={64} /></Btn>
-        <div className="flex-1">
-          <h1 className="hud-title text-3xl">{u.name.toUpperCase()}</h1>
-          <p className="text-sm text-muted">
-            {u.role !== "USER" && <b className="text-cyan">{u.role} · </b>}
-            {u.racerId ? `Racing as ${u.listName}` : u.isRacer ? "Racer (waiting to be linked)" : "Bettor"}
-          </p>
+      <div className="flex justify-end px-4 pt-3"><SignOut /></div>
+      <div className="flex items-center gap-3.5 px-4 pb-6 pt-1">
+        <Btn onClick={() => { setPhoto(u.photo); setPhotoOpen(true); }} aria-label="Edit your photo" className="relative shrink-0">
+          <Avatar user={u} size={72} />
+          <span aria-hidden className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-cyan px-2.5 py-0.5 text-[10px] font-extrabold text-bg">Edit</span>
+        </Btn>
+        <div className="min-w-0">
+          <h1 className="hud-title break-words text-[26px] leading-tight">{u.name.toUpperCase()}</h1>
+          {racer ? <Experience racer={racer} /> : <p className="mt-1.5 text-sm text-muted">{u.isRacer ? "Racer (waiting to be linked)" : "Here for the betting"}</p>}
+          {racer && racer.name !== u.name && <p className="mt-1 text-[13px] text-muted">Racing as {racer.name}</p>}
         </div>
-        <SignOut />
       </div>
 
       <div className="mx-4 mb-4 rounded-2xl bg-card p-4">
@@ -101,24 +103,35 @@ export default function MePage() {
         </div>
       )}
 
-      <section className="px-4 pb-4"><div className="label mb-2">OPEN BETS</div><BetList bets={open} board={board} empty="No open bets. Pick a racer on Racing." /></section>
-      <section className="px-4 pb-4"><div className="label mb-2">SETTLED</div><BetList bets={settled} board={board} empty="Nothing settled yet." /></section>
-      <section className="px-4">
-        <div className="label mb-2">BALANCE HISTORY</div>
-        <ul className="flex flex-col gap-1 text-sm">
-          {me.ledger.map((l) => (
-            <li key={l.id} className="flex justify-between border-b border-line py-1">
-              <span className="text-muted">{timeIE(l.at)} · {LEDGER_LABEL[l.type] ?? l.type}{l.note ? ` · ${l.note}` : ""}</span>
-              <span className={l.amountCents >= 0 ? "text-go" : "text-orange"}>{euro(l.amountCents, { sign: true })}</span>
-            </li>
-          ))}
-        </ul>
+      <section className="mx-4 mb-5 rounded-2xl bg-card px-4 text-sm">
+        <Link href="/feed?show=mine" className="flex justify-between border-b border-line py-3 font-bold text-cyan">My bets <span aria-hidden>›</span></Link>
+        <button type="button" aria-expanded={history} onClick={() => setHistory(!history)} className="flex w-full justify-between py-3 font-bold text-cyan">
+          Balance history <span aria-hidden>{history ? "▴" : "▾"}</span>
+        </button>
+        {history && (
+          <ul className="flex flex-col gap-1 pb-3">
+            {me.ledger.length === 0 && <li className="text-muted">Nothing yet.</li>}
+            {me.ledger.map((l) => (
+              <li key={l.id} className="flex justify-between border-b border-line py-1 last:border-0">
+                <span className="text-muted">{timeIE(l.at)} · {LEDGER_LABEL[l.type] ?? l.type}{l.note ? ` · ${l.note}` : ""}</span>
+                <span className={l.amountCents >= 0 ? "text-go" : "text-orange"}>{euro(l.amountCents, { sign: true })}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
+      {racer && <RacerStats racer={racer} />}
+      <p className="px-4 pt-6 text-center text-[11px] text-dim">
+        Some icons by Delapouite and Lorc, <a className="underline" href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>,{" "}
+        <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>, recoloured
+      </p>
+
       <Sheet open={photoOpen} onClose={() => setPhotoOpen(false)} title="Your photo">
-        <PhotoCapture value={photo ?? u.photo} onChange={setPhoto} />
+        <PhotoCapture value={photo} onChange={setPhoto} />
         <Btn
           className="btn-gold mt-4 w-full"
+          disabled={photo === u.photo}
           onClick={async () => {
             try { await act("photo", { photoData: photo }); setPhotoOpen(false); toast.ok("Photo saved"); } catch (x) { err(x); }
           }}

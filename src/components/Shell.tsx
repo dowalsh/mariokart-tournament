@@ -4,15 +4,20 @@ import { usePathname } from "next/navigation";
 import { useBoard, useMe } from "@/lib/client";
 import { euro, opensText } from "@/lib/format";
 import { LinkBtn } from "./Btn";
+import { CoinIcon, FaceIcon, HelmetIcon } from "./Icons";
 import { RaceBanner } from "./RaceBanner";
 import { SettleNotifier } from "./SettleNotifier";
+import { Switch } from "./ui";
 
-const NAV = [
-  { href: "/", label: "Racing", d: "M13 2L4 14h7l-1 8 9-12h-7z" },
-  { href: "/bracket", label: "Bracket", d: "M4 4h5v6h6V4h5M9 20v-6h6v6M12 10v4" },
-  { href: "/feed", label: "Feed", d: "M4 4h16v12H9l-5 4zM8 8.5h8M8 12h5" },
-  { href: "/me", label: "My bets", d: "M8 8h8M8 12h8M8 16h5M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" },
-  { href: "/leaderboard", label: "Leaderboard", d: "M5 20V10M12 20V4M19 20v-7" },
+// What's inside each tab. The bracket is empty until Round 1, so Racing opens on Racers before that.
+export const BETTING = [
+  { href: "/", label: "Place bets" },
+  { href: "/feed", label: "See bets" },
+  { href: "/leaderboard", label: "Leaderboard" },
+];
+export const RACING = [
+  { href: "/bracket", label: "Bracket" },
+  { href: "/racers", label: "Racers" },
 ];
 
 export function CharityPill({ compact }: { compact?: boolean }) {
@@ -34,6 +39,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { data: me } = useMe();
   const { data: board } = useBoard();
   const user = me?.me?.user;
+  const inBetting = BETTING.some((x) => x.href === path);
+  const section = inBetting ? BETTING : RACING.some((x) => x.href === path) ? RACING : null;
+  const tabs = [
+    { href: "/", label: "Betting", active: inBetting, icon: <CoinIcon /> },
+    { href: board?.rounds.length ? "/bracket" : "/racers", label: "Racing", active: section === RACING || /^\/(racer|u)\//.test(path), icon: <HelmetIcon /> },
+    { href: "/me", label: "Me", active: path === "/me", icon: <FaceIcon initial={(user?.name.trim()[0] ?? "M").toUpperCase()} /> },
+  ];
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col">
       <div className="checker h-[14px] shrink-0" />
@@ -69,17 +81,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {user?.status === "REJECTED" && (
         <div className="bg-pink px-4 py-2 text-center text-sm font-extrabold text-bg">Not approved, talk to an admin</div>
       )}
-      <main className="flex-1 pb-28">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-5 border-t border-line bg-[#10102A] pb-[max(14px,env(safe-area-inset-bottom))] pt-1.5">
-        {NAV.map((n) => {
-          const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
-          return (
-            <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-1 pt-1 text-[10px] ${active ? "font-extrabold text-gold" : "text-muted"}`}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d={n.d} /></svg>
-              {n.label}
-            </Link>
-          );
-        })}
+      <main className="flex-1 pb-28">
+        {section && <Switch items={section} active={path} />}
+        {children}
+      </main>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-3 border-t border-line bg-[#10102A] pb-[max(12px,env(safe-area-inset-bottom))] pt-1.5">
+        {tabs.map((t) => (
+          <Link key={t.label} href={t.href} aria-current={t.active ? "page" : undefined} className={`flex flex-col items-center gap-0.5 pt-1 text-xs ${t.active ? "font-extrabold text-gold" : "font-semibold text-muted"}`}>
+            <span className={t.active ? "" : "opacity-50 saturate-50"}>{t.icon}</span>
+            {t.label}
+          </Link>
+        ))}
       </nav>
       {user && <SettleNotifier />}
     </div>

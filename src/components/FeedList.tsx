@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useFeed } from "@/lib/client";
 import type { Feed } from "@/lib/feed";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
-import { Avatar, NameLink } from "./ui";
+import { AvatarLink, NameLink } from "./ui";
 
 export type FeedItem = Feed["items"][number];
 
@@ -21,7 +21,7 @@ function Post({ item, showHeat }: { item: FeedItem; showHeat?: boolean }) {
   const [word, colour] = bet ? OUTCOME[bet.status] : ["", ""];
   return (
     <li className="flex gap-2.5">
-      <Avatar user={item.user} size={34} />
+      <AvatarLink user={item.user} size={34} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <NameLink user={item.user} className="truncate text-sm font-extrabold" />
@@ -30,7 +30,7 @@ function Post({ item, showHeat }: { item: FeedItem; showHeat?: boolean }) {
         {item.text && <p className="mt-1 w-fit max-w-full break-words rounded-xl rounded-tl-none bg-cardhi px-3 py-2 text-[15px]">{item.text}</p>}
         {bet && (
           <p className="mt-1 text-[13px]">
-            <b className="text-gold">{euro(bet.stakeCents, { whole: true })}</b> {LINE_LABEL[bet.line]} <b>{bet.racerName}</b>{" "}
+            <b className="text-gold">{euro(bet.stakeCents, { whole: true })}</b> {LINE_LABEL[bet.line]} <NameLink user={{ id: bet.racerId, name: bet.racerName, userId: null }} className="font-bold" />{" "}
             <span className={colour}>· {word}{bet.status === "OPEN" || bet.status === "WON" ? ` ${euro(bet.payoutCents)}` : ""}</span>
           </p>
         )}

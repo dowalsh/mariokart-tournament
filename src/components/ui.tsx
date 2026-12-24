@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect } from "react";
+import { ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 
 import { Btn } from "./Btn";
@@ -28,21 +29,74 @@ export function Avatar({ user, size = 30 }: { user?: { id: string; name: string;
 
 export type BoardRacer = PublicState["racers"][number];
 
-/** A user, or a racer (links to the racer's account if one is linked). */
-export function NameLink({
-  user,
-  className = "",
-}: {
-  user?: { id: string; name: string; userId?: string | null } | null;
-  className?: string;
-}) {
+/** A user, or a racer (racers carry a userId, even when it's null). */
+type Person = { id: string; name: string; photo?: string | null; userId?: string | null };
+
+/** Racers open their racer profile; accounts open /u, which shows the racer profile if they have one. */
+const profileHref = (p: Person) => (p.userId !== undefined ? `/racer/${p.id}` : `/u/${p.id}`);
+
+export function NameLink({ user, className = "" }: { user?: Person | null; className?: string }) {
   if (!user) return <span className={className}>Someone</span>;
-  const href = user.userId !== undefined ? user.userId : user.id;
-  if (!href) return <span className={className}>{user.name}</span>;
   return (
-    <Link href={`/u/${href}`} className={`hover:underline ${className}`}>
+    <Link href={profileHref(user)} className={`hover:underline ${className}`}>
       {user.name}
     </Link>
+  );
+}
+
+/** Their photo, linked like NameLink. Hidden from screen readers and tabbing, since the name beside it is the same link. */
+export function AvatarLink({ user, size }: { user?: (Person & { photo: string | null }) | null; size?: number }) {
+  if (!user) return <Avatar user={user} size={size} />;
+  return (
+    <Link href={profileHref(user)} aria-hidden tabIndex={-1} className="shrink-0">
+      <Avatar user={user} size={size} />
+    </Link>
+  );
+}
+
+const RANK = ["text-gold [text-shadow:2px_2px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:2px_2px_0_#3DE0FF]", "text-orange"];
+
+/** A finishing place in the racing style: 1ST, 2ND, 3RD. */
+export function Place({ n, className = "text-2xl" }: { n: number; className?: string }) {
+  return (
+    <span className={`whitespace-nowrap font-display italic leading-none ${RANK[n - 1] ?? "text-muted"} ${className}`}>
+      {n}
+      <span className="ml-0.5 text-[11px] [text-shadow:none]">{ordinal(n).slice(-2).toUpperCase()}</span>
+    </span>
+  );
+}
+
+/** For a year they missed. */
+export const OffGrid = ({ className = "" }: { className?: string }) => <span className={`italic text-muted ${className}`}>Off Grid</span>;
+
+/** Links that look like a switch, for the sections inside a tab. */
+export function Switch({ items, active }: { items: { href: string; label: string }[]; active: string }) {
+  return (
+    <nav className="mx-4 mt-3 flex gap-1 rounded-xl border border-line bg-panel p-1">
+      {items.map((x) => (
+        <Link
+          key={x.href}
+          href={x.href}
+          aria-current={x.href === active ? "page" : undefined}
+          className={`flex h-10 flex-1 items-center justify-center rounded-lg text-sm ${x.href === active ? "bg-gold font-extrabold text-bg" : "font-semibold text-muted"}`}
+        >
+          {x.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`h-9 rounded-full border-2 px-4 text-[13px] font-bold ${on ? "border-cyan text-cyan" : "border-line text-muted"}`}
+    >
+      {children}
+    </button>
   );
 }
 

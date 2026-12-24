@@ -1,0 +1,38 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useBoard, useRacers } from "@/lib/client";
+import { Loading } from "./Btn";
+import { Experience, RacerStats } from "./RacerProfile";
+import { Shell } from "./Shell";
+import { Avatar, Empty } from "./ui";
+
+/** Anyone's profile, by racer or by account. No balances or bets on it. */
+export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: string }) {
+  const router = useRouter();
+  const { data: racers } = useRacers();
+  const { data: board } = useBoard();
+  if (!racers || !board) return <Shell><Loading /></Shell>;
+  const racer = racers.find((r) => (racerId ? r.id === racerId : r.userId === userId));
+  const person = racer ?? board.users.find((u) => u.id === userId);
+  // Opened from a shared link there's nothing to go back to.
+  const back = () => (window.history.length > 1 ? router.back() : router.push("/racers"));
+  return (
+    <Shell>
+      <button type="button" onClick={back} className="px-4 pb-1 pt-4 text-sm font-bold text-cyan">‹ Back</button>
+      {!person ? (
+        <div className="p-4"><Empty>Can&apos;t find that person.</Empty></div>
+      ) : (
+        <>
+          <div className="flex items-center gap-3.5 p-4">
+            <Avatar user={person} size={72} />
+            <div className="min-w-0">
+              <h1 className="hud-title break-words text-[26px] leading-tight">{person.name.toUpperCase()}</h1>
+              {racer ? <Experience racer={racer} /> : <p className="mt-1.5 text-sm text-muted">Here for the betting</p>}
+            </div>
+          </div>
+          {racer && <RacerStats racer={racer} />}
+        </>
+      )}
+    </Shell>
+  );
+}

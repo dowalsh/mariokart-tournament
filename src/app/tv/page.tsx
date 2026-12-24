@@ -280,7 +280,7 @@ function TvBoard({ board }: { board: PublicState }) {
 }
 
 function TvPreRace({ board, qr, shortUrl }: { board: PublicState; qr: string | null; shortUrl: string }) {
-  const racers = board.racers;
+  const racers = board.racers.filter((r) => r.racing);
   const joined = board.users.filter((u) => u.status === "APPROVED").length;
   return (
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-8 px-9 py-5">

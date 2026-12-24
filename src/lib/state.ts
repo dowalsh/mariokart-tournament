@@ -88,7 +88,7 @@ async function buildPublicState() {
   // Racers come from the list; a linked (approved) account lends its photo.
   const racers = racerRows.map((r) => {
     const u = users.find((x) => x.racerListEntryId === r.id && x.status === "APPROVED");
-    return { id: r.id, name: r.name, photo: u ? photoUrl(u) : null, userId: u?.id ?? null };
+    return { id: r.id, name: r.name, photo: u ? photoUrl(u) : null, userId: u?.id ?? null, racing: r.racing };
   });
   const racerName = (id: string | null | undefined) => racers.find((r) => r.id === id)?.name ?? "?";
 
@@ -325,16 +325,6 @@ function betView(b: {
   };
 }
 
-export async function getUserBets(userId: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: userSelect });
-  if (!user) return null;
-  const bets = await prisma.bet.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, include: { heat: true } });
-  return {
-    user: { id: user.id, name: user.displayName, isRacer: user.isRacer, balanceCents: user.balanceCents, photo: photoUrl(user) },
-    bets: bets.map(betView),
-  };
-}
-
 // ---------- admin ----------
 
 export async function getAdminState() {
@@ -431,6 +421,7 @@ export async function getAdminState() {
       id: e.id,
       name: e.name,
       rating: e.rating,
+      racing: e.racing,
       linkedTo: linkedTo(e.id)?.displayName ?? null,
       linkedUserId: linkedTo(e.id)?.id ?? null,
       pendingClaims: pendingClaims(e.id),

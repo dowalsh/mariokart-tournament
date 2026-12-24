@@ -5,7 +5,9 @@ import { Prisma } from "@/generated/prisma/client";
 import type { BetLine, Heat, LedgerType, Role, User, WiiSlot } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import type { LeaderboardBy } from "./leaderboard";
+import { parsePastCsv, pastStats, ratingFromKartIq } from "./kartIq";
 import * as L from "./lmsr";
+import { sameName, similarRacers } from "./names";
 import { WII_NAME_MAX, wiiNames } from "./wii";
 import { MESSAGE_MAX } from "./format";
 
@@ -232,6 +234,7 @@ export async function approveSignup(actor: User, userId: string, racer?: string 
       data: { status: "APPROVED", approvedAt: new Date(), racerListEntryId: link, isRacer: link ? true : u.isRacer },
     });
     if (res.count !== 1) throw new ActionError("Already handled by another admin.", 409);
+    if (link && u.isRacer) await tx.racerListEntry.update({ where: { id: link }, data: { racing: true } });
     let renamedFrom: string | undefined;
     if (link && racer !== "new" && link !== u.claimedRacerId) {
       const entry = await tx.racerListEntry.findUnique({ where: { id: link } });
@@ -278,6 +281,7 @@ export async function matchRacer(actor: User, userId: string, entryId: string | 
         where: { id: userId },
         data: { racerListEntryId: entryId, isRacer: entryId ? true : u.isRacer },
       });
+      if (entryId && u.isRacer) await tx.racerListEntry.update({ where: { id: entryId }, data: { racing: true } });
     }
     await timeline(tx, "match_racer", actor.id, null, { userId, entryId });
   });
@@ -310,7 +314,7 @@ export async function uploadRacerList(actor: User, csv: string) {
     for (const p of parsed) {
       const found = await tx.racerListEntry.findFirst({ where: { name: { equals: p.name, mode: "insensitive" } } });
       if (found) {
-        await tx.racerListEntry.update({ where: { id: found.id }, data: { rating: p.rating } });
+        await tx.racerListEntry.update({ where: { id: found.id }, data: { rating: p.rating, racing: true } });
         updated++;
       } else {
         await tx.racerListEntry.create({ data: p });
@@ -322,6 +326,59 @@ export async function uploadRacerList(actor: User, csv: string) {
   });
 }
 
+export type PastUpload = {
+  years: number[];
+  matched: number;
+  added: string[];
+  /** New names that look like someone already on the list: probably the same person, spelt differently. */
+  similar: { name: string; listed: string[] }[];
+};
+
+/**
+ * Load past tournaments: a header of years, a "Total racers" row ("~39" = an
+ * estimate) and a row of places per racer, blank for a year they missed.
+ * Replaces those years. Sets each racer's rating from their Kart IQ. Racers who
+ * weren't on the list are added as not racing this year.
+ * With `check` nothing is saved; it only says what would happen.
+ */
+export async function uploadPastResults(actor: User, csv: string, check: boolean): Promise<PastUpload> {
+  requireAdmin(actor);
+  const parsed = parsePastCsv(csv);
+  if ("error" in parsed) throw new ActionError(parsed.error);
+  const { tournaments, racers } = parsed;
+  const years = tournaments.map((t) => t.year);
+  return run(async (tx) => {
+    const list = await tx.racerListEntry.findMany();
+    const twice = racers.find((r, i) => racers.some((x, j) => j < i && sameName(x.name, r.name)));
+    if (twice) throw new ActionError(`${twice.name} is in the file twice.`);
+    const rows = racers.map((r) => ({ ...r, found: list.find((e) => sameName(e.name, r.name)) }));
+    const ids = rows.flatMap((r) => (r.found ? [r.found.id] : []));
+    if (new Set(ids).size !== ids.length) throw new ActionError("Two rows match the same racer on the list.");
+    const added = rows.filter((r) => !r.found).map((r) => r.name);
+    const rest = list.filter((e) => !ids.includes(e.id));
+    const similar = added
+      .map((name) => ({ name, listed: similarRacers(name, rest).map((e) => e.name) }))
+      .filter((x) => x.listed.length);
+    const out = { years, matched: ids.length, added, similar };
+    if (check) return out;
+
+    await tx.pastResult.deleteMany({ where: { year: { in: years } } });
+    await tx.pastTournament.deleteMany({ where: { year: { in: years } } });
+    await tx.pastTournament.createMany({ data: tournaments });
+    const results: { racerId: string; year: number; place: number }[] = [];
+    for (const r of rows) {
+      const racerId = r.found?.id ?? (await tx.racerListEntry.create({ data: { name: r.name, rating: DEFAULT_RATING, racing: false } })).id;
+      results.push(...r.places.map((p) => ({ racerId, ...p })));
+    }
+    await tx.pastResult.createMany({ data: results });
+    const [allT, allR] = await Promise.all([tx.pastTournament.findMany(), tx.pastResult.findMany()]);
+    for (const [racerId, s] of pastStats(allT, allR))
+      if (s.kartIqExact !== null) await tx.racerListEntry.update({ where: { id: racerId }, data: { rating: ratingFromKartIq(s.kartIqExact) } });
+    await timeline(tx, "past_results", actor.id, null, { years, matched: ids.length, added: added.length });
+    return out;
+  });
+}
+
 /** Add one racer to the list (also used when typing a new name into a draw). */
 export async function addRacer(actor: User, name: string, rating?: number | null) {
   requireAdmin(actor);
@@ -330,16 +387,18 @@ export async function addRacer(actor: User, name: string, rating?: number | null
   const r = rating != null && rating > 0 && Number.isFinite(rating) ? rating : DEFAULT_RATING;
   return run(async (tx) => {
     const found = await tx.racerListEntry.findFirst({ where: { name: { equals: n, mode: "insensitive" } } });
-    if (found) return found;
+    // Adding a past racer by name means they're racing this year.
+    if (found) return found.racing ? found : tx.racerListEntry.update({ where: { id: found.id }, data: { racing: true } });
     const e = await tx.racerListEntry.create({ data: { name: n, rating: r } });
     await timeline(tx, "add_racer", actor.id, null, { name: n });
     return e;
   });
 }
 
-export async function updateRacer(actor: User, id: string, data: { name?: string; rating?: number }) {
+export async function updateRacer(actor: User, id: string, data: { name?: string; rating?: number; racing?: boolean }) {
   requireAdmin(actor);
-  const d: { name?: string; rating?: number } = {};
+  const d: { name?: string; rating?: number; racing?: boolean } = {};
+  if (typeof data.racing === "boolean") d.racing = data.racing;
   if (data.name != null) {
     if (!data.name.trim()) throw new ActionError("Enter a name.");
     d.name = data.name.trim().slice(0, 40);
@@ -471,8 +530,8 @@ export async function draftRound(actor: User) {
     let number: number;
     if (!last) {
       number = 1;
-      const racers = await tx.racerListEntry.findMany();
-      if (racers.length < 2) throw new ActionError("Add at least 2 racers to the racer list first.");
+      const racers = await tx.racerListEntry.findMany({ where: { racing: true } });
+      if (racers.length < 2) throw new ActionError("Mark at least 2 racers as racing on the racer list first.");
       racerIds = shuffle(racers.map((r) => r.id));
     } else {
       if (last.heats.length === 1) throw new ActionError("The final has been published. No more rounds.");

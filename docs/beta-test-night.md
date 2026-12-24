@@ -41,13 +41,13 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 2.6 A1 and A2 both open the Queue and tap Approve on the same person. **Expect:** one works, the other gets "Already handled by another admin".
 - [ ] 2.7 Reject one test sign-up. **Expect:** that phone shows "Not approved, talk to an admin".
 - [ ] 2.8 Approve everyone else. **Expect:** each gets €10.00, the charity goes up €15 per person, and the TV's racer grid fills with names and photos.
-- [ ] 2.9 My bets has no shout-out box. **Expect:** messages only come with a bet (5.2b).
-- [ ] 2.10 B: My bets → Top up → €20 → "I've paid". Admin → Queue → Credit. **Expect:** B's balance goes up €20, with no fee.
+- [ ] 2.9 The Me tab has no shout-out box. **Expect:** messages only come with a bet (5.2b).
+- [ ] 2.10 B: Me → Top up → €20 → "I've paid". Admin → Queue → Credit. **Expect:** B's balance goes up €20, with no fee.
 - [ ] 2.11 Admin → People: fix R2's racer link with the dropdown. Racers already linked to someone else are greyed out.
 
 ## 3. Round 1 (admin, still pre-race)
 
-- [ ] 3.1 Admin → Rounds → Draft Round 1. **Expect:** a random draw of everyone on the Racers list (linked or not) in heats of 3 or 4, with ratings and a worst case per heat.
+- [ ] 3.1 Admin → Rounds → Draft Round 1. **Expect:** a random draw of everyone ticked Racing on the Racers list (linked or not) in heats of 3 or 4, with ratings and a worst case per heat.
 - [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
 - [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal ratings) and "€5 pays". Heat 1 is on Wii 1 and Heat 2 on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
@@ -61,8 +61,8 @@ If something doesn't, note the step number, the phone and a screenshot.
 ## 5. Betting (racers and bettor)
 
 - [ ] 5.1 B taps a Win button on Wii 1. **Expect:** the sheet shows €2 / €5 / €10 / ALL IN with payouts, the 5% fee to charity, and balance after. €5 is preselected.
-- [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity goes up €0.25, the racer's "+€" goes up, the odds shorten, the bet appears in My bets, and the TV's live bets and ticker show it within 2 seconds.
-- [ ] 5.2b Place a bet with a message. **Expect:** it shows with the bet on the TV ticker, under BETS & MESSAGES on the heat, and at the top of the Feed tab. The box stops at 80 characters. Admin → Night → Messages → Delete takes the message down and leaves the bet.
+- [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity goes up €0.25, the racer's "+€" goes up, the odds shorten, the bet appears in See bets → My bets, and the TV's live bets and ticker show it within 2 seconds.
+- [ ] 5.2b Place a bet with a message. **Expect:** it shows with the bet on the TV ticker, under BETS & MESSAGES on the heat, and at the top of See bets. The box stops at 80 characters. Admin → Night → Messages → Delete takes the message down and leaves the bet.
 - [ ] 5.3 Place €2, €10 and ALL IN bets across Win, Progress and Eliminated. **Expect:** ALL IN takes the whole balance, and Eliminated adds to "−€".
 - [ ] 5.4 A racer in Heat 1 opens Heat 1. **Expect:** only Win and Progress on themselves are allowed, the rest are greyed out, and "You're racing in this GP" shows.
 - [ ] 5.5 That racer bets on a different heat. **Expect:** allowed on anyone.
@@ -140,7 +140,7 @@ the qualifiers in heat order (Heat 1's top 2 with Heat 2's top 2, and so on).
 
 - [ ] 10.1 Place a bet on a heat that will never run. Admin → Money → Freeze all betting. **Expect:** every open heat locks.
 - [ ] 10.2 Admin → Night → Night over. **Expect:** a warning that bets are still open, with a "Refund all open bets" button. Use it, then confirm Night over.
-- [ ] 10.3 Each user opens My bets → Cash out. Try None, Half and All, and the slider. **Expect:** unless they donate everything, they must enter a Revolut handle (`@name`, `name` or a revolut.me link all work). The donation adds to the charity total straight away, and the rest lands on the admin payout list.
+- [ ] 10.3 Each user opens Me → Cash out. Try None, Half and All, and the slider. **Expect:** unless they donate everything, they must enter a Revolut handle (`@name`, `name` or a revolut.me link all work). The donation adds to the charity total straight away, and the rest lands on the admin payout list.
 - [ ] 10.3b Admin → Night → payout list. **Expect:** each person's Revolut handle shows beside them, and tapping it copies it. It's also on their row in People.
 - [ ] 10.4 Admin → Night → payout list → Paid. **Expect:** that balance becomes €0.00, and you can't cash out twice.
 - [ ] 10.4b Before Night over, check there's no Cash out button anywhere. **Expect:** cash-out only appears after Night over.
@@ -154,6 +154,14 @@ the qualifiers in heat order (Heat 1's top 2 with Heat 2's top 2, and so on).
 - [ ] 11.4 Amounts read like €1,250.50, and dates like DD/MM/YYYY.
 
 ---
+
+## 12. Racers and profiles
+
+- [ ] 12.1 Admin → Racers → Past results: choose the CSV, Check, then Load. **Expect:** Check lists names that look like someone already on the list, and saves nothing. After Load, past racers are on the list, not ticked Racing.
+- [ ] 12.2 Racing → Racers. **Expect:** sorted by last year; tapping Kart IQ re-sorts; "Racing this year" hides everyone not racing.
+- [ ] 12.3 Tap a racer, then a badge and the Kart IQ button. **Expect:** their stats and a pop-up explaining each. No balance or bets.
+- [ ] 12.4 Tap a bettor's name in See bets. **Expect:** their name, photo and "Here for the betting".
+- [ ] 12.5 Bracket: tap a heat. **Expect:** that heat opens in Place bets.
 
 ## After the beta
 

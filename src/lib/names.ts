@@ -30,6 +30,9 @@ function wordGap(a: string, b: string): number | null {
   return short.length >= 3 && d <= (long.length >= 5 ? 2 : 1) ? d : null;
 }
 
+/** The same full name, ignoring fadas, capitals, dots and spaces. "Aoife" and "Aoife Murphy" are not the same. */
+export const sameName = (a: string, b: string) => words(a).length > 0 && words(a).join("") === words(b).join("");
+
 /** How far apart two names are (0 = same but for fadas, capitals and spaces), or null if not alike. */
 export function nameGap(a: string, b: string): number | null {
   const [x, y] = [words(a), words(b)];

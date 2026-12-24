@@ -135,16 +135,19 @@ No other bet types in the MVP. No long-range bets.
 
 ### 7.1 Phone (visitors see everything; betting buttons prompt sign-up)
 
+Three tabs (24/12): **Betting** (Place bets, See bets, Leaderboard), **Racing** (Bracket, Racers) and **Me**. The app opens on Betting, Place bets.
+
 | Screen | Shows |
 |---|---|
 | Sign up | "Racing tonight?" Yes: pick your name from the list or tap "Create new". No: type a name. Optional live selfie (camera, not gallery). Final page: "Pay €25 to [Revolut link] with reference KART-NAME", then "Waiting for approval" |
-| Now (home) | Tabs for Wii 1 / Wii 2 (plus "All open heats"). Each heat: state (Open / 🔒 Locked by X / Tentative / Approved), racers with photo, "+€ · −€", and Win / Progress / Eliminated buttons with fractional odds and "€5 pays €X". Lock button. Submit result button when Locked. Confirm / Contest on a tentative result. Your balance and the charity total vs target in the header |
+| Betting: Place bets (home) | Tabs for Wii 1 / Wii 2 (plus "All open heats"). Each heat: state (Open / 🔒 Locked by X / Tentative / Approved), racers with photo, "+€ · −€", and Win / Progress / Eliminated buttons with fractional odds and "€5 pays €X". Lock button. Submit result button when Locked. Confirm / Contest on a tentative result. Your balance and the charity total vs target in the header |
 | Confirm bet | Racer, line, €2 / €5 / €10 / ALL IN with exact payouts, the €-fee to charity, balance after, an optional message, Confirm |
-| Feed | Every bet and message, newest first (7.3) |
-| Bracket | All rounds and heats, with tentative results marked and approved results final |
-| Leaderboard | Everyone, highest first, by current balance (default) or by betting profit: payouts minus stakes on settled bets. Admin → Settings picks one; phones and the TV both follow it |
-| My bets | Open bets with their locked payout, settled bets (won, lost, refunded, voided), balance history |
-| Someone's bets | Tap any name anywhere to see their bets and balance |
+| Betting: See bets | Every bet and message, newest first (7.3). Filter: Everyone (default) or My bets, with open bets at the top |
+| Racing: Bracket | All rounds and heats, each marked Not started, Started, Result to confirm or Finished. Tapping a heat opens it in Place bets, where it's started and the result goes in |
+| Racing: Racers | Everyone who has ever raced: last year's place (default sort) and Kart IQ. Tap a heading to sort. "Racing this year" filter, off by default (7.6) |
+| Betting: Leaderboard | Everyone, highest first, by current balance (default) or by betting profit: payouts minus stakes on settled bets. Admin → Settings picks one; phones and the TV both follow it |
+| Me | Your own racer profile, with Edit on the photo, plus balance, top up, cash out and balance history |
+| Profile | Tap any name or photo. Racer stats only, never balance or bets (7.6) |
 | Marshal extras | Unlock and Approve buttons inline on Now |
 | Admin panel | Shared queue (sign-ups with the €25 prompt, top-ups). Racer list CSV upload (name, rating) and matching sign-ups to list names. Round publishing: draft heats, edit, b slider with the risk meter, Publish. Up next / Wii 1 / Wii 2 assignment. Results queue. Timeline (see 9). Void bet. Adjustments with a note. Roles. Settings (Revolut link, target, risk budget, leaderboard ranking, stake buttons). Freeze all / Refund all. Night over and the payout list with Paid buttons. Negative-balance flags |
 
@@ -294,7 +297,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.5 Racers, custom races and Revolut cash-out (added 20/12)
 
-- **The admin's Racers list decides who races,** not sign-ups. Round 1 draws everyone on the list. A racer with no linked account still races and can be bet on; they show initials only and an UNLINKED flag in admin.
+- **The admin's Racers list decides who races,** not sign-ups. Round 1 draws everyone on the list who is ticked **Racing** (24/12). Past racers stay on the list unticked, for their stats. Approving someone's claim to a racer, or adding a racer by hand, ticks them. A racer with no linked account still races and can be bet on; they show initials only and an UNLINKED flag in admin.
 - **Approval** is the admin's acknowledgement of the €25. For a racer it also links their account to their racer (one account per racer). The link gives their photo to the racer and applies the self-bet rule. If someone links late, bets they already placed stand.
 - **Every round draw is fully editable:** the app suggests the top 2 from each heat, and the admin can add anyone on the list, type brand new names (which join the list), remove and move racers, and add heats.
 - **Custom races** (Admin → Wiis): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from ratings), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
@@ -312,9 +315,19 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 ### 7.3 Messages (changed 23/12: part of the bet, no separate shout-outs)
 
 - A bet can carry an optional message, up to 80 characters. There's no way to post a message without a bet, so none can be sent in pre-race.
-- Bets and their messages appear in the TV's bottom ticker, in a thread on the heat's card (oldest first, last 3 shown until opened up), and in the **Feed** tab (every heat, newest first).
-- Admins can take a message down (Night tab). The bet stands. Voiding a bet doesn't remove its message from the thread or the Feed.
+- Bets and their messages appear in the TV's bottom ticker, in a thread on the heat's card (oldest first, last 3 shown until opened up), and in **See bets** (every heat, newest first).
+- Admins can take a message down (Night tab). The bet stands. Voiding a bet doesn't remove its message from the thread or See bets.
 - Shout-outs sent before this change no longer show anywhere.
+
+### 7.6 Racer profiles and past results (added 24/12)
+
+- **Past results:** Admin → Racers → Past results takes a CSV: `name` then a year per column, a `Total racers` row (`~39` marks a guess, which profiles don't show), and a place per racer, blank for a missed year. Check shows what would happen before Load saves it. Only full names match; lookalikes are flagged for the admin. Loading replaces those years and sets ratings. RESET keeps past results.
+- **Yearly score:** the share of the other racers you beat, out of 100, rounded up. Shared places get the middle of the places shared.
+- **Kart IQ:** weighted average of yearly scores: 50%, 25%, 12.5%, 6.25%, 6.25%, newest first. Missed years drop out and the rest scale up. Shown rounded, sorted on the exact number.
+- **Rating** = e^(Kart IQ / 20). New racers get 7.4.
+- **Profile:** photo or initials, experience, Kart IQ, last year, badges, past results. A missed year is *Off Grid*. Someone who has never raced shows "Here for the betting".
+- **Experience:** 0 past tournaments Rookie, 1 N-Plates, 2 Regular, 3 Pro, 4 Veteran, 5 or more Legend.
+- **Badges:** Crown (won last year), Champion (won), Finalist (top 4), Most Improved and Most Unimproved (biggest Kart IQ change from last year's tournament, among people who had raced before).
 
 ## 13. To confirm in final review
 
@@ -326,7 +339,6 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 ## 14. v2 backlog
 
 - Seeding algorithm (ELO-style) from previous years' data. Time trials on arrival to seed heats and/or odds.
-- Racer stats and profiles from previous years.
 - Extra bet types: Run bets (makes semis/final, wins it all), tournament winner, over/under, head-to-heads, money back if 2nd.
 - Raising b mid-heat while keeping prices (market rescale).
 - TV interrupt screens (lock, result, long shot, big win, donation).
@@ -344,4 +356,5 @@ Earlier version with full per-item history: kept at /mnt/project-files/spec/arch
 - 16/12: Approved results stay on their Wii until Done; Up next auto-loads onto the freed Wii.
 - 20/12: Pre-race mode with a global Start the night switch. Hosting: fully standalone at mk.dylanwalsh.ie (own DB and auth).
 - 20/12: Racers come from the admin's list (approval links accounts), fully editable draws, custom races with % win chances or No bets, Revolut handle at cash-out.
+- 24/12: Three tabs (Betting, Racing, Me). Racer profiles with Kart IQ and badges. No more looking up one person's bets or balance: use See bets and the Leaderboard.
 - 23/12: Admin RESET button on Night: €0 balances, everything unapproved (admins too), racers kept.
