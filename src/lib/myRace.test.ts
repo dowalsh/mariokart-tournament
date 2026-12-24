@@ -21,11 +21,16 @@ describe("myRace", () => {
     const b = board([heat("a", "LOCKED", "WII1", "2026-12-23T20:05:00Z"), heat("b", "LOCKED", "WII2", "2026-12-23T20:00:00Z"), ...queued], ["c"]);
     expect(myRace(b, "r-c")).toMatchObject({ wii: "WII2" });
   });
+  it("calls racers to sudden death during the time trials", () => {
+    const sd = { ...(heat("a", "OPEN", "WII1") as object), suddenDeath: true } as never;
+    expect(myRace(board([sd], [], "SETUP"), "r-a")).toMatchObject({ kind: "now", wii: "WII1" });
+  });
   it("shows nothing to non-racers, racers without a heat, or outside the live night", () => {
     const heats = [heat("a", "OPEN", "WII1")];
     expect(myRace(board(heats), null)).toBeNull();
     expect(myRace(board(heats), "r-z")).toBeNull();
     expect(myRace(board(heats, [], "SETUP"), "r-a")).toBeNull();
+    expect(myRace(board(heats, [], "PRE_EVENT"), "r-a")).toBeNull();
     expect(myRace(board(heats, [], "NIGHT_OVER"), "r-a")).toBeNull();
   });
 });

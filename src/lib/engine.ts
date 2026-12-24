@@ -9,6 +9,7 @@ import { parsePastCsv, pastStats, ratingFromKartIq } from "./kartIq";
 import * as L from "./lmsr";
 import { sameName, similarRacers } from "./names";
 import { BRACKET, cut, formatTime, parseTime, standings } from "./timeTrial";
+import { beforeNight, canRace, TRACK_MAX } from "./phase";
 import { WII_NAME_MAX, wiiNames } from "./wii";
 import { MESSAGE_MAX } from "./format";
 
@@ -488,6 +489,7 @@ export async function updateSettings(
     wii1Name?: string;
     wii2Name?: string;
     leaderboardBy?: LeaderboardBy;
+    trialTrack?: string;
   },
 ) {
   requireAdmin(actor);
@@ -506,6 +508,10 @@ export async function updateSettings(
     data[k] = String(data[k]).trim();
     if (data[k].length > WII_NAME_MAX) throw new ActionError(`Wii names can be up to ${WII_NAME_MAX} characters.`);
   }
+  if (data.trialTrack !== undefined) {
+    data.trialTrack = String(data.trialTrack).trim();
+    if (data.trialTrack.length > TRACK_MAX) throw new ActionError(`The track name can be up to ${TRACK_MAX} characters.`);
+  }
   return run(async (tx) => {
     const names = wiiNames(await tx.event.update({ where: { id: "default" }, data }));
     if (names.WII1.toLowerCase() === names.WII2.toLowerCase()) throw new ActionError("Give the two Wiis different names.");
@@ -516,6 +522,9 @@ export async function updateSettings(
 // ---------- time trials ----------
 
 async function timesOpen(tx: Tx) {
+  const { status } = await getEvent(tx);
+  if (status === "PRE_EVENT") throw new ActionError("Time trials haven't started yet.", 409);
+  if (status !== "SETUP") throw new ActionError("Time trials are over. An admin can go back to them from the Night tab.", 409);
   if (await tx.round.count({ where: { number: 1, status: "PUBLISHED" } }))
     throw new ActionError("Time trials are over: Round 1 has been drawn.", 409);
 }
@@ -982,7 +991,7 @@ export async function placeBet(
     const user = await fresh(tx, actor.id);
     requireApproved(user);
     if (ev.status === "NIGHT_OVER") throw new ActionError("Betting is over for the night.");
-    if (ev.status === "SETUP") throw new ActionError("Betting opens when the night starts.");
+    if (beforeNight(ev.status)) throw new ActionError("Betting opens when the night starts.");
     const heat = await tx.heat.findUnique({ where: { id: input.heatId } });
     if (!heat) throw new ActionError("Heat not found", 404);
     if (heat.state !== "OPEN") throw new ActionError("Betting is closed on this heat.", 409);
@@ -1082,7 +1091,8 @@ export async function refundAllOpen(actor: User) {
 export async function lockHeat(actor: User, heatId: string) {
   return run(async (tx) => {
     requireApproved(await fresh(tx, actor.id));
-    if ((await getEvent(tx)).status === "SETUP") throw new ActionError("Races start when the night starts.");
+    const race = await tx.heat.findUnique({ where: { id: heatId }, select: { suddenDeath: true } });
+    if (race && !canRace((await getEvent(tx)).status, race)) throw new ActionError("Races start when the night starts.");
     const res = await tx.heat.updateMany({
       where: { id: heatId, state: "OPEN" },
       data: { state: "LOCKED", lockedById: actor.id, lockedAt: new Date() },
@@ -1129,9 +1139,9 @@ function validOrder(heat: Heat, order: string[]) {
 export async function submitResult(actor: User, heatId: string, order: string[]) {
   return run(async (tx) => {
     requireApproved(await fresh(tx, actor.id));
-    if ((await getEvent(tx)).status === "SETUP") throw new ActionError("Races start when the night starts.");
     const heat = await tx.heat.findUnique({ where: { id: heatId } });
     if (!heat) throw new ActionError("Heat not found", 404);
+    if (!canRace((await getEvent(tx)).status, heat)) throw new ActionError("Races start when the night starts.");
     if (heat.state !== "LOCKED" && heat.state !== "TENTATIVE")
       throw new ActionError("Lock the heat before submitting a result.", 409);
     if (!validOrder(heat, order)) throw new ActionError("Tap every racer once, 1st to last.");
@@ -1256,27 +1266,38 @@ export async function editApprovedResult(actor: User, heatId: string, order: str
   });
 }
 
-// ---------- pre-race ----------
+// ---------- phases ----------
 
-/** Pre-race -> live: betting and racing open. */
+/** Pre-event -> time trials, or back again. Times already logged are kept. */
+export async function setTimeTrials(actor: User, on: boolean) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    const [from, to] = on ? (["PRE_EVENT", "SETUP"] as const) : (["SETUP", "PRE_EVENT"] as const);
+    if ((await getEvent(tx)).status !== from) throw new ActionError("The phase has already changed.", 409);
+    await tx.event.update({ where: { id: "default" }, data: { status: to } });
+    await timeline(tx, on ? "time_trials_started" : "back_to_pre_event", actor.id, null, {});
+  });
+}
+
+/** Into the live night: betting and racing open. */
 export async function startNight(actor: User) {
   requireAdmin(actor);
   return run(async (tx) => {
     const ev = await getEvent(tx);
-    if (ev.status !== "SETUP") throw new ActionError("The night has already started.");
+    if (!beforeNight(ev.status)) throw new ActionError("The night has already started.");
     await tx.event.update({ where: { id: "default" }, data: { status: "LIVE" } });
     await timeline(tx, "night_started", actor.id, null, {});
   });
 }
 
 /** Undo a start by mistake. Open bets stay as they are. */
-export async function backToPreRace(actor: User) {
+export async function backToTimeTrials(actor: User) {
   requireAdmin(actor);
   return run(async (tx) => {
     const ev = await getEvent(tx);
-    if (ev.status !== "LIVE") throw new ActionError("Only a live night can go back to pre-race.");
+    if (ev.status !== "LIVE") throw new ActionError("Only a live night can go back to time trials.");
     await tx.event.update({ where: { id: "default" }, data: { status: "SETUP" } });
-    await timeline(tx, "back_to_pre_race", actor.id, null, {});
+    await timeline(tx, "back_to_time_trials", actor.id, null, {});
   });
 }
 
@@ -1298,7 +1319,7 @@ export async function nightOver(actor: User) {
 export const RESET_WORD = "RESET";
 
 /**
- * Wipe the night and go back to pre-race: every bet, race, result, top-up,
+ * Wipe the night and go back to pre-event: every bet, race, result, top-up,
  * payout and ledger entry goes, so all balances and the charity total are €0.
  * Everyone approved goes back to the sign-up queue, admins included. Admins
  * keep their role, which is what opens the admin panel, so they can approve
@@ -1325,7 +1346,7 @@ export async function resetNight(actor: User, confirm: string) {
           "claimedRacerId" = COALESCE("racerListEntryId", "claimedRacerId"), "racerListEntryId" = NULL
       WHERE "status" = 'APPROVED'`;
     await tx.user.updateMany({ data: { balanceCents: 0 } });
-    await tx.event.update({ where: { id: "default" }, data: { status: "SETUP" } });
+    await tx.event.update({ where: { id: "default" }, data: { status: "PRE_EVENT" } });
     await timeline(tx, "night_reset", actor.id, null, {});
   });
 }

@@ -1,5 +1,6 @@
 // Read side: builds the JSON that phones, the TV and the admin panel poll.
 import { trialView } from "./timeTrial";
+import { beforeNight } from "./phase";
 import { racingCheck } from "./racing";
 import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
@@ -224,6 +225,7 @@ async function buildPublicState() {
     event: {
       status: ev.status,
       startsAt: ev.startsAt,
+      trialTrack: ev.trialTrack,
       wiiNames: wiiNames(ev),
       leaderboardBy: ev.leaderboardBy,
       targetCents: ev.targetCents,
@@ -255,7 +257,7 @@ async function buildPublicState() {
     heats,
     ticker,
     timeTrial: {
-      open: !rounds.some((r) => r.number === 1),
+      open: ev.status === "SETUP" && !rounds.some((r) => r.number === 1),
       ...trialView(
         racerRows.filter((r) => r.racing).map((r) => ({
           id: r.id, name: r.name, ms: r.timeTrial?.ms ?? null, at: r.timeTrial?.createdAt ?? null, by: r.timeTrial ? name(r.timeTrial.enteredById) : null,
@@ -288,7 +290,7 @@ export async function getMe(userId: string) {
   if (user.status === "PENDING") canBet = { ok: false, reason: "Waiting for approval" };
   else if (user.status === "REJECTED") canBet = { ok: false, reason: "Not approved, talk to an admin" };
   else if (ev.status === "NIGHT_OVER") canBet = { ok: false, reason: "Betting is over" };
-  else if (ev.status === "SETUP") canBet = { ok: false, reason: "Betting opens when the night starts" };
+  else if (beforeNight(ev.status)) canBet = { ok: false, reason: "Betting opens when the night starts" };
   else if (user.balanceCents <= 0) canBet = { ok: false, reason: "Balance is €0.00, top up with an admin" };
   return {
     user: {

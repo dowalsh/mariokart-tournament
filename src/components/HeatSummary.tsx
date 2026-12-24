@@ -1,4 +1,5 @@
 "use client";
+import { canRace } from "@/lib/phase";
 import { euro } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
@@ -14,10 +15,10 @@ export function HeatSummary({ heat, board, myRacerId, onOpen }: { heat: HeatView
         <span className="flex min-w-0 flex-col gap-1">
           <span className="font-display text-xl leading-none text-gold">{heat.label.toUpperCase()}</span>
           <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">{heat.roundLabel.toUpperCase()}{wii}</span>
-          {board.event.status === "SETUP" && heat.state === "OPEN" ? (
+          {!canRace(board.event.status, heat) && heat.state === "OPEN" ? (
             <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>
           ) : (
-            <StateBadge state={heat.state} lockedBy={heat.lockedBy} />
+            <StateBadge state={heat.state} lockedBy={heat.lockedBy} noBets={heat.noBets} />
           )}
         </span>
         <span className="flex shrink-0 items-center gap-3">

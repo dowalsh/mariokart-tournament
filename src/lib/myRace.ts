@@ -1,7 +1,8 @@
+import { canRace } from "./phase";
 import type { PublicState } from "./state";
 
 export type Wii = "WII1" | "WII2";
-type Heat = Pick<PublicState["heats"][number], "id" | "state" | "wiiSlot" | "lockedAt"> & { racers: { id: string }[] };
+type Heat = Pick<PublicState["heats"][number], "id" | "state" | "wiiSlot" | "lockedAt"> & { racers: { id: string }[]; suddenDeath?: boolean };
 type Board = { event: { status: string }; upNext: string[]; heats: Heat[] };
 
 /** `now`: the heat is on this Wii and hasn't started. `soon`: it's still in Up next. */
@@ -16,8 +17,8 @@ const LEFT: Record<string, number> = { APPROVED: 0, TENTATIVE: 1, LOCKED: 3, OPE
  * play the queue out from where both Wiis are now. It corrects itself as they move.
  */
 export function myRace(board: Board, racerId: string | null | undefined): MyRace | null {
-  if (!racerId || board.event.status !== "LIVE") return null;
-  const mine = (h?: Heat) => !!h?.racers.some((r) => r.id === racerId);
+  if (!racerId || board.event.status === "NIGHT_OVER") return null;
+  const mine = (h?: Heat) => !!h && canRace(board.event.status, h) && h.racers.some((r) => r.id === racerId);
   const on = (wii: Wii) => board.heats.find((h) => h.wiiSlot === wii);
 
   for (const wii of ["WII1", "WII2"] as const) {

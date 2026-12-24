@@ -6,6 +6,8 @@ import { Avatar } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
 import { useBoard } from "@/lib/client";
 import { rankUsers, scoreText } from "@/lib/leaderboard";
+import { beforeNight } from "@/lib/phase";
+import { formatTime } from "@/lib/timeTrial";
 import { euro, LINE_LABEL, opensText } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 
@@ -48,7 +50,7 @@ export default function TvPage() {
         <div className="checker h-4 shrink-0" style={{ backgroundSize: "16px 16px", backgroundPosition: "0 0, 8px 8px" }} />
         <header className="flex items-center justify-between bg-panel px-9 py-3.5">
           <div className="flex items-center gap-5">
-            {heat && board.event.status !== "SETUP" ? (
+            {heat && !beforeNight(board.event.status) ? (
               <>
                 <TvState state={heat.state} lockedBy={heat.lockedBy} />
                 <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
@@ -69,7 +71,9 @@ export default function TvPage() {
           </div>
         </header>
 
-        {board.event.status === "SETUP" ? (
+        {board.timeTrial.open ? (
+          <TvTimeTrial board={board} qr={qr} shortUrl={shortUrl} />
+        ) : beforeNight(board.event.status) ? (
           <TvPreRace board={board} qr={qr} shortUrl={shortUrl} />
         ) : (
         <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-6 px-9 py-4">
@@ -291,6 +295,65 @@ function TvBoard({ board }: { board: PublicState }) {
   );
 }
 
+/** Time trials: everyone's time, fastest first, and who's still to go. */
+function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string | null; shortUrl: string }) {
+  const t = board.timeTrial;
+  const racer = (id: string) => board.racers.find((r) => r.id === id);
+  const timed = t.rows.filter((r) => r.ms !== null);
+  const waiting = t.rows.filter((r) => r.ms === null);
+  const color = { THROUGH: "text-go", SUDDEN_DEATH: "text-orange", OUT: "text-dim line-through" };
+  return (
+    <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-6 px-9 py-4">
+      <section className="flex min-w-0 flex-col gap-3">
+        <div className="flex items-end justify-between gap-6">
+          <div className="min-w-0">
+            <div className="text-lg font-extrabold tracking-[0.14em] text-cyan">TIME TRIALS</div>
+            <h1 className="truncate pb-1 pr-2 font-display text-4xl italic text-gold [text-shadow:4px_4px_0_#FF3D8B]">{(board.event.trialTrack || "Set your time").toUpperCase()}</h1>
+          </div>
+          {t.cut.races > 0 && (
+            <div className="shrink-0 pb-1 text-right text-lg font-extrabold">
+              <div className="text-go">FASTEST {t.cut.through} GO THROUGH</div>
+              <div className="text-orange">{t.cut.suddenDeath} IN SUDDEN DEATH FOR {t.cut.races} {t.cut.races === 1 ? "PLACE" : "PLACES"}</div>
+            </div>
+          )}
+        </div>
+        {timed.length === 0 && <p className="text-2xl font-bold text-muted">No times yet. Who&apos;s first?</p>}
+        <div className="grid min-h-0 flex-1 auto-cols-fr grid-flow-col gap-x-5" style={{ gridTemplateRows: `repeat(${Math.max(13, Math.ceil(timed.length / 3))}, minmax(0, 1fr))`, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+          {timed.map((r, i) => (
+            <div key={r.racerId} className="flex min-w-0 items-center gap-2 border-b border-line text-[17px] font-bold">
+              <span className="w-7 shrink-0 text-right font-display italic text-muted">{i + 1}</span>
+              <span className={`min-w-0 flex-1 truncate ${t.cut.races > 0 && r.status ? color[r.status] : ""}`}>{racer(r.racerId)?.name}</span>
+              <span className="shrink-0 tabular-nums text-cyan">{formatTime(r.ms!)}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <aside className="flex min-h-0 flex-col gap-3">
+        {t.races > 0 ? (
+          <>
+            <WiiMini board={board} slot="WII1" />
+            <WiiMini board={board} slot="WII2" />
+          </>
+        ) : waiting.length > 0 && (
+          <div className="min-h-0 overflow-hidden rounded-2xl border-2 border-pink bg-panel p-4">
+            <h2 className="mb-2 font-display text-xl italic text-pink">NO TIME YET ({waiting.length})</h2>
+            {waiting.slice(0, 10).map((r) => <div key={r.racerId} className="truncate text-lg font-bold">{racer(r.racerId)?.name}</div>)}
+            {waiting.length > 10 && <div className="text-lg font-bold text-muted">and {waiting.length - 10} more</div>}
+          </div>
+        )}
+        <div className="mt-auto flex shrink-0 items-center gap-3 rounded-2xl bg-ink p-3 text-bg">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {qr && <img src={qr} alt="QR code to join" width={96} height={96} />}
+          <div className="flex flex-col">
+            <span className="font-display text-xl italic">SCAN TO JOIN</span>
+            <span className="text-sm font-bold">{shortUrl}</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  );
+}
+
 function TvPreRace({ board, qr, shortUrl }: { board: PublicState; qr: string | null; shortUrl: string }) {
   const racers = board.racers.filter((r) => r.racing);
   const joined = board.users.filter((u) => u.status === "APPROVED").length;
@@ -298,7 +361,7 @@ function TvPreRace({ board, qr, shortUrl }: { board: PublicState; qr: string | n
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-8 px-9 py-5">
       <section className="flex min-w-0 flex-col gap-4">
         <div>
-          <div className="text-xl font-extrabold tracking-[0.14em] text-cyan">PRE-RACE</div>
+          <div className="text-xl font-extrabold tracking-[0.14em] text-cyan">{board.event.status === "PRE_EVENT" ? "PRE-EVENT" : "ROUND 1 IS DRAWN"}</div>
           <h1 className="font-display text-6xl italic leading-none text-gold [text-shadow:5px_5px_0_#FF3D8B]">STARTS SOON</h1>
           <p className="mt-2 text-2xl font-bold">{opensText(board.event.startsAt)}</p>
         </div>

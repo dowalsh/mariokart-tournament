@@ -54,12 +54,12 @@ async function main() {
   const open = await prisma.heat.findMany({ where: { roundId: draft.id }, orderBy: { number: "asc" } });
   check(open.every((h) => h.state === "OPEN"), "all 8 heats open");
   check(open[0].wiiSlot === "WII1" && open[1].wiiSlot === "WII2", "publishing loads Heats 1 and 2 onto the idle Wiis");
-  check((await E.getEvent()).status === "SETUP", "still pre-race after publishing");
+  check((await E.getEvent()).status === "PRE_EVENT", "still pre-event after publishing");
   await expectError(E.placeBet(bettors[0], { heatId: open[0].id, racerId: open[0].racerIds[0], line: "WIN", stake: 200 }), "pre-race: betting is off");
   await expectError(E.lockHeat(bettors[0], open[0].id), "pre-race: races can't start");
   await expectError(E.startNight(bettors[0]), "only admins start the night");
   await E.startNight(admin);
-  await E.backToPreRace(admin);
+  await E.backToTimeTrials(admin);
   await E.startNight(admin);
   check((await E.getEvent()).status === "LIVE", "admin starts the night (and can undo once)");
   const risk = open.reduce((s, h) => s + L.worstCase(h.b, h.openingQ), 0);
@@ -310,7 +310,7 @@ async function main() {
   check(after.every((x, i) => x.role === usersBefore[i].role && x.photoData === usersBefore[i].photoData && x.displayName === usersBefore[i].displayName), "roles, names and photos kept");
   check((await list()) === racersBefore, "racer names and ratings kept");
   const settingsAfter = await prisma.event.findUniqueOrThrow({ where: { id: "default" } });
-  check(settingsAfter.status === "SETUP" && settingsAfter.targetCents === settingsBefore.targetCents && settingsAfter.revolutUrl === settingsBefore.revolutUrl, "back to pre-race, settings kept");
+  check(settingsAfter.status === "PRE_EVENT" && settingsAfter.targetCents === settingsBefore.targetCents && settingsAfter.revolutUrl === settingsBefore.revolutUrl, "back to pre-event, settings kept");
   await invariants("after the reset");
   const linked = usersBefore.find((x) => x.racerListEntryId)!;
   const me = await u(admin.id);
@@ -370,6 +370,14 @@ async function main() {
   while ((await prisma.racerListEntry.count()) < 38) await E.addRacer(me, `Extra ${await prisma.racerListEntry.count()}`);
   const field = await prisma.racerListEntry.findMany({ orderBy: { name: "asc" } });
   check(field.length === 38, "38 racing");
+  await expectError(E.submitTime(me, field[0].id, "1:20.859"), "no times in pre-event");
+  await expectError(E.setTimeTrials(bettor, true), "only admins start time trials");
+  await E.setTimeTrials(me, true);
+  await E.setTimeTrials(me, false);
+  await E.setTimeTrials(me, true);
+  await E.updateSettings(me, { trialTrack: " Rainbow Road " });
+  check((await E.getEvent()).trialTrack === "Rainbow Road", "the track name is saved");
+  await expectError(E.updateSettings(me, { trialTrack: "x".repeat(41) }), "a very long track name is refused");
   await expectError(E.submitTime(await u(bettors[1].id), field[0].id, "1:20.859"), "people waiting for approval can't log times");
   await expectError(E.submitTime(bettor, field[0].id, "hello"), "nonsense is refused");
   const slowest = field.length - 1;
@@ -394,7 +402,6 @@ async function main() {
   const sd = await prisma.heat.findMany({ where: { suddenDeath: true } });
   const inSd = sd.flatMap((h) => h.racerIds);
   check(sd.length === 2 && sd.every((h) => h.racerIds.length === 4 && h.noBets) && field.slice(30).every((r) => inSd.includes(r.id)), "38 racing: the slowest 8 in 2 races of 4 (redrawing replaces them)");
-  await E.startNight(me);
   for (const h of sd) {
     await expectError(E.draftRound(me), "Round 1 waits for both results");
     await E.lockHeat(bettor, h.id);
@@ -402,10 +409,16 @@ async function main() {
     await E.approveResult(me, h.id);
   }
   await expectError(E.setUpSuddenDeath(me), "raced sudden deaths can't be redrawn");
+  check((await E.getEvent()).status === "SETUP", "sudden death ran without starting the night");
   const into = await drawn();
   const winners = sd.map((h) => h.racerIds[3]);
   check(into.length === 32 && field.slice(0, 30).every((r) => into.includes(r.id)) && winners.every((id) => into.includes(id)), "Round 1 = the fastest 30 plus the 2 winners");
   check(into.join() !== (await drawn()).join(), "and the draw is random");
+  await E.publishRound(me, (await E.draftRound(me)).id);
+  const heat1 = await prisma.heat.findFirstOrThrow({ where: { round: { number: 1 } } });
+  await expectError(E.lockHeat(bettor, heat1.id), "bracket heats still wait for the night");
+  await E.startNight(me);
+  await E.lockHeat(bettor, heat1.id);
   await invariants("after time trials");
   console.log(`\nCharity total: €${(finalCharity / 100).toFixed(2)}`);
   console.log(failures ? `\n${failures} CHECK(S) FAILED` : "\nAll checks passed.");

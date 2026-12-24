@@ -7,6 +7,7 @@ import { toast } from "@/components/Toast";
 import { Avatar, Confirm, Empty, Sheet, StateBadge } from "@/components/ui";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
+import { beforeNight, PHASE, TRACK_MAX } from "@/lib/phase";
 import { similarRacers } from "@/lib/names";
 import type { getAdminState, PublicState } from "@/lib/state";
 import * as L from "@/lib/lmsr";
@@ -50,8 +51,8 @@ export default function AdminPage() {
       <header className="flex items-center justify-between bg-panel px-4 py-3">
         <Link href="/" className="text-sm font-bold text-muted">← App</Link>
         <h1 className="hud-title text-2xl">ADMIN</h1>
-        {data.event.status === "SETUP" && (
-          <Btn className="rounded-lg bg-cyan px-2 py-1 text-[11px] font-extrabold text-bg" onClick={() => setTab("Night")}>PRE-RACE</Btn>
+        {beforeNight(data.event.status) && (
+          <Btn className="rounded-lg bg-cyan px-2 py-1 text-[11px] font-extrabold text-bg" onClick={() => setTab("Night")}>{PHASE[data.event.status].toUpperCase()}</Btn>
         )}
         <span className="font-display text-pink">{euro(board.event.charityCents)}</span>
       </header>
@@ -972,6 +973,7 @@ function SettingsTab({ data }: { data: Admin }) {
     wii1Name: ev.wii1Name,
     wii2Name: ev.wii2Name,
     leaderboardBy: ev.leaderboardBy,
+    trialTrack: ev.trialTrack,
   });
   const field = (label: string, value: string, on: (v: string) => void, id: string) => (
     <div>
@@ -986,8 +988,12 @@ function SettingsTab({ data }: { data: Admin }) {
         {field("FUNDRAISING TARGET (€)", s.target, (v) => setS({ ...s, target: v }), "target")}
         {field("RISK BUDGET (€)", s.budget, (v) => setS({ ...s, budget: v }), "budget")}
         <div>
-          <label className="label" htmlFor="starts">START TIME (OPTIONAL, SHOWN IN PRE-RACE)</label>
+          <label className="label" htmlFor="starts">START TIME (OPTIONAL, SHOWN BEFORE THE NIGHT STARTS)</label>
           <input id="starts" type="datetime-local" className="input" value={s.startsAt} onChange={(e) => setS({ ...s, startsAt: e.target.value })} />
+        </div>
+        <div>
+          <label className="label" htmlFor="track">TIME TRIAL TRACK (EVERYONE DOES THE SAME ONE)</label>
+          <input id="track" className="input" placeholder="e.g. Rainbow Road" maxLength={TRACK_MAX} value={s.trialTrack} onChange={(e) => setS({ ...s, trialTrack: e.target.value })} />
         </div>
         <div>
           <span className="label">WII NAMES (WHAT EVERYONE SEES, E.G. BIG TV)</span>
@@ -1027,6 +1033,7 @@ function SettingsTab({ data }: { data: Admin }) {
                     wii1Name: s.wii1Name,
                     wii2Name: s.wii2Name,
                     leaderboardBy: s.leaderboardBy,
+                    trialTrack: s.trialTrack,
                   },
                 },
                 "Saved",
@@ -1050,20 +1057,30 @@ function NightTab({ data, charityCents }: { data: Admin; charityCents: number })
   const status = data.event.status;
   return (
     <>
-      <Card title="Start the night">
-        {status === "SETUP" ? (
+      <Card title={`Phase: ${PHASE[status]}`}>
+        {status === "PRE_EVENT" ? (
           <>
             <p className="mb-3 text-sm text-muted">
-              Pre-race mode: people can sign up, get approved, top up and add photos. You can draft and publish
-              Round 1 so the odds show, but betting and racing stay off until you start.
+              People can sign up, get approved, top up, add photos and look at the racers. Next up: time trials.
             </p>
-            <Btn className="btn-go" onClick={() => setStart(true)}>Start the night</Btn>
+            <Btn className="btn-go" onClick={() => quiet(run("setTimeTrials", { on: true }, "Time trials are on ⏱️"))}>Start time trials</Btn>
+          </>
+        ) : status === "SETUP" ? (
+          <>
+            <p className="mb-3 text-sm text-muted">
+              Anyone can log times, and racers without one see a big banner. Sudden death runs now too. You can draft
+              and publish Round 1 so the odds show, but betting and the bracket stay off until you start the night.
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Btn className="btn-go" onClick={() => setStart(true)}>Start the night</Btn>
+              <Btn className="text-sm text-muted underline" onClick={() => quiet(run("setTimeTrials", { on: false }, "Back in pre-event"))}>Back to pre-event</Btn>
+            </div>
           </>
         ) : status === "LIVE" ? (
           <>
             <p className="mb-3 text-sm text-go">The night is live: betting and racing are open.</p>
-            <Btn className="text-sm text-muted underline" onClick={() => quiet(run("backToPreRace", {}, "Back in pre-race"))}>
-              Started by mistake? Back to pre-race
+            <Btn className="text-sm text-muted underline" onClick={() => quiet(run("backToTimeTrials", {}, "Back in time trials"))}>
+              Started by mistake? Back to time trials
             </Btn>
           </>
         ) : (
@@ -1118,7 +1135,7 @@ function NightTab({ data, charityCents }: { data: Admin; charityCents: number })
       <Confirm
         open={start}
         title="Start the night?"
-        body="Betting opens on every published heat, and people can start races."
+        body="Time trials close, betting opens on every published heat, and people can start races."
         confirmLabel="Start"
         onClose={() => setStart(false)}
         onConfirm={() => quiet(run("startNight", {}, "We're live! 🏁").then(() => setStart(false)))}

@@ -304,7 +304,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Custom race house risk (23/12):** no restriction on the chances. As the admin fills in the form, it shows the race's max house loss (b × ln(1 / smallest opening pair price)) and the risk meter total after adding it. Custom races with betting count on the risk meter until approved.
 - **Cash-out** (only after Night over, once per person) asks for a **Revolut handle** unless they donate everything. No cash option. It's saved to their profile and shown, with a copy button, on the admin payout list.
 
-### 7.4 Pre-race mode (added 20/12)
+### 7.4 Pre-race mode (added 20/12; now split into pre-event and time trials, see 7.7)
 
 - The event starts in **pre-race** mode. An admin taps **Start the night** (admin panel, Night) to open betting and racing. An admin can switch back to pre-race if it was started by mistake; open bets stay as they are.
 - **Allowed in pre-race:** sign-ups, approvals, top-ups, photos, racer list, settings, roles, drafting and publishing Round 1 (heats and opening odds are visible).
@@ -332,12 +332,14 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.7 Time trials (added 24/12)
 
-- **Where:** Racing → Time Trial, left of Bracket. Open until Round 1 is published.
+- **Phases:** pre-event (sign-ups, photos, looking at racers) → time trials → live → night over. An admin moves between them in Admin → Night. Betting and the bracket only open when live.
+- **Where:** Racing → Time Trial, left of Bracket. Times open with the time trials phase and close when Round 1 is published or the night starts. The TV shows the ranking during time trials.
+- **Track:** everyone does the same one. An admin names it in Settings.
 - **Logging:** any approved person can log any racer's time. One go each. Digits that are missing (or typed as X) save as 9, so 1:28.5 is 1:28.599.
 - **Corrections:** anyone can suggest one; a marshal or admin approves or rejects it. A marshal's or admin's own correction goes straight in, and they can remove a time logged for the wrong racer.
 - **Banner:** a racer with no time sees a big banner on every phone screen, linking to Time Trial.
 - **Who's through:** 32 go into the bracket. With 32 or fewer racing, everyone does. Above that, sudden death races of up to 4 with 1 winner each fill the last places: 38 racing = 30 through + 8 racing for 2; 35 = 31 + 4 racing for 1. Equal times go to whoever set theirs first.
-- **Sudden death:** an admin draws it on the Time Trial page once every racer has a time. The groups are random, there's no betting, and it can be redrawn until a race starts.
+- **Sudden death:** an admin draws it on the Time Trial page once every racer has a time. The groups are random, there's no betting, and it can be redrawn until a race starts. It runs during the time trials phase.
 - **Round 1:** a random draw of everyone who's through. Times don't affect the draw or the odds.
 - **RESET** deletes times and corrections.
 

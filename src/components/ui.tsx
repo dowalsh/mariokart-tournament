@@ -144,9 +144,9 @@ export function Confirm({
   );
 }
 
-export function StateBadge({ state, lockedBy }: { state: string; lockedBy?: string | null }) {
+export function StateBadge({ state, lockedBy, noBets }: { state: string; lockedBy?: string | null; noBets?: boolean }) {
   const map: Record<string, [string, string]> = {
-    OPEN: ["BETS OPEN", "text-go"],
+    OPEN: noBets ? ["NOT STARTED", "text-muted"] : ["BETS OPEN", "text-go"],
     LOCKED: [`🔒 LOCKED${lockedBy ? ` BY ${lockedBy.toUpperCase()}` : ""}`, "text-orange"],
     TENTATIVE: ["TENTATIVE RESULT", "text-gold"],
     APPROVED: ["RESULT FINAL", "text-cyan"],

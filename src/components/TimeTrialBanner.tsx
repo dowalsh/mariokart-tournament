@@ -16,7 +16,7 @@ export function TimeTrialBanner() {
       <span aria-hidden className="text-3xl">⏱️</span>
       <span className="flex flex-col">
         <span className="font-display text-xl italic leading-tight">SET YOUR TIME TRIAL ASAP</span>
-        <span className="text-sm font-extrabold">You don&apos;t have a time yet. Tap here.</span>
+        <span className="text-sm font-extrabold">{board.event.trialTrack ? `The track is ${board.event.trialTrack}. ` : "You don't have a time yet. "}Tap here.</span>
       </span>
       <span aria-hidden className="text-2xl font-extrabold">→</span>
     </Link>

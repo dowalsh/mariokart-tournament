@@ -70,6 +70,12 @@ export default function TimeTrialPage() {
     <Shell>
       <h1 className="sr-only">Time Trial</h1>
       <div className="flex flex-col gap-3 px-4 pt-3">
+        {board.event.trialTrack && (
+          <div>
+            <div className="label">TIME TRIAL TRACK</div>
+            <div className="hud-title text-3xl leading-tight">{board.event.trialTrack}</div>
+          </div>
+        )}
         {t.open && approved && waiting.length > 0 && (
           <section className="rounded-2xl bg-card p-4">
             <h2 className="mb-3 font-extrabold">Log a time</h2>
@@ -91,7 +97,11 @@ export default function TimeTrialPage() {
             <p className="mt-2 text-center text-xs text-muted">One go each. You can log a time for anyone.</p>
           </section>
         )}
-        {!t.open && <p className="rounded-xl bg-card p-3 text-center text-sm font-bold text-muted">Time trials are over. Round 1 has been drawn.</p>}
+        {!t.open && (
+          <p className="rounded-xl bg-card p-3 text-center text-sm font-bold text-muted">
+            {board.event.status === "PRE_EVENT" ? "Time trials haven't started yet. Get practising!" : "Time trials are over."}
+          </p>
+        )}
 
         {t.corrections.length > 0 && t.open && (
           <section className="rounded-2xl border-2 border-gold bg-card p-4">

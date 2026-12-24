@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBoard, useMe } from "@/lib/client";
+import { beforeNight } from "@/lib/phase";
 import { euro, opensText } from "@/lib/format";
 import { LinkBtn } from "./Btn";
 import { CoinIcon, FaceIcon, HelmetIcon } from "./Icons";
@@ -10,7 +11,7 @@ import { TimeTrialBanner } from "./TimeTrialBanner";
 import { SettleNotifier } from "./SettleNotifier";
 import { Switch } from "./ui";
 
-// What's inside each tab. The bracket is empty until Round 1, so Racing opens on Racers before that.
+// What's inside each tab. Racing opens on whatever's going on: Racers, then Time Trial, then Bracket.
 export const BETTING = [
   { href: "/", label: "Place bets" },
   { href: "/feed", label: "See bets" },
@@ -45,7 +46,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const section = inBetting ? BETTING : RACING.some((x) => x.href === path) ? RACING : null;
   const tabs = [
     { href: "/", label: "Betting", active: inBetting, icon: <CoinIcon /> },
-    { href: board?.rounds.length ? "/bracket" : "/racers", label: "Racing", active: section === RACING || /^\/(racer|u)\//.test(path), icon: <HelmetIcon /> },
+    { href: board?.rounds.length ? "/bracket" : board?.timeTrial.open ? "/time-trial" : "/racers", label: "Racing", active: section === RACING || /^\/(racer|u)\//.test(path), icon: <HelmetIcon /> },
     { href: "/me", label: "Me", active: path === "/me", icon: <FaceIcon initial={(user?.name.trim()[0] ?? "M").toUpperCase()} /> },
   ];
   return (
@@ -71,9 +72,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <RaceBanner />
         <TimeTrialBanner />
       </div>
-      {board?.event.status === "SETUP" && (
+      {board && beforeNight(board.event.status) && (
         <div className="bg-cyan px-4 py-2 text-center text-sm font-extrabold text-bg">
-          PRE-RACE · {opensText(board.event.startsAt)}
+          {board.event.status === "PRE_EVENT" ? "PRE-EVENT" : board.timeTrial.open ? "TIME TRIALS ARE ON" : "ROUND 1 IS DRAWN"} · {opensText(board.event.startsAt)}
         </div>
       )}
       {user?.status === "PENDING" && (

@@ -23,7 +23,8 @@ enum SignupStatus {
 }
 
 enum EventStatus {
-  SETUP // pre-race: sign-ups and setup only, no betting
+  PRE_EVENT // sign-ups and looking around, before the time trials
+  SETUP // time trials (and sudden death); betting is still closed
   LIVE
   NIGHT_OVER
 }
@@ -99,7 +100,7 @@ enum RequestStatus {
 // Singleton row, id = "default".
 model Event {
   id                String      @id @default("default")
-  status            EventStatus @default(SETUP)
+  status            EventStatus @default(PRE_EVENT)
   revolutUrl        String      @default("https://revolut.me/your-handle")
   targetCents       Int         @default(200000)
   riskBudgetCents   Int         @default(45000)
@@ -107,7 +108,8 @@ model Event {
   feeBps            Int         @default(500)
   signupCents       Int         @default(2500)
   signupBalanceCents Int        @default(1000)
-  startsAt          DateTime?   // optional, shown as "Betting opens at 20:00" in pre-race
+  startsAt          DateTime?   // optional, shown as "Betting opens at 20:00" before the night starts
+  trialTrack        String      @default("") // the track everyone does their time trial on; blank = not set
   wii1Name          String      @default("") // what people see WII1 called, e.g. "Big TV"; blank = "Wii 1"
   wii2Name          String      @default("")
   leaderboardBy     LeaderboardBy @default(BALANCE) // what the leaderboard and TV rank by

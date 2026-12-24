@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { act, ApiError, type MeData } from "@/lib/client";
+import { canRace } from "@/lib/phase";
 import { euro, LINE_LABEL, opensText, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
@@ -44,7 +45,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
   const [resultOpen, setResultOpen] = useState<null | "submit" | "edit">(null);
   const [busy, setBusy] = useState(false);
   const nightOver = board.event.status === "NIGHT_OVER";
-  const preRace = board.event.status === "SETUP";
+  const preRace = !canRace(board.event.status, heat);
 
   async function run(type: string, payload: Record<string, unknown>, ok?: string) {
     setBusy(true);
@@ -81,7 +82,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
           {preRace && heat.state === "OPEN" ? (
             <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>
           ) : (
-            <StateBadge state={heat.state} lockedBy={heat.lockedBy} />
+            <StateBadge state={heat.state} lockedBy={heat.lockedBy} noBets={heat.noBets} />
           )}
         </div>
       </div>

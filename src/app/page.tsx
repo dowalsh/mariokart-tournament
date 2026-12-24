@@ -7,6 +7,7 @@ import { HeatSummary } from "@/components/HeatSummary";
 import { Shell } from "@/components/Shell";
 import { Empty } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
+import { beforeNight } from "@/lib/phase";
 import { useBoard, useMe } from "@/lib/client";
 
 type Tab = "WII1" | "WII2" | "ALL";
@@ -38,6 +39,10 @@ function Now() {
   const open = board.heats.filter((h) => h.state !== "APPROVED");
   const shown = tab === "ALL" ? open : [wii(tab)].filter(Boolean);
   const picked = heatParam ? board.heats.find((h) => h.id === heatParam) : undefined;
+  const notYet =
+    board.event.status === "PRE_EVENT"
+      ? "Sign-ups are open! Join, add your photo and check out the racers. The heats appear once Round 1 is drawn."
+      : "Time trials are on! The heats appear once Round 1 is drawn.";
   const champ = board.champion && board.racers.find((u) => u.id === board.champion);
 
   return (
@@ -76,12 +81,12 @@ function Now() {
             <Empty>
               {tab === "ALL"
                 ? board.heats.length === 0
-                  ? board.event.status === "SETUP"
-                    ? "Pre-race! Join and add your photo. The heats appear once Round 1 is drawn."
+                  ? beforeNight(board.event.status)
+                    ? notYet
                     : "No heats yet. The admin publishes Round 1 soon."
                   : "No open heats right now."
-                : board.event.status === "SETUP" && board.heats.length === 0
-                  ? "Pre-race! Join and add your photo. The heats appear once Round 1 is drawn."
+                : beforeNight(board.event.status) && board.heats.length === 0
+                  ? notYet
                   : `Nothing on ${board.event.wiiNames[tab]}. Waiting for the next round.`}
             </Empty>
           </div>
