@@ -72,7 +72,7 @@ describe("past results CSV", () => {
   });
 });
 
-it("finds this year's most and least improved among people who raced before", () => {
+it("finds this year's most improved and most unimproved among people who raced before", () => {
   const past = [{ year: 2025, racers: 4, estimated: false }];
   const places = [["a", 1], ["b", 2], ["c", 3], ["d", 4]].map(([racerId, place]) => ({ racerId: racerId as string, place: place as number, year: 2025 }));
   const now = ["new", "d", "b", "c", "a"].map((racerId, i) => ({ racerId, place: i + 1 }));

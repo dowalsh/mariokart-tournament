@@ -119,7 +119,7 @@ export function pastStats(tournaments: Tournament[], placings: Placing[]): Map<s
 }
 
 /**
- * This year's most and least improved, by the same rule as the badges: this year's places count as the
+ * This year's most improved and most unimproved, by the same rule as the badges: this year's places count as the
  * newest tournament, and it goes by how far that moves each returning racer's Kart IQ. Ties share it.
  */
 export function thisYearsImproved(tournaments: Tournament[], placings: Placing[], year: number, ranking: { racerId: string; place: number }[]) {
