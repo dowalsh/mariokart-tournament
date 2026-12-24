@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { finishing } from "@/lib/finishing";
+import { finishing, isOut } from "@/lib/finishing";
 import { ordinal } from "@/lib/format";
 import { formatTime } from "@/lib/timeTrial";
 import { useBoard } from "@/lib/client";
@@ -41,8 +41,7 @@ export function RacerProgress({ racerId }: { racerId: string }) {
   const at = (h: Heat) => (h.state === "APPROVED" && h.result ? h.result.order.indexOf(racerId) : -1);
   const isFinal = (h: Heat) => h.label === "Final";
   const lastAt = last ? at(last) : -1;
-  const nextDrawn = last && !last.suddenDeath && last.roundNumber < board.rounds.length;
-  const out = lastAt >= 0 && (isFinal(last) || lastAt >= last.through || nextDrawn);
+  const out = isOut(board, racerId);
   const [headline, sub] =
     place === 1 ? ["Champion!", `1st of ${total}`]
     : place ? [ordinal(place), `of ${total}`]

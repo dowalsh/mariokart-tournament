@@ -5,7 +5,8 @@ import { AddRacer } from "@/components/admin/People";
 import { Shell } from "@/components/Shell";
 import { StaffBox, useStaff } from "@/components/Staff";
 import { AvatarLink, Empty, NameLink, OffGrid, Pill, Place } from "@/components/ui";
-import { useRacers } from "@/lib/client";
+import { useBoard, useRacers } from "@/lib/client";
+import { isOut } from "@/lib/finishing";
 import { plain } from "@/lib/names";
 import { kartIqRanks, sortRacers, type RacerSort } from "@/lib/racerSort";
 
@@ -15,10 +16,12 @@ export default function RacersPage() {
   const { data } = useRacers();
   const [sort, setSort] = useState<RacerSort>("lastYear");
   const { admin } = useStaff();
-  const [racing, setRacing] = useState(false);
+  const { data: board } = useBoard();
+  const [show, setShow] = useState<"all" | "racing" | "in">("all");
+  const pill = (key: "racing" | "in", label: string) => <Pill on={show === key} onClick={() => setShow(show === key ? "all" : key)}>{label}</Pill>;
   const [search, setSearch] = useState("");
-  if (!data) return <Shell><Loading /></Shell>;
-  const field = racing ? data.filter((r) => r.racing) : data;
+  if (!data || !board) return <Shell><Loading /></Shell>;
+  const field = show === "all" ? data : data.filter((r) => r.racing && (show === "racing" || !isOut(board, r.id)));
   const ranks = sort === "kartIq" ? kartIqRanks(field) : null; // of everyone listed, so searching doesn't renumber
   const find = plain(search.trim());
   const rows = sortRacers(field.filter((r) => `${plain(r.name)} ${plain(r.realName)}`.includes(find)), sort);
@@ -34,13 +37,13 @@ export default function RacersPage() {
       {admin && <StaffBox role="ADMIN" title="Add a racer" fold className="mx-4 mt-3"><AddRacer /></StaffBox>}
       <div className="px-4 pt-3">
         <input type="search" aria-label="Search racers" className="input mb-2" placeholder="Search racers" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Pill on={racing} onClick={() => setRacing(!racing)}>Racing this year</Pill>
+        <div className="flex gap-2">{pill("racing", "Racing this year")}{pill("in", "Still in")}</div>
         <div className={`${COLS} mt-1 border-b border-line text-[11px] font-extrabold tracking-[0.06em] text-muted`}>
           {heading("name", "Racer", "justify-start")}
           {heading("lastYear", "Last year")}
           {heading("kartIq", "Kart IQ")}
         </div>
-        {rows.length === 0 && <div className="pt-4"><Empty>{find && field.length > 0 ? `No racers match "${search.trim()}".` : racing ? "Nobody is in the draw yet." : "No racers yet."}</Empty></div>}
+        {rows.length === 0 && <div className="pt-4"><Empty>{find && field.length > 0 ? `No racers match "${search.trim()}".` : show !== "all" ? "Nobody is in the draw yet." : "No racers yet."}</Empty></div>}
         <ul>
           {rows.map((r) => (
             <li key={r.id} className={`${COLS} border-b py-2.5 ${r.racing ? "border-line" : "border-dashed border-line2 opacity-45"}`}>

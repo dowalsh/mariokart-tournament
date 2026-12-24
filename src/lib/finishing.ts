@@ -57,3 +57,18 @@ export function finishing(board: FinishingBoard): Finishing {
   const ranking = [...of].map(([racerId, { place }]) => ({ racerId, place })).sort((a, b) => a.place - b.place);
   return { ranking, of, total: lastRound.size };
 }
+
+/**
+ * Out of this year's tournament: beaten in their last race, or left out of the round drawn after it.
+ * Known as soon as their race is approved, before the round settles their place. Only the winner survives the final.
+ */
+export function isOut(board: Pick<FinishingBoard, "rounds" | "heats">, racerId: string): boolean {
+  const racesIn = (h: Heat | undefined): h is Heat => !!h?.racers.some((r) => r.id === racerId);
+  const rounds = board.rounds.map((r) => r.heatIds.map((id) => board.heats.find((h) => h.id === id)));
+  const round = rounds.map((r) => r.some(racesIn)).lastIndexOf(true);
+  const last = round >= 0 ? rounds[round].find(racesIn) : board.heats.find((h) => h.suddenDeath && racesIn(h));
+  if (!last || last.state !== "APPROVED" || !last.result) return false;
+  const at = last.result.order.indexOf(racerId);
+  if (round >= 0 && rounds[round].length === 1) return at > 0;
+  return at >= last.through || (round >= 0 && round < rounds.length - 1);
+}
