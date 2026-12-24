@@ -1,71 +1,50 @@
+import { Fragment } from "react";
 import { Avatar } from "@/components/ui";
 import { bracketPages, type BracketPage } from "@/lib/bracketPages";
 import { raceName } from "@/lib/raceName";
 import { shortName } from "@/lib/shortName";
 import type { PublicState } from "@/lib/state";
 
-type Side = "left" | "right";
-type Race = { round: number; i: number };
+const TALL = 4; // more races than this in a round and it takes two columns
 
 /**
- * The whole bracket on one screen: the heats at both edges, closing in on the final in the middle.
- * Rounds that aren't drawn yet are greyed out. Sizes follow the space there is, so nothing is cut off.
+ * The whole bracket on one screen, left to right: heats, then each round up to the final.
+ * No lines between races, because who meets who next depends on seeding. Rounds that aren't
+ * drawn yet are greyed out. Sizes follow the space there is, so nothing is cut off.
  */
 export function TvBracket({ board }: { board: PublicState }) {
   const pages = bracketPages(board.rounds);
   if (!pages.length) return <p className="p-6 text-2xl text-muted">The bracket appears once Round 1 is published.</p>;
-  const final = pages.length - 1;
-  // Two races feed each one in the next round, in order.
-  const into = (round: number, i: number) => Math.min(Math.floor(i / 2), pages[round + 1].count - 1);
-  const sideOf = (round: number, i: number): Side => (i < Math.ceil(pages[round].count / 2) ? "left" : "right");
-  // With four rounds or more the semi-finals share the middle column with the final, to leave room for names.
-  const stacked = pages.length >= 4;
-  const outer = pages.slice(0, stacked ? final - 1 : final).map((p, round) => ({
-    round,
-    left: races(p, round).filter((r) => sideOf(round, r.i) === "left"),
-    right: races(p, round).filter((r) => sideOf(round, r.i) === "right"),
-  }));
-  const middle: Race[] = stacked
-    ? [{ round: final - 1, i: 0 }, { round: final, i: 0 }, ...(pages[final - 1].count > 1 ? [{ round: final - 1, i: 1 }] : [])]
-    : [{ round: final, i: 0 }];
-  const tallest = Math.max(middle.length, ...outer.flatMap((c) => [c.left.length, c.right.length]));
+  const columns = pages.map((p) => {
+    const all = Array.from({ length: p.count }, (_, i) => i);
+    const half = Math.ceil(p.count / 2);
+    return p.count > TALL ? [all.slice(0, half), all.slice(half)] : [all];
+  });
+  const wide = columns.flat().length;
+  const tallest = Math.max(...columns.flat().map((c) => c.length));
   // Each race is a heading and 4 names.
-  const row = `min(${outer.length > 1 ? 24 : 34}px, calc((100cqh - ${tallest * 18}px) / ${tallest * 5}))`;
-
-  const column = (list: Race[], key: string) => (
-    <div key={key} className="flex min-w-0 max-w-[340px] flex-1 flex-col justify-around">
-      {list.map((r) => <RaceBox key={r.i + "-" + r.round} board={board} page={pages[r.round]} number={r.round + 1} i={r.i} final={r.round === final} photo={tallest > 4 ? 13 : 18} />)}
-    </div>
-  );
-  // Lines from each race to the one it feeds. Left out where the numbers don't pair off evenly.
-  const lines = (round: number, side: Side) => {
-    const from = outer[round][side];
-    const inMiddle = round === outer.length - 1;
-    const to = inMiddle ? middle : outer[round + 1][side];
-    const even = pages[round].count === 2 * pages[round + 1].count;
-    const y = (n: number, of: number) => ((n + 0.5) / of) * 100;
-    return (
-      <svg key={`${side}${round}`} aria-hidden viewBox="0 0 10 100" preserveAspectRatio="none" className={`h-full w-3 shrink-0 ${side === "right" ? "-scale-x-100" : ""}`}>
-        {even && from.map((r, n) => {
-          const at = to.findIndex((t) => t.round === round + 1 && t.i === into(round, r.i));
-          return <path key={r.i} d={`M0 ${y(n, from.length)}H5V${y(at, to.length)}H10`} fill="none" className="stroke-line2" strokeWidth="2" vectorEffect="non-scaling-stroke" />;
-        })}
-      </svg>
-    );
-  };
-
+  const row = `min(${wide > 3 ? 24 : 34}px, calc((100cqh - ${tallest * 18}px) / ${tallest * 5}))`;
   return (
     <div className="h-full [container-type:size]">
       <div className="flex h-full justify-center" style={{ fontSize: `calc(${row} * 0.7)`, ["--row" as string]: row }}>
-        {outer.flatMap((c) => [column(c.left, `l${c.round}`), lines(c.round, "left")])}
-        {column(middle, "middle")}
-        {outer.slice().reverse().flatMap((c) => [lines(c.round, "right"), column(c.right, `r${c.round}`)])}
+        {pages.map((page, r) => (
+          <Fragment key={page.key}>
+            {r > 0 && (
+              <svg aria-hidden viewBox="0 0 10 20" className="w-4 shrink-0 self-center px-[3px]"><path d="M1 1l8 9-8 9" fill="none" className="stroke-line2" strokeWidth="3" /></svg>
+            )}
+            <div className="flex min-w-0 gap-2" style={{ flex: columns[r].length, maxWidth: columns[r].length * 340 }}>
+              {columns[r].map((list) => (
+                <div key={list[0]} className="flex min-w-0 flex-1 flex-col justify-around">
+                  {list.map((i) => <RaceBox key={i} board={board} page={page} number={r + 1} i={i} final={r === pages.length - 1} photo={tallest > 4 ? 13 : 18} />)}
+                </div>
+              ))}
+            </div>
+          </Fragment>
+        ))}
       </div>
     </div>
   );
 }
-
-const races = (page: BracketPage, round: number): Race[] => Array.from({ length: page.count }, (_, i) => ({ round, i }));
 
 function RaceBox({ board, page, number, i, final, photo }: { board: PublicState; page: BracketPage; number: number; i: number; final: boolean; photo: number }) {
   const h = page.heatIds && board.heats.find((x) => x.id === page.heatIds![i]);
