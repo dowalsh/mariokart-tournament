@@ -28,21 +28,28 @@ export function BracketPager({ board }: { board: PublicState }) {
     el?.scrollTo({ left: i * el.clientWidth, behavior: still ? "instant" : "smooth" });
   };
 
-  // Open on the current round, or the one you were looking at if you've come Back to it. A new round being published moves everyone on to it.
+  // Always open on the current round. The one exception is coming Back from a race, which returns to the round it's in:
+  // the tap on the race leaves ?round= behind, and it's used once. A new round being published moves everyone on to it.
   useLayoutEffect(() => {
     if (seen.current === current) return;
-    const back = seen.current === null ? parseInt(new URLSearchParams(window.location.search).get("round") ?? "", 10) - 1 : NaN;
+    const param = new URLSearchParams(window.location.search).get("round");
+    const back = seen.current === null && param ? parseInt(param, 10) - 1 : NaN;
     seen.current = current;
     const i = back >= 0 && back < pages.length ? back : current;
     setAt(i);
     go(i, false);
+    if (param) window.history.replaceState(null, "", window.location.pathname);
   }, [current, pages.length]);
+  const leave = () => window.history.replaceState(null, "", `${window.location.pathname}?round=${at + 1}`);
 
-  // Keep the round in the address, so Back from a race returns to it.
+  // Tapping Racing or Bracket while already here counts as opening it too.
   useEffect(() => {
-    const url = at === current ? window.location.pathname : `${window.location.pathname}?round=${at + 1}`;
-    if (url !== window.location.pathname + window.location.search) window.history.replaceState(null, "", url);
-  }, [at, current]);
+    const onTap = (e: MouseEvent) => {
+      if ((e.target as Element).closest?.('a[href="/bracket"]')) go(current);
+    };
+    document.addEventListener("click", onTap);
+    return () => document.removeEventListener("click", onTap);
+  }, [current]);
 
   // Only as tall as the round you're on, so the final doesn't have eight heats' worth of space under it.
   useLayoutEffect(() => {
@@ -89,7 +96,7 @@ export function BracketPager({ board }: { board: PublicState }) {
           <div key={p.key} inert={i !== at} className="w-full shrink-0 snap-start snap-always p-4 pt-3">
             {p.heatIds ? (
               <div className={`grid gap-2.5 ${p.heatIds.length > 2 ? "grid-cols-2" : ""}`}>
-                {p.heatIds.map((id) => <Race key={id} id={id} board={board} />)}
+                {p.heatIds.map((id) => <Race key={id} id={id} board={board} onOpen={leave} />)}
               </div>
             ) : (
               <p className="rounded-2xl border-2 border-dashed border-line2 p-6 text-center text-sm text-muted">
@@ -114,12 +121,12 @@ function Arrow({ to, dir, onClick }: { to?: BracketPage; dir: "back" | "next"; o
 }
 
 /** One race. Opens it in Betting, where it's started and the result goes in. */
-function Race({ id, board }: { id: string; board: PublicState }) {
+function Race({ id, board, onOpen }: { id: string; board: PublicState; onOpen: () => void }) {
   const h = board.heats.find((x) => x.id === id);
   if (!h) return null;
   const [label, cls] = PROGRESS[h.state] ?? PROGRESS.OPEN;
   return (
-    <Link href={`/?heat=${id}`} className="min-w-0 rounded-xl bg-card p-2.5">
+    <Link href={`/?heat=${id}`} onNavigate={onOpen} className="min-w-0 rounded-xl bg-card p-2.5">
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span className="font-display text-sm text-gold">{h.label.toUpperCase()}</span>
         <span className={`rounded-md border-[1.5px] px-1 py-0.5 text-[9px] font-extrabold tracking-[0.04em] ${cls}`}>{label}</span>
