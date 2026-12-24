@@ -401,3 +401,14 @@ Earlier version with full per-item history: kept at /mnt/project-files/spec/arch
 - 20/12: Racers come from the admin's list (approval links accounts), fully editable draws, custom races with % win chances or No bets, Revolut handle at cash-out.
 - 24/12: Three tabs (Betting, Racing, Me). Racer profiles with Kart IQ and badges. No more looking up one person's bets or balance: use See bets and the Leaderboard.
 - 23/12: Admin RESET button on Night: €0 balances, everything unapproved (admins too), racers kept.
+
+## TV rework (24/12)
+
+The TV has no mouse or keyboard, so nothing on it scrolls or needs a click. Screens change every 15 seconds.
+
+- **Pre-event:** "Starts soon" and "Racer spotlight!" take turns. The spotlight is one random racer's profile; nobody repeats until everyone has been shown.
+- **Time trials and sudden death:** unchanged.
+- **Heats to final:** each Wii's race, then the whole bracket on one screen, heats at the edges and the final in the middle. Rounds not drawn yet are greyed out. The top bettors sit at the side.
+- **Between rounds:** who's through takes turns with the bracket. Once the next round is published its line-up shows in the bracket's place until its first race starts.
+- **Finale:** champion, podium, charity total and top bettors. It joins the rotation when the final is approved, and is the only screen once the night is over.
+- **Scrolling line:** 80 pixels a second on the 1280-wide board (`SPEED` in `src/components/tv/TvTicker.tsx`), however many messages there are. New ones go next.

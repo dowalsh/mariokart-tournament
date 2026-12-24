@@ -3,18 +3,23 @@ import { hotseatText } from "@/components/Hotseat";
 import { TestBanner } from "@/components/TestBanner";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { Bracket } from "@/components/Bracket";
+import { TvBracket } from "@/components/tv/TvBracket";
+import { TvFinale } from "@/components/tv/TvFinale";
+import { TvLeaders } from "@/components/tv/TvLeaders";
+import { TvLineUp, TvThrough } from "@/components/tv/TvRound";
+import { TvSpotlight } from "@/components/tv/TvSpotlight";
+import { TvTicker } from "@/components/tv/TvTicker";
 import { Avatar, byOdds } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
-import { useBoard } from "@/lib/client";
-import { rankUsers, scoreText } from "@/lib/leaderboard";
+import { useBoard, useRacers } from "@/lib/client";
+import { useSpotlight } from "@/lib/useSpotlight";
 import { beforeNight, BETTING_OPENS } from "@/lib/phase";
+import { tvScreens } from "@/lib/tvScreens";
 import { formatTime } from "@/lib/timeTrial";
 import { euro, LINE_LABEL } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 
 // TV board (spec 7.2): fixed URL, no sign-in, read-only, 16:9. Cycles every 15 s.
-const SCREENS = ["WII1", "WII2", "BOARD"] as const;
 const rankColor = ["text-gold [text-shadow:3px_3px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:3px_3px_0_#3DE0FF]", "text-orange", "text-muted"];
 
 export default function TvPage() {
@@ -39,10 +44,10 @@ export default function TvPage() {
   }, []);
 
   if (!board) return <div className="h-screen bg-bg" />;
-  // Skip Wii screens that have nothing on them.
-  const avail = SCREENS.filter((s) => s === "BOARD" || board.heats.some((h) => h.wiiSlot === s));
+  const avail = tvScreens(board);
   const screen = avail[i % avail.length];
-  const heat = screen !== "BOARD" ? board.heats.find((h) => h.wiiSlot === screen) : undefined;
+  const heat = screen === "WII1" || screen === "WII2" ? board.heats.find((h) => h.wiiSlot === screen) : undefined;
+  const round = board.rounds[board.rounds.length - 1];
   const pct = Math.min(100, (board.event.charityCents / Math.max(1, board.event.targetCents)) * 100);
   const shortUrl = url.replace(/^https?:\/\//, "");
 
@@ -61,10 +66,13 @@ export default function TvPage() {
                 </span>
               </>
             ) : (
-              <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">MK26</span>
+              <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
+                {screen === "BRACKET" && round && !beforeNight(board.event.status) ? `THE BRACKET${round.label === "Final" ? "" : ` · ${round.label.toUpperCase()}`}` : "MK26"}
+              </span>
             )}
           </div>
-          <div className="flex items-center gap-4">
+          {/* The finale has its own, bigger total. */}
+          <div className={`flex items-center gap-4 ${screen === "FINALE" && !beforeNight(board.event.status) ? "invisible" : ""}`}>
             <span className="rounded bg-bg px-2 py-1 font-display text-lg italic text-gold">FOR CHARITY</span>
             <span className="font-display text-3xl">{euro(board.event.charityCents)}</span>
             <div className="h-4 w-40 rounded-full bg-bg p-[3px]" role="img" aria-label={`${Math.round(pct)}% of target`}>
@@ -79,9 +87,12 @@ export default function TvPage() {
         ) : board.timeTrial.open ? (
           <TvTimeTrial board={board} qr={qr} shortUrl={shortUrl} />
         ) : beforeNight(board.event.status) ? (
-          <TvPreRace board={board} qr={qr} shortUrl={shortUrl} />
+          <TvPreRace board={board} tick={i} qr={qr} shortUrl={shortUrl} />
         ) : (
-        <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-6 px-9 py-4">
+        <main
+          className="grid min-h-0 flex-1 gap-5 px-9 py-3 transition-[grid-template-columns] duration-700 ease-in-out"
+          style={{ gridTemplateColumns: `minmax(0, 1fr) ${heat ? 300 : screen === "FINALE" ? 330 : 236}px` }}
+        >
           {/* All screens sit side by side; the track slides to the current one. */}
           <section className="min-w-0 overflow-hidden">
             <div
@@ -89,30 +100,42 @@ export default function TvPage() {
               style={{ transform: `translateX(-${avail.indexOf(screen) * 100}%)` }}
             >
               {avail.map((s) => {
-                const h = s !== "BOARD" ? board.heats.find((x) => x.wiiSlot === s) : undefined;
+                const h = board.heats.find((x) => x.wiiSlot === s);
                 return (
-                  <div key={s} className="h-full w-full shrink-0 overflow-hidden pr-2" aria-hidden={s !== screen}>
-                    {h ? <TvHeat heat={h} board={board} /> : <TvBoard board={board} />}
+                  <div key={s} className="h-full w-full shrink-0 overflow-hidden pr-1" aria-hidden={s !== screen}>
+                    {h ? <TvHeat heat={h} board={board} />
+                      : s === "FINALE" ? <TvFinale board={board} />
+                      : s === "THROUGH" ? <TvThrough board={board} />
+                      : s === "LINEUP" ? <TvLineUp board={board} />
+                      : <TvBracket board={board} />}
                   </div>
                 );
               })}
             </div>
           </section>
+          {screen === "FINALE" ? (
+            <aside className="flex min-h-0 flex-col gap-4">
+              <div className="shrink-0 rounded-2xl bg-pink px-4 py-3 text-center text-bg">
+                <div className="text-lg font-extrabold tracking-[0.1em]">RAISED FOR CHARITY</div>
+                <div className="font-display text-6xl leading-tight">{euro(board.event.charityCents)}</div>
+                <div className="text-lg font-extrabold">of {euro(board.event.targetCents, { whole: true })}</div>
+              </div>
+              <TvLeaders board={board} count={7} big />
+            </aside>
+          ) : !heat ? (
+            <aside className="flex min-h-0 flex-col justify-between gap-3">
+              <TvLeaders board={board} count={8} />
+              <TvScan qr={qr} shortUrl={shortUrl} />
+            </aside>
+          ) : (
           <aside className="flex min-h-0 flex-col gap-3">
-            {screen === "BOARD" ? (
-              <>
-                <WiiMini board={board} slot="WII1" />
-                <WiiMini board={board} slot="WII2" />
-              </>
-            ) : (
-              <WiiMini board={board} slot={screen === "WII1" ? "WII2" : "WII1"} />
-            )}
+            <WiiMini board={board} slot={screen === "WII1" ? "WII2" : "WII1"} />
             <UpNext board={board} count={1} big />
-            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
-              {screen !== "BOARD" &&
-                board.ticker.filter((t) => t.kind === "bet").slice(0, 2).map((t) => (
-                  <div key={t.id} className="rounded-xl bg-card px-3 py-2 text-[14px] font-bold">{t.text}</div>
-                ))}
+            {/* A bet that doesn't fit wraps into a hidden column, so none is ever half shown. */}
+            <div className="flex min-h-0 flex-1 flex-col flex-wrap gap-2 overflow-hidden">
+              {board.ticker.filter((t) => t.kind === "bet").slice(0, 2).map((t) => (
+                <div key={t.id} className="w-full rounded-xl bg-card px-3 py-2 text-[14px] font-bold">{t.text}</div>
+              ))}
             </div>
             <div className="flex items-center gap-3 rounded-2xl bg-ink p-3 text-bg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -124,22 +147,13 @@ export default function TvPage() {
               </div>
             </div>
           </aside>
+          )}
         </main>
         )}
 
         <footer className="flex h-14 shrink-0 items-center overflow-hidden bg-gold text-bg">
           <span className="z-10 h-full shrink-0 bg-bg px-4 py-3 font-display text-lg italic text-gold">LIVE</span>
-          <div className="relative flex-1 overflow-hidden">
-            <div className="flex w-max animate-ticker gap-10 whitespace-nowrap text-xl font-extrabold">
-              {[0, 1].map((k) => (
-                <div key={k} className="flex gap-10 pr-10">
-                  {(board.ticker.length ? board.ticker : [{ id: "x", text: "Scan the code to join the betting!", kind: "info" }]).map((t) => (
-                    <span key={t.id + k}>{t.text}</span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
+          <TvTicker items={board.ticker} />
         </footer>
       </div>
     </div>
@@ -267,26 +281,14 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
   );
 }
 
-function TvBoard({ board }: { board: PublicState }) {
-  const top = rankUsers(board.users).slice(0, 8);
-  const by = board.event.leaderboardBy;
-  const champ = board.champion && board.racers.find((u) => u.id === board.champion);
+function TvScan({ qr, shortUrl, text = "SCAN TO BET" }: { qr: string | null; shortUrl: string; text?: string }) {
   return (
-    <div className="grid h-full grid-cols-[minmax(0,1fr)_320px] gap-6">
-      <div className="min-w-0 overflow-hidden rounded-2xl bg-panel">
-        {champ && <div className="bg-gold p-3 text-center font-display text-3xl italic text-bg">🏆 CHAMPION: {champ.name}</div>}
-        {board.rounds.length ? <Bracket board={board} big /> : <p className="p-6 text-2xl text-muted">The bracket appears once Round 1 is published.</p>}
-      </div>
-      <div className="flex flex-col gap-2 rounded-2xl border-2 border-line bg-panel p-4">
-        <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">{by === "PROFIT" ? "TOP BETTING PROFIT" : "TOP BALANCES"}</h2>
-        {top.map((u, i) => (
-          <div key={u.id} className="grid grid-cols-[28px_32px_1fr_auto] items-center gap-2 text-lg">
-            <span className="font-display text-muted">{i + 1}</span>
-            <Avatar user={u} size={32} />
-            <span className="truncate font-bold">{u.name}</span>
-            <span className={`font-display ${u.scoreCents < 0 ? "text-pink" : ""}`}>{scoreText(u.scoreCents, by)}</span>
-          </div>
-        ))}
+    <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-ink p-2.5 text-bg">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {qr && <img src={qr} alt="QR code to join" width={76} height={76} />}
+      <div className="flex min-w-0 flex-col">
+        <span className="font-display text-lg italic leading-tight">{text}</span>
+        <span className="text-[13px] font-bold">{shortUrl}</span>
       </div>
     </div>
   );
@@ -361,14 +363,7 @@ function TvSuddenDeath({ board, tick, qr, shortUrl }: { board: PublicState; tick
             </div>
           ))}
         </div>
-        <div className="mt-auto flex shrink-0 items-center gap-3 rounded-2xl bg-ink p-2.5 text-bg">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {qr && <img src={qr} alt="QR code to join" width={76} height={76} />}
-          <div className="flex min-w-0 flex-col">
-            <span className="font-display text-lg italic leading-tight">SCAN TO BET</span>
-            <span className="text-[13px] font-bold">{shortUrl}</span>
-          </div>
-        </div>
+        <div className="mt-auto"><TvScan qr={qr} shortUrl={shortUrl} /></div>
       </aside>
     </main>
   );
@@ -468,7 +463,7 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
               </div>
               <div className="px-4 py-1.5">
                 {hot.slice(-14).map((r) => (
-                  <div key={r.racerId} className={`flex items-center gap-2 font-bold ${hot.length > 8 ? "text-base leading-snug" : "text-lg"}`}>
+                  <div key={r.racerId} className={`flex items-center gap-2 font-bold ${hot.length > 7 ? "text-base leading-snug" : "text-lg"}`}>
                     <span className="min-w-0 flex-1 truncate">{racer(r.racerId)?.name}</span>
                     <span className="shrink-0 tabular-nums">{formatTime(r.ms!)}</span>
                   </div>
@@ -476,7 +471,7 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
               </div>
             </div>
             {waiting.length > 0 && (
-              <div className="min-h-0 overflow-hidden rounded-2xl border-2 border-pink bg-panel px-4 py-2">
+              <div className="min-h-0 overflow-hidden rounded-2xl border-2 border-pink bg-panel px-4 py-1">
                 <h2 className="font-display text-lg italic text-pink">NO TIME YET ({waiting.length})</h2>
                 <p className="line-clamp-3 font-bold leading-tight">{waiting.map((r) => racer(r.racerId)?.name).join(", ")}</p>
               </div>
@@ -489,21 +484,20 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
             {waiting.length > 10 && <div className="text-lg font-bold text-muted">and {waiting.length - 10} more</div>}
           </div>
         )}
-        <div className="mt-auto flex shrink-0 items-center gap-3 rounded-2xl bg-ink p-3 text-bg">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {qr && <img src={qr} alt="QR code to join" width={96} height={96} />}
-          <div className="flex flex-col">
-            <span className="font-display text-xl italic">SCAN TO JOIN</span>
-            <span className="text-sm font-bold">{shortUrl}</span>
-          </div>
-        </div>
+        <div className="mt-auto"><TvScan qr={qr} shortUrl={shortUrl} text="SCAN TO JOIN" /></div>
       </aside>
     </main>
   );
 }
 
-function TvPreRace({ board, qr, shortUrl }: { board: PublicState; qr: string | null; shortUrl: string }) {
+/** Pre-event: "Starts soon" and a racer's profile take turns, a different racer each time. */
+function TvPreRace({ board, tick, qr, shortUrl }: { board: PublicState; tick: number; qr: string | null; shortUrl: string }) {
   const racers = board.racers.filter((r) => r.racing);
+  const { data: profiles } = useRacers();
+  const inIt = profiles?.filter((p) => p.racing) ?? [];
+  const star = useSpotlight(inIt.map((p) => p.id), Math.floor(tick / 2));
+  const spot = tick % 2 === 1 ? inIt.find((p) => p.id === star) : undefined;
+  if (spot) return <TvSpotlight racer={spot} scan={<TvScan qr={qr} shortUrl={shortUrl} text="SCAN TO JOIN" />} />;
   const joined = board.users.filter((u) => u.status === "APPROVED").length;
   return (
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-8 px-9 py-5">

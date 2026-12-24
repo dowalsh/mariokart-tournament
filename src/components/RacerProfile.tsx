@@ -8,7 +8,7 @@ import { BadgeIcon, LevelIcon } from "./Icons";
 import { KartIqChart } from "./KartIqChart";
 import { Empty, OffGrid, Sheet } from "./ui";
 
-const BADGE_NAME: Record<Badge["kind"], string> = {
+export const BADGE_NAME: Record<Badge["kind"], string> = {
   crown: "Crown", champion: "Champion", finalist: "Finalist", improved: "Most Improved", unimproved: "Most Unimproved",
 };
 

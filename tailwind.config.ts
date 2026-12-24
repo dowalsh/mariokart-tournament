@@ -28,10 +28,6 @@ const config: Config = {
         display: ["'Russo One'", "system-ui", "sans-serif"],
         sans: ["Inter", "system-ui", "sans-serif"],
       },
-      keyframes: {
-        ticker: { "0%": { transform: "translateX(0)" }, "100%": { transform: "translateX(-50%)" } },
-      },
-      animation: { ticker: "ticker 60s linear infinite" },
     },
   },
   plugins: [],
