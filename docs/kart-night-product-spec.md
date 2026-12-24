@@ -44,6 +44,7 @@ Four levels. A racer is any user with a place in the bracket; racing doesn't cha
 
 ## 3. Tournament format
 
+- **Race names** (24/12): letters, not numbers. Heat A to H, QF A to D, SF A and B, Sudden death A and B; a stage with one race has no letter ("Final", "Sudden death"). Heat numbers still set the running order behind the scenes.
 - **Heat = one GP** (usually 4 races, not always). The app only records the final GP standings: the racers ranked 1 to 4 (or 1 to 3).
 - **Knockout:** heats of 4, or 3 where numbers don't divide evenly. The top 2 of every heat progress. When 4 or fewer racers remain, that heat is the final. With 32 racers: 32 → 16 → 8 → 4 → champion, 15 heats.
 - **Round 1 draw:** the app draws heats at random. An admin reviews it, can edit any heat (move or swap racers), and then publishes.
@@ -111,7 +112,7 @@ No other bet types in the MVP. No long-range bets.
 
 ## 5. Lock, results and settlement
 
-- **Lock:** any approved user can tap Lock on an open heat, with a confirm step ("Lock betting on Heat 5?"). Everyone sees "🔒 Locked by Tadhg". Marshals and admins can unlock.
+- **Lock:** any approved user can tap Lock on an open heat, with a confirm step ("Lock betting on Heat E?"). Everyone sees "🔒 Locked by Tadhg". Marshals and admins can unlock.
 - There's no automatic refund window. A missed lock is just a miss. Every bet and event is timestamped, and admins can void any individual bet, which refunds the stake and fee.
 - **Result:** any approved user submits the finishing order by tapping the racers 1st to 4th. The heat becomes Tentative and shows who submitted it.
 - Other approved users can **Confirm** or **Contest** it. A contest is just a flag.
@@ -284,9 +285,9 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 2. Publish Round 1 (random draw, one edit, b = 10). All 8 heats open. The risk meter shows ~€199 for the round.
 3. Place 20 bets across two heats with €2, €5, €10 and ALL IN. Odds and +€/−€ update on phones and TV within 2 seconds. Own-GP rules are enforced.
 4. Two bets on the same line at the same instant: both execute, the second at a worse price. A >5% move triggers re-confirm.
-5. Assign heats to Wii 1 and Wii 2. Lock Heat 1. Further bets are refused, and the TV shows who locked it. A marshal unlocks and re-locks.
+5. Assign heats to Wii 1 and Wii 2. Lock Heat A. Further bets are refused, and the TV shows who locked it. A marshal unlocks and re-locks.
 6. Submit a result. Someone contests and someone confirms. A marshal approves. Payouts equal shares × €1, the house result reaches the charity total, and winners progress.
-7. An admin edits Heat 1's approved result. Re-settlement leaves one user negative. They're flagged and blocked from betting.
+7. An admin edits Heat A's approved result. Re-settlement leaves one user negative. They're flagged and blocked from betting.
 8. An admin voids one bet and edits one published heat's racers. Those bets are refunded with fees.
 9. Run every round to the final (with Win, Progress and Eliminated). A round can't be published until the previous one is fully approved.
 10. Freeze all → Refund all open bets → Night over. Users cash out with donations. The charity total jumps. Paid sets each balance to €0.00, and the invariants still hold.

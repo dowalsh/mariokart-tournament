@@ -45,7 +45,7 @@ export function SuddenDeathRound({ data, board }: { data: Admin; board: PublicSt
     <Card title="Sudden death">
       {sd.heats.map((h, i) => (
         <Link key={h.id} href={`/?heat=${h.id}`} className="mb-2 block rounded-xl bg-bg p-3 text-sm">
-          <span className="flex items-center justify-between"><span className="font-display text-gold">{(views[i]?.label ?? `Race ${h.number}`).toUpperCase()}</span><StateBadge state={h.state} /></span>
+          <span className="flex items-center justify-between"><span className="font-display text-gold">{(views[i]?.label ?? h.name).toUpperCase()}</span><StateBadge state={h.state} /></span>
           {h.track && <span className="block font-bold">{h.track}</span>}
           <span className="text-muted">{h.racerIds.map(name).join(", ")} · {h.through === 1 ? "1 goes" : "2 go"} through</span>
         </Link>

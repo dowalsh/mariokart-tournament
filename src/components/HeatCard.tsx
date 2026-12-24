@@ -12,6 +12,7 @@ import { MoneyTotal } from "./HeatSummary";
 import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
 import { StaffBox, useAdminData } from "./Staff";
+import { raceKicker } from "@/lib/raceName";
 import { openLines } from "@/lib/lmsr";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
@@ -98,7 +99,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
       <div className="flex items-center justify-between px-4 pb-1.5 pt-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-[11px] font-extrabold tracking-[0.14em] text-cyan">
-            {heat.roundLabel.toUpperCase()}{heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? ` · ${board.event.wiiNames[heat.wiiSlot].toUpperCase()}` : ""}
+            {raceKicker(heat, slot && board.event.wiiNames[slot])}
           </span>
           <h2 className="hud-title text-4xl leading-none">{heat.label.toUpperCase()}</h2>
           {heat.track && <span className="text-lg font-extrabold leading-tight">{heat.track}</span>}

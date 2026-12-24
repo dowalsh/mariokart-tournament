@@ -564,14 +564,14 @@ async function main() {
   await E.setKartIq(me, quiet.racerIds[0], 10);
   const low = await winPrice(quiet.id);
   const moved = await E.setKartIq(me, quiet.racerIds[0], 100);
-  check(moved.repriced.includes(quiet.number) && (await winPrice(quiet.id)) > low, "a new Kart IQ changes the odds of an open heat with no bets");
+  check(moved.repriced.includes("Heat A") && (await winPrice(quiet.id)) > low, "a new Kart IQ changes the odds of an open heat with no bets");
   await E.startNight(me);
   if ((await u(bettors[0].id)).status === "PENDING") await E.approveSignup(me, bettors[0].id);
   const punter = await u(bettors[0].id);
   await E.placeBet(punter, { heatId: busy.id, racerId: busy.racerIds[1], line: "WIN", stake: 200 });
   const held = await winPrice(busy.id);
   const stay = await E.setKartIq(me, busy.racerIds[0], 100);
-  check(stay.kept.includes(busy.number) && (await winPrice(busy.id)) === held, "a heat with bets keeps its odds");
+  check(stay.kept.includes("Heat B") && (await winPrice(busy.id)) === held, "a heat with bets keeps its odds");
   await invariants("after changing Kart IQs");
 
   console.log("13. Time trials");

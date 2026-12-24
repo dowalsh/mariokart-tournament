@@ -8,6 +8,8 @@ import { prisma } from "./db";
 import { wiiNames } from "./wii";
 import { betProfitCents } from "./leaderboard";
 import * as L from "./lmsr";
+import { raceNames, savedName } from "./raceName";
+import { loadRaceNamer } from "./raceNameDb";
 import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants, SD_ROUND } from "./engine";
 import type { Heat as HeatRow, Bet, Result, ResultVote } from "@/generated/prisma/client";
 
@@ -103,7 +105,7 @@ async function buildPublicState() {
   const racerName = (id: string | null | undefined) => racers.find((r) => r.id === id)?.name ?? "?";
 
   type H = HeatRow & { bets: Bet[]; results: (Result & { votes: ResultVote[] })[] };
-  const heatView = (h: H, round: { number: number; heats: unknown[] } | null) => {
+  const heatView = (h: H, round: { number: number; heats: { id: string; number: number }[] } | null) => {
       const n = h.racerIds.length;
       const racers = h.racerIds.map((rid, r) => {
         const plus = h.bets
@@ -160,7 +162,7 @@ async function buildPublicState() {
         id: h.id,
         number: h.number,
         custom: !round,
-        label: round ? `Heat ${h.number}` : h.label ?? "Custom race",
+        label: round ? raceNames(round).get(h.id)! : savedName(h.label),
         noBets: h.noBets,
         suddenDeath: h.suddenDeath,
         through: h.through,
@@ -289,13 +291,14 @@ async function buildPublicState() {
 // ---------- my data ----------
 
 export async function getMe(userId: string) {
-  const [user, bets, ledger, topUps, cashOut, ev] = await Promise.all([
+  const [user, bets, ledger, topUps, cashOut, ev, raceNameOf] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, include: { racerListEntry: true } }),
     prisma.bet.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, include: { heat: true } }),
     prisma.ledgerEntry.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 200 }),
     prisma.topUpRequest.findMany({ where: { userId, status: "PENDING" } }),
     prisma.cashOut.findUnique({ where: { userId } }),
     getEvent(),
+    loadRaceNamer(),
   ]);
   if (!user) return null;
   let canBet: { ok: boolean; reason?: string } = { ok: true };
@@ -319,7 +322,7 @@ export async function getMe(userId: string) {
       revolutHandle: user.revolutHandle,
     },
     canBet,
-    bets: bets.map(betView),
+    bets: bets.map((b) => betView(b, raceNameOf(b.heat))),
     ledger: ledger.map((l) => ({ id: l.id, type: l.type, amountCents: l.amountCents, note: l.note, at: l.createdAt, heatId: l.heatId })),
     pendingTopUps: topUps.map((t) => ({ id: t.id, amountCents: t.amountCents, at: t.createdAt })),
     cashOut: cashOut && { donateCents: cashOut.donateCents, payoutCents: cashOut.payoutCents, paidAt: cashOut.paidAt },
@@ -329,7 +332,6 @@ export async function getMe(userId: string) {
 function betView(b: {
   id: string;
   heatId: string;
-  heat: { number: number; label: string | null; roundId: string | null };
   racerId: string;
   line: BetLine;
   stakeCents: number;
@@ -339,12 +341,11 @@ function betView(b: {
   status: string;
   createdAt: Date;
   settledAt: Date | null;
-}) {
+}, heatLabel: string) {
   return {
     id: b.id,
     heatId: b.heatId,
-    heatNumber: b.heat.number,
-    heatLabel: b.heat.label ?? (b.heat.roundId ? `Heat ${b.heat.number}` : "Custom race"),
+    heatLabel,
     racerId: b.racerId,
     line: b.line,
     stakeCents: b.stakeCents,
@@ -390,6 +391,7 @@ export async function getAdminState() {
     heats: r.heats.map((h) => ({
       id: h.id,
       number: h.number,
+      name: raceNames(r).get(h.id)!,
       state: h.state,
       wiiSlot: h.wiiSlot,
       b: h.b,
@@ -471,7 +473,7 @@ export async function getAdminState() {
     })),
     customRaces: customHeats.map((h) => ({
       id: h.id,
-      label: h.label ?? "Custom race",
+      label: savedName(h.label),
       state: h.state,
       wiiSlot: h.wiiSlot,
       noBets: h.noBets,

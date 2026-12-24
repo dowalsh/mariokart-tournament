@@ -81,10 +81,10 @@ function RacesTab({ data, board }: { data: Admin; board: PublicState }) {
       <Card title={`Up next (${board.upNext.length})`}><QueueEditor board={board} /></Card>
       <FoldCard title="Custom race (tie-breaker, knockout, anything)"><CustomRace data={data} names={board.event.wiiNames} /></FoldCard>
       {published.map((r) => (
-        <FoldCard key={r.id} title={`${r.label} heats`}>
+        <FoldCard key={r.id} title={r.label === "Final" ? "Final" : `${r.label}${r.label.endsWith("s") ? "" : " heats"}`}>
           {r.heats.map((h) => (
             <Link key={h.id} href={`/?heat=${h.id}`} className="mb-2 block rounded-xl bg-bg p-3 text-sm">
-              <span className="flex items-center justify-between"><span className="font-display text-gold">HEAT {h.number}</span><StateBadge state={h.state} /></span>
+              <span className="flex items-center justify-between"><span className="font-display text-gold">{h.name.toUpperCase()}</span><StateBadge state={h.state} /></span>
               <span className="text-muted">{h.racerIds.map(name).join(", ")}</span>
             </Link>
           ))}

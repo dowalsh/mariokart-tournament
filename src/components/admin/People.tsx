@@ -19,13 +19,12 @@ function KartIqBox({ racer: e }: { racer: Racer }) {
   const saved = String(e.kartIq);
   const [iq, setIq] = useState<string | null>(null); // null = not being edited
   async function save(value: number | null) {
-    const r = await run<{ repriced: number[]; kept: number[] }>("setKartIq", { id: e.id, kartIq: value });
-    const heats = (ns: number[]) => `Heat ${ns.join(", ")}`;
+    const r = await run<{ repriced: string[]; kept: string[] }>("setKartIq", { id: e.id, kartIq: value });
     toast.ok(
       [
         `${e.name}'s Kart IQ saved.`,
-        r?.repriced.length && `New odds in ${heats(r.repriced)}.`,
-        r?.kept.length && `${heats(r.kept)} already has bets, so the odds stay.`,
+        r?.repriced.length && `New odds in ${r.repriced.join(", ")}.`,
+        r?.kept.length && `${r.kept.join(", ")} already ${r.kept.length === 1 ? "has" : "have"} bets, so the odds stay.`,
       ].filter(Boolean).join(" "),
     );
   }

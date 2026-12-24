@@ -57,7 +57,7 @@ export default function TvPage() {
               <>
                 <TvState state={heat.state} lockedBy={heat.lockedBy} />
                 <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
-                  {board.event.wiiNames[heat.wiiSlot as "WII1" | "WII2"].toUpperCase()} · {heat.roundLabel.toUpperCase()} · {heat.label.toUpperCase()}
+                  {board.event.wiiNames[heat.wiiSlot as "WII1" | "WII2"].toUpperCase()} · {heat.roundLabel === heat.label ? "" : `${heat.roundLabel.toUpperCase()} · `}{heat.label.toUpperCase()}
                 </span>
               </>
             ) : (

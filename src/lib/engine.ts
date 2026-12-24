@@ -7,6 +7,8 @@ import { prisma } from "./db";
 import type { LeaderboardBy } from "./leaderboard";
 import { MAX_KART_IQ, parsePastCsv } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
+import { raceName, raceNames } from "./raceName";
+import { loadRaceNamer } from "./raceNameDb";
 import * as L from "./lmsr";
 import { sameName, similarRacers } from "./names";
 import { BRACKET, cut, plan, formatTime, parseTime, standings } from "./timeTrial";
@@ -414,13 +416,14 @@ export async function setKartIq(actor: User, id: string, value: number | null) {
       include: { _count: { select: { bets: true } } },
       orderBy: { number: "asc" },
     });
-    const repriced: number[] = [];
-    const kept: number[] = [];
+    const raceNameOf = await loadRaceNamer(tx);
+    const repriced: string[] = [];
+    const kept: string[] = [];
     for (const h of heats) {
-      if (h._count.bets) { kept.push(h.number); continue; }
+      if (h._count.bets) { kept.push(raceNameOf(h)); continue; }
       const q = L.openingQ(await ratingsFor(tx, h.racerIds), h.b);
       await tx.heat.update({ where: { id: h.id }, data: { q, openingQ: q } });
-      repriced.push(h.number);
+      repriced.push(raceNameOf(h));
     }
     await timeline(tx, "set_kart_iq", actor.id, null, { name: racer.name, kartIq: value });
     return { repriced, kept };
@@ -762,7 +765,7 @@ export async function draftRound(actor: User) {
           where: { heatId: h.id, superseded: false, approvedAt: { not: null } },
           orderBy: { version: "desc" },
         });
-        if (!res) throw new ActionError(`Heat ${h.number} has no approved result.`);
+        if (!res) throw new ActionError(`${raceNames(last).get(h.id)} has no approved result.`);
         racerIds.push(...res.order.slice(0, 2));
       }
     }
@@ -832,7 +835,7 @@ export async function publishRound(actor: User, roundId: string) {
     if (prev && prev.heats.some((h) => h.state !== "APPROVED"))
       throw new ActionError("Every heat in the previous round must be Approved first.");
     const heats = round.heats.filter((h) => h.racerIds.length > 0).sort((a, b) => a.number - b.number);
-    for (const h of heats) if (h.racerIds.length < 2) throw new ActionError(`${isSd ? "Race" : "Heat"} ${h.number} needs at least 2 racers.`);
+    for (const [i, h] of heats.entries()) if (h.racerIds.length < 2) throw new ActionError(`${raceName({ number: round.number, count: heats.length }, i)} needs at least 2 racers.`);
     if (isSd) {
       await timesOpen(tx);
       if (!heats.length) throw new ActionError("Add a race first.");
@@ -840,7 +843,7 @@ export async function publishRound(actor: User, roundId: string) {
       // Sudden death goes to the front of Up next.
       const first = ((await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0) - heats.length;
       for (const [i, h] of heats.entries())
-        await tx.heat.update({ where: { id: h.id }, data: { label: heats.length > 1 ? `Sudden death ${i + 1}` : "Sudden death", wiiOrder: first + i } });
+        await tx.heat.update({ where: { id: h.id }, data: { label: raceName({ number: SD_ROUND, count: heats.length }, i), wiiOrder: first + i } });
     }
     for (const h of heats) {
       const ratings = await ratingsFor(tx, h.racerIds);
@@ -903,9 +906,10 @@ export async function moveRacers(actor: User, roundId: string, heats: { id: stri
     const same = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
     const changed = next.filter((h) => !same(h.racerIds, round.heats.find((x) => x.id === h.id)!.racerIds));
     if (!changed.length) throw new ActionError("Nobody has moved.");
+    const names = raceNames(round);
     for (const h of changed) {
-      if (h.state !== "OPEN") throw new ActionError(`${unit} ${h.number} has started, so its racers can't be moved.`, 409);
-      if (h.racerIds.length < 2 || h.racerIds.length > 4) throw new ActionError(`${unit} ${h.number} needs 2 to 4 racers.`);
+      if (h.state !== "OPEN") throw new ActionError(`${names.get(h.id)} has started, so its racers can't be moved.`, 409);
+      if (h.racerIds.length < 2 || h.racerIds.length > 4) throw new ActionError(`${names.get(h.id)} needs 2 to 4 racers.`);
     }
     const all = next.flatMap((h) => h.racerIds);
     if (new Set(all).size !== all.length) throw new ActionError(`A racer is in two ${unit.toLowerCase()}s.`);

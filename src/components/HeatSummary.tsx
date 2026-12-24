@@ -1,6 +1,7 @@
 "use client";
 import { canRace } from "@/lib/phase";
 import { euro } from "@/lib/format";
+import { raceKicker } from "@/lib/raceName";
 import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
 import { Avatar, StateBadge } from "./ui";
@@ -18,14 +19,14 @@ export function MoneyTotal({ heat }: { heat: HeatView }) {
 
 /** One race folded up: who's racing and how much money is on it. Tapping it opens the full card. */
 export function HeatSummary({ heat, board, myRacerId, onOpen }: { heat: HeatView; board: PublicState; myRacerId?: string | null; onOpen: () => void }) {
-  const wii = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? ` · ${board.event.wiiNames[heat.wiiSlot].toUpperCase()}` : "";
+  const wii = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? board.event.wiiNames[heat.wiiSlot] : null;
   return (
     <button type="button" aria-expanded={false} onClick={onOpen} className="mx-3 flex flex-col gap-2.5 rounded-2xl bg-panel p-3 text-left">
       <span className="flex w-full items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-1">
           <span className="font-display text-xl leading-none text-gold">{heat.label.toUpperCase()}</span>
           {heat.track && <span className="text-sm font-extrabold leading-tight">{heat.track}</span>}
-          <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">{heat.roundLabel.toUpperCase()}{wii}</span>
+          <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">{raceKicker(heat, wii)}</span>
           {!canRace(board.event.status, heat) && heat.state === "OPEN" ? (
             <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>
           ) : (

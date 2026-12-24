@@ -50,7 +50,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 3.1 Racing → Bracket (or Admin → Races) → Draft Round 1. **Expect:** a random draw of everyone who's approved and linked to a racer, plus anyone an admin put in, in heats of 3 or 4, with Kart IQs and a worst case per heat.
 - [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
-- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heat 1 is on Wii 1 and Heat 2 on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
+- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heat A is on Wii 1 and Heat B on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
 - [ ] 3.4 Try betting and Start race during pre-race. **Expect:** neither is possible.
 
 ## 4. Start the night (admin)
@@ -64,16 +64,16 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity goes up €0.25, the racer's "+€" goes up, the odds shorten, the bet appears in See bets → My bets, and the TV's live bets and ticker show it within 2 seconds.
 - [ ] 5.2b Place a bet with a message. **Expect:** it shows with the bet on the TV ticker, under BETS & MESSAGES on the heat, and at the top of See bets. The box stops at 80 characters. Admin → Night → Messages → Delete takes the message down and leaves the bet.
 - [ ] 5.3 Place €2, €10 and ALL IN bets across Win, Progress and Eliminated. **Expect:** ALL IN takes the whole balance, and Eliminated adds to "−€".
-- [ ] 5.4 A racer in Heat 1 opens Heat 1. **Expect:** only Win and Progress on themselves are allowed, the rest are greyed out, and "You're racing in this one" shows.
+- [ ] 5.4 A racer in Heat A opens Heat A. **Expect:** only Win and Progress on themselves are allowed, the rest are greyed out, and "You're racing in this one" shows.
 - [ ] 5.5 That racer bets on a different heat. **Expect:** allowed on anyone.
 - [ ] 5.6 Two phones open the same bet sheet. Phone 1 confirms a big bet, then phone 2 confirms its old quote. **Expect:** phone 2 sees "Odds moved: €X now pays €Y. Confirm?"
 - [ ] 5.7 Spend a balance to €0. **Expect:** "Balance is €0.00, top up with an admin", and no bets.
 - [ ] 5.8 Tap any name. **Expect:** that person's bets and balance are visible.
 
-## 6. Racing Heat 1 (anyone, marshal)
+## 6. Racing Heat A (anyone, marshal)
 
 - [ ] 6.1 Anyone taps START RACE · LOCK BETS on Wii 1 → confirm. **Expect:** "🔒 Locked by NAME" everywhere, including the TV and ticker. Bet buttons are off.
-- [ ] 6.2 Another phone tries to bet on Heat 1 straight after. **Expect:** "Betting is closed on this heat."
+- [ ] 6.2 Another phone tries to bet on Heat A straight after. **Expect:** "Betting is closed on this heat."
 - [ ] 6.3 M taps Unlock, then someone locks again. **Expect:** it opens and closes. A normal user has no Unlock button.
 - [ ] 6.4 Someone taps Submit result, taps the racers 1st to 4th, and submits. **Expect:** the heat switches to the results view with a TENTATIVE flag, "Submitted by …" and tentative payouts, on phones and the TV.
 - [ ] 6.5 One person confirms ✓ and another contests ⚑. **Expect:** both names appear on the result.
@@ -84,7 +84,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 ## 7. The Wiis
 
-- [ ] 7.1 After approval, Heat 1 stays on Wii 1 showing results. **Expect:** phones and the TV still show it, with Up next below.
+- [ ] 7.1 After approval, Heat A stays on Wii 1 showing results. **Expect:** phones and the TV still show it, with Up next below.
 - [ ] 7.2 Try Done while a heat is still tentative. **Expect:** refused.
 - [ ] 7.3 M taps "Done · load the next heat" on Wii 1. **Expect:** the first Up next heat drops onto Wii 1, open for betting, on phones and the TV.
 - [ ] 7.4 Race controls under the heat, or Admin → Races: move a heat up the Up next queue, then use "Swap Wii 1 ⇄ Wii 2". **Expect:** phones and the TV follow.
@@ -111,19 +111,19 @@ If something doesn't, note the step number, the phone and a screenshot.
 ## 9b. The full 32-racer bracket
 
 With 32 racers the night runs 4 rounds and 15 heats. The top 2 in each heat go through, and each new round groups
-the qualifiers in heat order (Heat 1's top 2 with Heat 2's top 2, and so on).
+the qualifiers in heat order (Heat A's top 2 with Heat B's top 2, and so on).
 
 | Round | Racers | Heats | Default b | Who goes through |
 |---|---|---|---|---|
-| Round 1 | 32 | 8 heats of 4 (Heats 1 to 8) | 10 | top 2 → 16 |
-| Round 2 | 16 | 4 heats of 4 (Heats 9 to 12) | 12 | top 2 → 8 |
-| Semis | 8 | 2 heats of 4 (Heats 13 and 14) | 15 | top 2 → 4 |
-| Final | 4 | 1 heat (Heat 15) | 20 | champion |
+| Round 1 | 32 | 8 heats of 4 (Heats A to H) | 10 | top 2 → 16 |
+| Round 2 | 16 | 4 heats of 4 (QF A to D) | 12 | top 2 → 8 |
+| Semis | 8 | 2 heats of 4 (SF A and B) | 15 | top 2 → 4 |
+| Final | 4 | 1 heat (just "Final") | 20 | champion |
 
 - [ ] 9b.1 Draft Round 1 with 32 racers. **Expect:** 8 heats of 4, numbered 1 to 8.
-- [ ] 9b.2 After Round 1, draft Round 2. **Expect:** 16 racers, and Heat 9 holds the top 2 from Heats 1 and 2. You can still add, drop or move anyone before publishing.
+- [ ] 9b.2 After Round 1, draft Round 2. **Expect:** 16 racers, and QF A holds the top 2 from Heats A and B. You can still add, drop or move anyone before publishing.
 - [ ] 9b.3 Bracket page and the TV's bracket. **Expect:** every round side by side, qualifiers marked, and racers who were knocked out still visible in their old heats.
-- [ ] 9b.4 Two Wiis with 8 heats. **Expect:** Up next holds Heats 3 to 8 in order, and each Done pulls in the next one.
+- [ ] 9b.4 Two Wiis with 8 heats. **Expect:** Up next holds Heats C to H in order, and each Done pulls in the next one.
 - [ ] 9b.5 Odd numbers, e.g. 30 racers. **Expect:** Round 1 is 6 heats of 4 and 2 heats of 3. It still works down to a final of 4.
 
 ## 9c. Custom races (tie-breakers, knockouts)

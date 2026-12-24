@@ -9,6 +9,7 @@ import { euro } from "@/lib/format";
 import { NEW_KART_IQ } from "@/lib/kartIq";
 import * as L from "@/lib/lmsr";
 import { TRACK_MAX } from "@/lib/phase";
+import { raceName } from "@/lib/raceName";
 import { BRACKET } from "@/lib/timeTrial";
 import { Card, FoldCard } from "./Card";
 
@@ -69,14 +70,14 @@ export function MoveRacers({ round, data, sd }: { round: Admin["rounds"][number]
   const move = (racerId: string, to: string) =>
     setEdits(Object.fromEntries(open.map((h) => [h.id, [...h.now.filter((x) => x !== racerId || h.id === to), ...(h.id === to && !h.now.includes(racerId) ? [racerId] : [])]])));
   const outLabel = sd ? "Straight through" : `Not in a ${unit.toLowerCase()}`;
-  const options = open.map((x) => <option key={x.id} value={x.id}>{unit} {x.number}</option>);
+  const options = open.map((x) => <option key={x.id} value={x.id}>{x.name}</option>);
   return (
     <>
       <div className="grid gap-2">
         {heats.map((h) => (
           <div key={h.id} className={`rounded-xl bg-bg p-3 ${h.open ? (badSize(h.now.length) ? "ring-2 ring-pink" : "") : "opacity-60"}`}>
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-display text-gold">{unit.toUpperCase()} {h.number}</span>
+              <span className="font-display text-gold">{h.name.toUpperCase()}</span>
               {!h.open && <span className="text-xs font-bold text-muted">{h.state === "APPROVED" ? "Finished" : "Started"}</span>}
               {h.open && badSize(h.now.length) && <span className="text-xs font-bold text-pink">{h.now.length} racers, needs 2 to 4</span>}
             </div>
@@ -110,7 +111,7 @@ export function MoveRacers({ round, data, sd }: { round: Admin["rounds"][number]
       )}
       {changed.length > 0 && (
         <p className="mt-3 text-sm text-orange">
-          {changed.map((h) => `${unit} ${h.number}`).join(", ")} changed. {bets === 0 ? "No bets to refund." : `${bets === 1 ? "1 bet is" : `${bets} bets are`} refunded in full.`}
+          {changed.map((h) => h.name).join(", ")} changed. {bets === 0 ? "No bets to refund." : `${bets === 1 ? "1 bet is" : `${bets} bets are`} refunded in full.`}
         </p>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -184,7 +185,9 @@ export function Risk({ data }: { data: Admin }) {
 /** `sd`: a sudden death draft. Whoever isn't in a race goes straight through. */
 export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number]; data: Admin; sd?: boolean }) {
   const unit = sd ? "Race" : "Heat";
-  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, number: h.number, racerIds: h.racerIds, b: h.b, through: h.through, track: h.track })));
+  // Letters follow the order, so they stay right as races come and go.
+  const raceAt = (id: string) => raceName({ number: draft.number, count: heats.length }, heats.findIndex((h) => h.id === id));
+  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, racerIds: h.racerIds, b: h.b, through: h.through, track: h.track })));
   const [roundB, setRoundB] = useState(draft.heats[0]?.b ?? 10);
   const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number }[]>([]);
   const list = [...data.racerList, ...extra.filter((x) => !data.racerList.some((r) => r.id === x.id))];
@@ -224,10 +227,10 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
         {heats.map((h) => (
           <div key={h.id} className={`rounded-xl bg-bg p-3 ${h.racerIds.length > 4 ? "ring-2 ring-pink" : ""}`}>
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-display text-gold">{unit.toUpperCase()} {h.number}</span>
+              <span className="font-display text-gold">{raceAt(h.id).toUpperCase()}</span>
               {sd && (
                 <select
-                  aria-label={`How many go through from race ${h.number}`}
+                  aria-label={`How many go through from ${raceAt(h.id)}`}
                   className="rounded bg-panel px-1 py-1 text-xs font-bold text-orange"
                   value={h.through}
                   onChange={(e) => setHeats((hs) => hs.map((x) => (x.id === h.id ? { ...x, through: Number(e.target.value) } : x)))}
@@ -248,7 +251,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
             </div>
             {sd && (
               <input
-                aria-label={`Name of race ${h.number}`}
+                aria-label={`Race name for ${raceAt(h.id)}`}
                 className="input mb-2 h-10 py-1 text-sm"
                 placeholder="Race name, e.g. Rainbow Road"
                 maxLength={TRACK_MAX}
@@ -265,7 +268,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
                   value={h.id}
                   onChange={(e) => (e.target.value === "_out" ? setHeats((hs) => hs.map((x) => ({ ...x, racerIds: x.racerIds.filter((r) => r !== id) }))) : move(id, e.target.value))}
                 >
-                  {heats.map((x) => <option key={x.id} value={x.id}>{unit} {x.number}</option>)}
+                  {heats.map((x) => <option key={x.id} value={x.id}>{raceAt(x.id)}</option>)}
                   <option value="_out">{sd ? "Straight through" : "Remove"}</option>
                 </select>
               </div>
@@ -282,7 +285,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
               <span className="flex-1">{u.name}</span>
               <select aria-label={`Place ${u.name}`} className="rounded bg-panel px-1 py-1 text-xs" defaultValue="" onChange={(e) => e.target.value && move(u.id, e.target.value)}>
                 <option value="">Add to…</option>
-                {heats.map((x) => <option key={x.id} value={x.id}>{unit} {x.number}</option>)}
+                {heats.map((x) => <option key={x.id} value={x.id}>{raceAt(x.id)}</option>)}
               </select>
             </div>
           ))}
@@ -296,7 +299,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
       <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-bg p-3">
         <input aria-label="New racer name" className="input h-9 flex-1 py-1 text-sm" placeholder="Someone new? Type their name" value={newName} onChange={(e) => setNewName(e.target.value)} />
         <select aria-label={`Into ${unit.toLowerCase()}`} className="rounded bg-panel px-1 py-2 text-xs" value={newHeat} onChange={(e) => setNewHeat(e.target.value)}>
-          {heats.map((x) => <option key={x.id} value={x.id}>{unit} {x.number}</option>)}
+          {heats.map((x) => <option key={x.id} value={x.id}>{raceAt(x.id)}</option>)}
         </select>
         <Btn className="btn-staff h-9 text-sm" disabled={!newName.trim()} onClick={() => quiet(addNew())}>Add</Btn>
       </div>
