@@ -5,6 +5,7 @@ import { Bracket } from "@/components/Bracket";
 import { Avatar } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
 import { useBoard } from "@/lib/client";
+import { rankUsers, scoreText } from "@/lib/leaderboard";
 import { euro, LINE_LABEL, opensText } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 
@@ -254,7 +255,8 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
 }
 
 function TvBoard({ board }: { board: PublicState }) {
-  const top = board.users.filter((u) => u.status === "APPROVED").sort((a, b) => b.balanceCents - a.balanceCents).slice(0, 8);
+  const top = rankUsers(board.users).slice(0, 8);
+  const by = board.event.leaderboardBy;
   const champ = board.champion && board.racers.find((u) => u.id === board.champion);
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)_320px] gap-6">
@@ -263,13 +265,13 @@ function TvBoard({ board }: { board: PublicState }) {
         {board.rounds.length ? <Bracket board={board} big /> : <p className="p-6 text-2xl text-muted">The bracket appears once Round 1 is published.</p>}
       </div>
       <div className="flex flex-col gap-2 rounded-2xl border-2 border-line bg-panel p-4">
-        <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">TOP BALANCES</h2>
+        <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">{by === "PROFIT" ? "TOP BETTING PROFIT" : "TOP BALANCES"}</h2>
         {top.map((u, i) => (
           <div key={u.id} className="grid grid-cols-[28px_32px_1fr_auto] items-center gap-2 text-lg">
             <span className="font-display text-muted">{i + 1}</span>
             <Avatar user={u} size={32} />
             <span className="truncate font-bold">{u.name}</span>
-            <span className="font-display">{euro(u.balanceCents)}</span>
+            <span className={`font-display ${u.scoreCents < 0 ? "text-pink" : ""}`}>{scoreText(u.scoreCents, by)}</span>
           </div>
         ))}
       </div>

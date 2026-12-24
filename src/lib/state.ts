@@ -2,6 +2,7 @@
 import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { wiiNames } from "./wii";
+import { betProfitCents } from "./leaderboard";
 import * as L from "./lmsr";
 import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants } from "./engine";
 import type { Heat as HeatRow, Bet, Result, ResultVote } from "@/generated/prisma/client";
@@ -74,6 +75,16 @@ async function buildPublicState() {
     }),
   ]);
   const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "Someone";
+  // What the leaderboard ranks by. Profit needs every settled bet, so it's only worked out when chosen.
+  const settled =
+    ev.leaderboardBy === "PROFIT"
+      ? await prisma.bet.findMany({
+          where: { status: { in: ["WON", "LOST"] } },
+          select: { userId: true, status: true, stakeCents: true, payoutCents: true },
+        })
+      : null;
+  const scoreCents = (u: { id: string; balanceCents: number }) =>
+    settled ? betProfitCents(settled.filter((b) => b.userId === u.id)) : u.balanceCents;
   // Racers come from the list; a linked (approved) account lends its photo.
   const racers = racerRows.map((r) => {
     const u = users.find((x) => x.racerListEntryId === r.id && x.status === "APPROVED");
@@ -207,6 +218,7 @@ async function buildPublicState() {
       status: ev.status,
       startsAt: ev.startsAt,
       wiiNames: wiiNames(ev),
+      leaderboardBy: ev.leaderboardBy,
       targetCents: ev.targetCents,
       charityCents: charity,
       revolutUrl: revolutLink(ev.revolutUrl),
@@ -223,6 +235,7 @@ async function buildPublicState() {
       racerId: u.status === "APPROVED" ? u.racerListEntryId : null,
       photo: photoUrl(u),
       balanceCents: u.balanceCents,
+      scoreCents: scoreCents(u),
       role: u.role,
       status: u.status,
     })),

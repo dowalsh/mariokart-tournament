@@ -85,6 +85,11 @@ enum LedgerType {
   SHOUT
 }
 
+enum LeaderboardBy {
+  BALANCE
+  PROFIT // payouts minus stakes on settled bets
+}
+
 enum RequestStatus {
   PENDING
   DONE
@@ -105,6 +110,7 @@ model Event {
   startsAt          DateTime?   // optional, shown as "Betting opens at 20:00" in pre-race
   wii1Name          String      @default("") // what people see WII1 called, e.g. "Big TV"; blank = "Wii 1"
   wii2Name          String      @default("")
+  leaderboardBy     LeaderboardBy @default(BALANCE) // what the leaderboard and TV rank by
   updatedAt         DateTime    @updatedAt
 }
 

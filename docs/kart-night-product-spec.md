@@ -142,11 +142,11 @@ No other bet types in the MVP. No long-range bets.
 | Confirm bet | Racer, line, €2 / €5 / €10 / ALL IN with exact payouts, the €-fee to charity, balance after, an optional message, Confirm |
 | Feed | Every bet and message, newest first (7.3) |
 | Bracket | All rounds and heats, with tentative results marked and approved results final |
-| Leaderboard | Everyone by current balance, highest first |
+| Leaderboard | Everyone, highest first, by current balance (default) or by betting profit: payouts minus stakes on settled bets. Admin → Settings picks one; phones and the TV both follow it |
 | My bets | Open bets with their locked payout, settled bets (won, lost, refunded, voided), balance history |
 | Someone's bets | Tap any name anywhere to see their bets and balance |
 | Marshal extras | Unlock and Approve buttons inline on Now |
-| Admin panel | Shared queue (sign-ups with the €25 prompt, top-ups). Racer list CSV upload (name, rating) and matching sign-ups to list names. Round publishing: draft heats, edit, b slider with the risk meter, Publish. Up next / Wii 1 / Wii 2 assignment. Results queue. Timeline (see 9). Void bet. Adjustments with a note. Roles. Settings (Revolut link, target, risk budget, stake buttons). Freeze all / Refund all. Night over and the payout list with Paid buttons. Negative-balance flags |
+| Admin panel | Shared queue (sign-ups with the €25 prompt, top-ups). Racer list CSV upload (name, rating) and matching sign-ups to list names. Round publishing: draft heats, edit, b slider with the risk meter, Publish. Up next / Wii 1 / Wii 2 assignment. Results queue. Timeline (see 9). Void bet. Adjustments with a note. Roles. Settings (Revolut link, target, risk budget, leaderboard ranking, stake buttons). Freeze all / Refund all. Night over and the payout list with Paid buttons. Negative-balance flags |
 
 Notifications are in-app only: a pop-up when your bet settles, a live balance, and a "While you were away" summary when you reopen the app. No push or SMS.
 
