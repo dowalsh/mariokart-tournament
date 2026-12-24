@@ -25,14 +25,14 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 1.3 A1 joins (Racing tonight? → No → name). **Expect:** the payment page with ref `MK26` and "Waiting for approval". An ADMIN button in the header.
 - [ ] 1.4 Admin → Queue → approve yourself. **Expect:** the prompt "Have you received €25 from …?". Then your balance is €10.00 and the charity is €15.00.
 - [ ] 1.5 Admin → Settings: Revolut link, target, start time (e.g. today 20:00). Save. **Expect:** phones and TV say "Betting opens at 20:00".
-- [ ] 1.6 Admin → Racers: paste a CSV (`name,rating`) with the racers' names, one with a blank rating. Add one more by hand with "Add a racer". **Expect:** "Added N". The blank one shows rating 5. Every racer shows an orange UNLINKED flag until someone links to them.
+- [ ] 1.6 Admin → Racers: load the past results (12.1), then change one racer's Kart IQ. **Expect:** it saves, the box turns gold and an Undo appears. 101 is refused.
 - [ ] 1.7 Admin → People: make M a marshal (after they join in step 2).
 
 ## 2. Sign-ups (everyone, pre-race)
 
 - [ ] 2.1 R1 scans the QR on the TV. Racing tonight? → Yes → find their name on the list → take a selfie → Next. **Expect:** the camera opens (not the gallery) and the payment page shows reference `MK26`.
 - [ ] 2.2 R2 picks a name that's already claimed. **Expect:** "Already claimed · admin will check", and the admin queue shows "RACER ALREADY CLAIMED".
-- [ ] 2.3 R3 taps "Not on the list? Create new". **Expect:** on approval, the link dropdown defaults to "New racer: R3", which adds them to the Racers list.
+- [ ] 2.3 R3 taps "First time racing?". **Expect:** on approval, the link dropdown defaults to "New racer: R3", which adds them to the Racers list.
 - [ ] 2.3b Approve R1. **Expect:** the dialog's LINK TO RACER dropdown is preselected to the racer they picked. After approving, Admin → Racers shows ✓ R1 next to that racer, and their photo replaces the initials on heats and the TV.
 - [ ] 2.3c Try to link R2 to R1's racer. **Expect:** refused, "already linked to R1".
 - [ ] 2.3d Leave one racer on the list with no account. **Expect:** they show initials only, they still get drawn into heats, and people can bet on them.
@@ -47,10 +47,10 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 ## 3. Round 1 (admin, still pre-race)
 
-- [ ] 3.1 Admin → Rounds → Draft Round 1. **Expect:** a random draw of everyone ticked In draw on the Racers list (linked or not) in heats of 3 or 4, with ratings and a worst case per heat.
+- [ ] 3.1 Admin → Rounds → Draft Round 1. **Expect:** a random draw of everyone ticked In draw on the Racers list (linked or not) in heats of 3 or 4, with Kart IQs and a worst case per heat.
 - [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
-- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal ratings) and "€5 pays". Heat 1 is on Wii 1 and Heat 2 on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
+- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heat 1 is on Wii 1 and Heat 2 on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
 - [ ] 3.4 Try betting and Start race during pre-race. **Expect:** neither is possible.
 
 ## 4. Start the night (admin)
@@ -130,7 +130,7 @@ the qualifiers in heat order (Heat 1's top 2 with Heat 2's top 2, and so on).
 
 - [ ] 9c.1 Admin → Wiis → Custom race. Label "Tie-breaker", pick 3 racers, win chances 60 / 30 / 10 → **Top of Up next**. **Expect:** it's first in Up next. When it loads, the favourite's Win odds are about 4/7.
 - [ ] 9c.2 Make one with chances that don't add to 100 (e.g. 2 / 1). **Expect:** the note says they'll be scaled. Odds price it as 67% / 33%.
-- [ ] 9c.3 Leave every chance blank. **Expect:** odds come from ratings.
+- [ ] 9c.3 Leave every chance blank. **Expect:** odds come from Kart IQ.
 - [ ] 9c.4 Tick **No bets** and put it **On Wii 1 now**. **Expect:** it replaces whatever was on Wii 1 (that heat goes back to the top of Up next). Bet buttons are greyed out with "No betting on this race", and the start button just says START RACE.
 - [ ] 9c.5 A 2-racer custom race. **Expect:** only Win bets are open, since both racers go through.
 - [ ] 9c.6 Use "Someone new?" in the custom race form. **Expect:** the name is added to the Racers list and to the race.

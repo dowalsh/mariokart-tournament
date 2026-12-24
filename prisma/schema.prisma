@@ -147,7 +147,8 @@ model User {
 model RacerListEntry {
   id        String   @id @default(cuid())
   name      String
-  rating    Float    @default(5)
+  rating    Float    @default(5) // unused since Kart IQ took over; drop once the version that reads it is gone
+  kartIqSet Float?   // an admin's own Kart IQ (0 to 100); null = worked out from past results
   racing    Boolean  @default(true) // racing this year; past racers who aren't stay on the list for their stats
   createdAt DateTime @default(now())
   user      User?

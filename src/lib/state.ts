@@ -1,4 +1,6 @@
 // Read side: builds the JSON that phones, the TV and the admin panel poll.
+import { NEW_KART_IQ } from "./kartIq";
+import { loadKartIqs } from "./kartIqDb";
 import { racingCheck } from "./racing";
 import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
@@ -347,7 +349,8 @@ export async function getAdminState() {
     }),
   ]);
   const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "—";
-  const ratingOf = (id: string) => list.find((r) => r.id === id)?.rating ?? DEFAULT_RATING;
+  const iqs = await loadKartIqs();
+  const ratingOf = (id: string) => iqs.get(id)?.rating ?? DEFAULT_RATING;
   const customHeats = await prisma.heat.findMany({ where: { roundId: null }, orderBy: { createdAt: "asc" } });
   const openBetIds = new Set(openBets.map((b) => b.id));
 
@@ -422,7 +425,10 @@ export async function getAdminState() {
     racerList: list.map((e) => ({
       id: e.id,
       name: e.name,
-      rating: e.rating,
+      rating: ratingOf(e.id),
+      kartIq: Math.round((iqs.get(e.id)?.kartIq ?? NEW_KART_IQ) * 10) / 10,
+      kartIqSet: iqs.get(e.id)?.set ?? false, // by an admin, not from past results
+      raced: iqs.get(e.id)?.worked != null,
       racing: e.racing,
       linkedTo: linkedTo(e.id)?.displayName ?? null,
       linkedUserId: linkedTo(e.id)?.id ?? null,
@@ -445,7 +451,6 @@ export async function getAdminState() {
       isRacer: u.isRacer,
       listId: u.racerListEntryId,
       listName: u.racerListEntry?.name ?? null,
-      rating: u.racerListEntry?.rating ?? DEFAULT_RATING,
       balanceCents: u.balanceCents,
       paymentRef: u.paymentRef,
       revolutHandle: u.revolutHandle,

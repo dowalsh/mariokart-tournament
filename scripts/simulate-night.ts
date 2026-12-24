@@ -1,5 +1,6 @@
 // The spec's "scripted night" (section 12), run against a LOCAL database.
 // Wipes the database first. Checks the ledger invariants after every step.
+import { loadKartIqs } from "../src/lib/kartIqDb";
 import { getRacers } from "../src/lib/racers";
 import { assertLocalDb, E, prisma, seedPeople, wipe } from "./_common";
 import { getFeed } from "../src/lib/feed";
@@ -63,7 +64,7 @@ async function main() {
   await E.startNight(admin);
   check((await E.getEvent()).status === "LIVE", "admin starts the night (and can undo once)");
   const risk = open.reduce((s, h) => s + L.worstCase(h.b, h.openingQ), 0);
-  console.log(`  risk for round 1: €${risk.toFixed(2)} (ratings vary, so above the ~€199 equal-odds figure)`);
+  console.log(`  risk for round 1: €${risk.toFixed(2)} (Kart IQs vary, so above the ~€199 equal-odds figure)`);
 
   console.log("3. Bets");
   const everyone = [...racers, ...bettors];
@@ -189,7 +190,7 @@ async function main() {
   await invariants("after void + edit");
 
   console.log("8b. Racer list: unlinked racers, new names, custom races");
-  const ghost = await E.addRacer(admin, "Ghost Racer", 5);
+  const ghost = await E.addRacer(admin, "Ghost Racer");
   const ghostView = (await (await import("../src/lib/state")).getPublicState()).racers.find((r) => r.id === ghost.id);
   check(!!ghostView && ghostView.userId === null && ghostView.photo === null, "a racer with no account is on the board, unlinked (initials only)");
   // A late sign-up claims Ghost Racer and is linked on approval.
@@ -199,15 +200,16 @@ async function main() {
   check((await u(late.id)).racerListEntryId === ghost.id, "approval links the account to the racer they claimed");
   check((await prisma.racerListEntry.findUniqueOrThrow({ where: { id: ghost.id } })).name === "Ghost Racer", "a racer they picked themselves keeps the list name");
   // Asked to join as new, but the admin spots them on the list: that racer takes their name.
-  const typo = await E.addRacer(admin, "Shevawn", 7);
+  const typo = await E.addRacer(admin, "Shevawn");
+  await E.setKartIq(admin, typo.id, 70);
   const siobhan = await E.join("dev-siobhan", null, { displayName: "Siobhán", isRacer: true }, false);
   const listSize = await prisma.racerListEntry.count();
   await E.approveSignup(admin, siobhan.id, typo.id);
   const renamed = await prisma.racerListEntry.findUniqueOrThrow({ where: { id: typo.id } });
-  check(renamed.name === "Siobhán" && renamed.rating === 7 && (await u(siobhan.id)).racerListEntryId === typo.id, "mapping a new sign-up to a listed racer renames that racer and keeps its rating");
+  check(renamed.name === "Siobhán" && renamed.kartIqSet === 70 && (await u(siobhan.id)).racerListEntryId === typo.id, "mapping a new sign-up to a listed racer renames that racer and keeps its Kart IQ");
   check((await prisma.racerListEntry.count()) === listSize, "no duplicate racer is created");
   // ...unless another racer already has that name.
-  const other = await E.addRacer(admin, "Shiv", 5);
+  const other = await E.addRacer(admin, "Shiv");
   const second = await E.join("dev-siobhan2", null, { displayName: "siobhán", isRacer: true }, false);
   await E.approveSignup(admin, second.id, other.id);
   check((await prisma.racerListEntry.findUniqueOrThrow({ where: { id: other.id } })).name === "Shiv", "a rename never makes two racers with the same name");
@@ -308,7 +310,7 @@ async function main() {
   const after = await prisma.user.findMany({ orderBy: { id: "asc" } });
   check(after.length === usersBefore.length && after.every((x) => x.balanceCents === 0 && x.status !== "APPROVED"), "every account is kept, at €0 and unapproved");
   check(after.every((x, i) => x.role === usersBefore[i].role && x.photoData === usersBefore[i].photoData && x.displayName === usersBefore[i].displayName), "roles, names and photos kept");
-  check((await list()) === racersBefore, "racer names and ratings kept");
+  check((await list()) === racersBefore, "racer names and Kart IQs kept");
   const settingsAfter = await prisma.event.findUniqueOrThrow({ where: { id: "default" } });
   check(settingsAfter.status === "SETUP" && settingsAfter.targetCents === settingsBefore.targetCents && settingsAfter.revolutUrl === settingsBefore.revolutUrl, "back to pre-race, settings kept");
   await invariants("after the reset");
@@ -342,7 +344,13 @@ async function main() {
   check((await prisma.racerListEntry.count()) === count + 2 && (await prisma.pastResult.count()) === 5, "loading twice adds nobody twice");
   const byName = (name: string) => prisma.racerListEntry.findFirstOrThrow({ where: { name } });
   const [niamh, old] = [await byName("Niamh"), await byName("Old Timer")];
-  check(niamh.racing && niamh.rating === 97.8 && !old.racing, "ratings follow Kart IQ; past racers aren't racing");
+  const rated = async (id: string) => (await loadKartIqs()).get(id)!;
+  check((await rated(niamh.id)).set && !old.racing, "loading results leaves a Kart IQ set by hand; past racers aren't in the draw");
+  await E.setKartIq(me, niamh.id, null);
+  check((await rated(niamh.id)).rating === 97.8, "undoing it goes back to past results");
+  await expectError(E.setKartIq(bettors[0], niamh.id, 50), "only admins set Kart IQ");
+  await expectError(E.setKartIq(me, niamh.id, 101), "Kart IQ stops at 100");
+  check((await rated((await E.addRacer(me, "First Timer")).id)).kartIq === 40, "new racers start on 40");
   const drawn = async () => (await prisma.heat.findMany({ where: { roundId: (await E.draftRound(me)).id } })).flatMap((h) => h.racerIds);
   const first = await drawn();
   check(first.includes(niamh.id) && !first.includes(old.id), "past racers who aren't racing stay out of the draw");
@@ -356,6 +364,20 @@ async function main() {
   const inRound1 = new Set((await prisma.heat.findMany({ where: { roundId: round1.id } })).flatMap((h) => h.racerIds));
   const postDraw = await showsRacing();
   check(!postDraw.get(leftOut) && [...postDraw].every(([id, on]) => on === inRound1.has(id)), "once Round 1 is published, racing = in Round 1, claimed or not");
+  const [quiet, busy] = await prisma.heat.findMany({ where: { roundId: round1.id }, orderBy: { number: "asc" } });
+  const winPrice = async (heatId: string) => { const h = await prisma.heat.findUniqueOrThrow({ where: { id: heatId } }); return L.bundlePrice(h.q, h.b, L.bundle(h.racerIds.length, 0, "WIN")); };
+  await E.setKartIq(me, quiet.racerIds[0], 10);
+  const low = await winPrice(quiet.id);
+  const moved = await E.setKartIq(me, quiet.racerIds[0], 100);
+  check(moved.repriced.includes(quiet.number) && (await winPrice(quiet.id)) > low, "a new Kart IQ changes the odds of an open heat with no bets");
+  await E.startNight(me);
+  if ((await u(bettors[0].id)).status === "PENDING") await E.approveSignup(me, bettors[0].id);
+  const punter = await u(bettors[0].id);
+  await E.placeBet(punter, { heatId: busy.id, racerId: busy.racerIds[1], line: "WIN", stake: 200 });
+  const held = await winPrice(busy.id);
+  const stay = await E.setKartIq(me, busy.racerIds[0], 100);
+  check(stay.kept.includes(busy.number) && (await winPrice(busy.id)) === held, "a heat with bets keeps its odds");
+  await invariants("after changing Kart IQs");
   console.log(`\nCharity total: €${(finalCharity / 100).toFixed(2)}`);
   console.log(failures ? `\n${failures} CHECK(S) FAILED` : "\nAll checks passed.");
   process.exitCode = failures ? 1 : 0;

@@ -7,6 +7,7 @@ import { toast } from "@/components/Toast";
 import { Avatar, Confirm, Empty, Sheet, StateBadge } from "@/components/ui";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
+import { MAX_KART_IQ, NEW_KART_IQ } from "@/lib/kartIq";
 import { similarRacers } from "@/lib/names";
 import type { getAdminState, PublicState } from "@/lib/state";
 import * as L from "@/lib/lmsr";
@@ -213,7 +214,7 @@ function QueueTab({ data }: { data: Admin }) {
                 {nameTaken ? (
                   <>Another racer is already called {ask.name}, so this one stays <b className="text-ink">{target.name}</b>.</>
                 ) : (
-                  <><b className="text-ink">{target.name}</b> will be renamed <b className="text-ink">{ask.name}</b>. Same racer, so their heats, rating and bets stay.</>
+                  <><b className="text-ink">{target.name}</b> will be renamed <b className="text-ink">{ask.name}</b>. Same racer, so their heats, Kart IQ and bets stay.</>
                 )}
               </p>
             )}
@@ -285,7 +286,7 @@ function Risk({ data }: { data: Admin }) {
 function DraftEditor({ draft, data }: { draft: Admin["rounds"][number]; data: Admin }) {
   const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, number: h.number, racerIds: h.racerIds, b: h.b })));
   const [roundB, setRoundB] = useState(draft.heats[0]?.b ?? 10);
-  const [extra, setExtra] = useState<{ id: string; name: string; rating: number }[]>([]);
+  const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number }[]>([]);
   const list = [...data.racerList, ...extra.filter((x) => !data.racerList.some((r) => r.id === x.id))];
   const name = (id: string) => list.find((r) => r.id === id)?.name ?? "?";
   const placed = new Set(heats.flatMap((h) => h.racerIds));
@@ -294,9 +295,9 @@ function DraftEditor({ draft, data }: { draft: Admin["rounds"][number]; data: Ad
   const [newName, setNewName] = useState("");
   const [newHeat, setNewHeat] = useState(heats[0]?.id ?? "");
   async function addNew() {
-    const r = await run<{ id: string; name: string; rating: number }>("addRacer", { name: newName }, `${newName.trim()} added to the racer list`);
+    const r = await run<{ id: string; name: string }>("addRacer", { name: newName }, `${newName.trim()} added to the racer list`);
     if (!r) return;
-    setExtra((x) => [...x, r]);
+    setExtra((x) => [...x, { id: r.id, name: r.name, rating: L.DEFAULT_RATING, kartIq: NEW_KART_IQ }]);
     if (newHeat) move(r.id, newHeat);
     setNewName("");
   }
@@ -351,7 +352,7 @@ function DraftEditor({ draft, data }: { draft: Admin["rounds"][number]; data: Ad
             </div>
             {h.racerIds.map((id) => (
               <div key={id} className="mb-1 flex items-center gap-2 text-sm">
-                <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">★{ratings[id]}</span></span>
+                <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">IQ {Math.round(list.find((r) => r.id === id)?.kartIq ?? NEW_KART_IQ)}</span></span>
                 <select
                   aria-label={`Move ${name(id)}`}
                   className="rounded bg-panel px-1 py-1 text-xs"
@@ -504,7 +505,7 @@ function CustomRace({ data, names }: { data: Admin; names: PublicState["event"][
   const total = filled.reduce((s, c) => s + (parseFloat(c) || 0), 0);
   const setAt = <T,>(xs: T[], i: number, v: T) => xs.map((x, j) => (j === i ? v : x));
 
-  // Live house-risk advice (no restriction): worst case from the chances typed, or ratings if blank.
+  // Live house-risk advice (no restriction): worst case from the chances typed, or Kart IQ if blank.
   const ratingOf = (id: string) => data.racerList.find((r) => r.id === id)?.rating ?? L.DEFAULT_RATING;
   const allChances = filled.length === ids.length && filled.every((c) => parseFloat(c) > 0);
   const weights = picked.length === ids.length && picked.length >= 2
@@ -570,7 +571,7 @@ function CustomRace({ data, names }: { data: Admin; names: PublicState["event"][
               aria-label={`Win chance for racer ${i + 1}`}
               className="input py-2"
               inputMode="decimal"
-              placeholder="rating"
+              placeholder="Kart IQ"
               value={chances[i] ?? ""}
               onChange={(e) => setChances(setAt(chances, i, e.target.value))}
             />
@@ -592,7 +593,7 @@ function CustomRace({ data, names }: { data: Admin; names: PublicState["event"][
       {!noBets && (
         <p className="mb-2 text-xs text-muted">
           {filled.length === 0
-            ? "Leave chances blank to price from ratings."
+            ? "Leave chances blank to price from Kart IQ."
             : filled.length < ids.length
               ? "Give every racer a chance, or leave them all blank."
               : `Chances add up to ${total}%${Math.abs(total - 100) > 0.5 ? ", so they'll be scaled to 100%" : ""}.`}
@@ -793,81 +794,91 @@ function PeopleTab({ data }: { data: Admin }) {
 
 // ---------- Racer list ----------
 function ListTab({ data }: { data: Admin }) {
-  const [csv, setCsv] = useState("");
-  const [nm, setNm] = useState("");
-  const [rt, setRt] = useState("");
-  const unlinked = data.racerList.filter((r) => r.racing && !r.linkedUserId);
+  const [search, setSearch] = useState("");
+  const [past, setPast] = useState(false);
+  const shown = data.racerList.filter((r) => r.name.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <>
-      <Card title="Add a racer">
-        <div className="flex flex-wrap gap-2">
-          <input aria-label="Name" className="input flex-1" placeholder="Name" value={nm} onChange={(e) => setNm(e.target.value)} />
-          <input aria-label="Rating" className="input w-24" inputMode="decimal" placeholder="Rating" value={rt} onChange={(e) => setRt(e.target.value)} />
-          <Btn
-            className="btn-gold"
-            disabled={!nm.trim()}
-            onClick={() => quiet(run("addRacer", { name: nm, rating: rt ? parseFloat(rt) : null }, `${nm.trim()} added`).then(() => { setNm(""); setRt(""); }))}
-          >
-            Add
-          </Btn>
-        </div>
-        <p className="mt-2 text-xs text-muted">Racers ticked In draw go into the Round 1 draw. Everyone else is here for their past results. People link to their racer when you approve them.</p>
+      <Card title={`Racers (${data.racerList.length}) · ${data.racerList.filter((r) => r.racing).length} in draw`}>
+        <p className="mb-3 text-xs text-muted">
+          People add themselves when they join. Kart IQ goes from 0 to {MAX_KART_IQ} and sets the odds: new racers start on {NEW_KART_IQ}. Change it any time. Heats nobody has bet on get new odds straight away; heats with bets keep theirs.
+        </p>
+        <input aria-label="Search racers" className="input mb-2" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {shown.length === 0 && <p className="text-sm text-muted">No match.</p>}
+        {shown.map((e) => <RacerLine key={e.id} racer={e} />)}
       </Card>
-      <Card title="Upload racer CSV (name, rating)">
-        <textarea aria-label="CSV" className="input mb-2 h-40 font-mono text-xs" placeholder={"name,rating\nNiamh,6\nPeter,4"} value={csv} onChange={(e) => setCsv(e.target.value)} />
-        <div className="flex gap-2">
-          <label className="btn-ghost cursor-pointer">
-            Choose file
-            <input type="file" accept=".csv,text/csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()); }} />
-          </label>
-          <Btn className="btn-gold" disabled={!csv.trim()} onClick={() => quiet(run<{ added: number; updated: number }>("racerList", { csv }).then((r) => { toast.ok(`Added ${r?.added}, updated ${r?.updated}`); setCsv(""); }))}>Upload</Btn>
-        </div>
-        <p className="mt-2 text-xs text-muted">Ratings must be above 0. Blank means the default (5). Ratings are dummy values for the beta.</p>
-      </Card>
-      <PastResultsCard />
-      <Card title={`Racers (${data.racerList.length}) · ${data.racerList.filter((r) => r.racing).length} in draw · ${unlinked.length} not linked to an account`}>
-        {data.racerList.map((e) => (
-          <div key={e.id} className="flex items-center justify-between gap-2 border-b border-line py-1.5 text-sm">
-            <span className="flex min-w-0 items-center gap-2">
-              <b className="truncate">{e.name}</b>
-              <input
-                aria-label={`Rating for ${e.name}`}
-                className="w-14 rounded bg-panel px-1 py-0.5 text-xs"
-                defaultValue={e.rating}
-                inputMode="decimal"
-                onBlur={(ev) => {
-                  const v = parseFloat(ev.target.value);
-                  if (v !== e.rating) quiet(run("updateRacer", { id: e.id, rating: v }, "Rating saved"));
-                }}
-              />
-            </span>
-            <span className="flex shrink-0 items-center gap-2 text-xs">
-              <label className="flex items-center gap-1 text-muted">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-[#3DFFA0]"
-                  checked={e.racing}
-                  onChange={(ev) => quiet(run("updateRacer", { id: e.id, racing: ev.target.checked }, `${e.name} ${ev.target.checked ? "is in" : "is out of"} the draw`))}
-                />
-                In draw
-              </label>
-              {e.linkedTo ? (
-                <span className="text-go">✓ {e.linkedTo}</span>
-              ) : !e.racing && !e.pendingClaims ? null : (
-                <span className="rounded bg-orange px-1.5 font-extrabold text-bg">UNLINKED{e.pendingClaims ? ` · ${e.pendingClaims} claim pending` : ""}</span>
-              )}
-              <Btn className="text-pink underline" onClick={() => quiet(run("deleteRacerEntry", { id: e.id }))}>Delete</Btn>
-            </span>
-          </div>
-        ))}
-      </Card>
+      <Btn aria-expanded={past} className="mb-3 text-sm font-bold text-cyan underline" onClick={() => setPast(!past)}>{past ? "Hide past results upload" : "Upload past results"}</Btn>
+      {past && <PastResultsCard />}
     </>
+  );
+}
+
+function RacerLine({ racer: e }: { racer: Admin["racerList"][number] }) {
+  const saved = String(e.kartIq);
+  const [iq, setIq] = useState<string | null>(null); // null = not being edited
+  async function save(value: number | null) {
+    const r = await run<{ repriced: number[]; kept: number[] }>("setKartIq", { id: e.id, kartIq: value });
+    const heats = (ns: number[]) => `Heat ${ns.join(", ")}`;
+    toast.ok(
+      [
+        `${e.name}'s Kart IQ saved.`,
+        r?.repriced.length && `New odds in ${heats(r.repriced)}.`,
+        r?.kept.length && `${heats(r.kept)} already has bets, so the odds stay.`,
+      ].filter(Boolean).join(" "),
+    );
+  }
+  function done() {
+    if (iq === null) return;
+    const v = Number(iq.replace(",", "."));
+    setIq(null);
+    if (!iq.trim() || iq === saved) return;
+    if (!(v >= 0 && v <= MAX_KART_IQ)) return toast.err(`Kart IQ goes from 0 to ${MAX_KART_IQ}.`);
+    quiet(save(v));
+  }
+  return (
+    <div className="border-b border-line py-2 text-sm">
+      <div className="flex items-center gap-2">
+        <b className="min-w-0 flex-1 truncate">{e.name}</b>
+        {e.kartIqSet && (
+          <Btn className="shrink-0 text-xs text-muted underline" onClick={() => quiet(save(null))}>{e.raced ? "Undo" : "Back to new"}</Btn>
+        )}
+        <input
+          aria-label={`Kart IQ for ${e.name}`}
+          className={`w-16 shrink-0 rounded-lg border-2 bg-panel px-2 py-1 text-center text-base text-cyan outline-none focus:border-cyan ${e.kartIqSet ? "border-gold" : "border-line"}`}
+          inputMode="decimal"
+          value={iq ?? saved}
+          onFocus={(ev) => { setIq(saved); ev.target.select(); }}
+          onChange={(ev) => setIq(ev.target.value)}
+          onBlur={done}
+          onKeyDown={(ev) => ev.key === "Enter" && ev.currentTarget.blur()}
+        />
+      </div>
+      <div className="mt-1 flex items-center gap-3 text-xs">
+        <label className="flex items-center gap-1 text-muted">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-[#3DFFA0]"
+            checked={e.racing}
+            onChange={(ev) => quiet(run("updateRacer", { id: e.id, racing: ev.target.checked }, `${e.name} ${ev.target.checked ? "is in" : "is out of"} the draw`))}
+          />
+          In draw
+        </label>
+        <span className="min-w-0 flex-1 truncate">
+          {e.linkedTo ? (
+            <span className="text-go">✓ {e.linkedTo}</span>
+          ) : e.racing || e.pendingClaims ? (
+            <span className="font-bold text-orange">Not claimed{e.pendingClaims ? ` · ${e.pendingClaims} waiting for approval` : ""}</span>
+          ) : null}
+        </span>
+        <Btn className="text-pink underline" onClick={() => quiet(run("deleteRacerEntry", { id: e.id }))}>Delete</Btn>
+      </div>
+    </div>
   );
 }
 
 type PastCheck = { years: number[]; matched: number; added: string[]; similar: { name: string; listed: string[] }[] };
 
-/** Past tournaments: check first, then load. Ratings follow from Kart IQ. */
+/** Past tournaments: check first, then load. Kart IQ and badges follow from them. */
 function PastResultsCard() {
   const [csv, setCsv] = useState("");
   const [found, setFound] = useState<PastCheck | null>(null);
@@ -903,11 +914,11 @@ function PastResultsCard() {
             className="btn-gold mt-3 w-full"
             onClick={() => quiet(run<PastCheck>("pastResults", { csv, check: false }, "Past results loaded").then((r) => r && edit("")))}
           >
-            Load and set ratings
+            Load past results
           </Btn>
         </div>
       )}
-      <p className="mt-2 text-xs text-muted">Leave a year blank if they missed it. Put ~ before a total that&apos;s a guess. Loading replaces those years and changes ratings for later draws, but not odds on heats already published.</p>
+      <p className="mt-2 text-xs text-muted">Leave a year blank if they missed it. Put ~ before a total that&apos;s a guess. Loading replaces those years. A Kart IQ you set yourself stays.</p>
     </Card>
   );
 }
@@ -928,6 +939,7 @@ function TimelineTab({ data, board }: { data: Admin; board: PublicState }) {
       case "adjustment": return `Adjustment ${euro(p.amountCents)} to ${p.userId ? name(p.userId) : "charity"}: ${p.note}`;
       case "approve_signup": case "reject_signup": case "set_role": case "match_racer": case "set_racer": case "paid":
         return `${t.type.replace(/_/g, " ")}: ${name(p.userId)}${p.role ? ` → ${p.role}` : ""}${p.amountCents != null ? ` ${euro(p.amountCents)}` : ""}`;
+      case "set_kart_iq": return `Kart IQ for ${p.name}: ${p.kartIq ?? "back to past results"}`;
       default: return `${t.type.replace(/_/g, " ")} ${Object.keys(p).length ? JSON.stringify(p) : ""}`;
     }
   };
@@ -1165,7 +1177,7 @@ function ResetCard({ data, charityCents }: { data: Admin; charityCents: number }
             {euro(owed)} in balances and the {euro(charityCents)} raised.
           </p>
           <p><b className="text-ink">Unapproved:</b> everyone, admins too. You can still open this panel to approve yourself and the others.</p>
-          <p><b className="text-ink">Kept:</b> racer names and ratings, accounts, roles, photos and settings.</p>
+          <p><b className="text-ink">Kept:</b> racers, Kart IQ, past results, accounts, roles, photos and settings.</p>
         </div>
         <label className="label" htmlFor="reset-word">TYPE RESET TO CONFIRM</label>
         <input

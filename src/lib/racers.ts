@@ -11,7 +11,7 @@ export async function getRacers() {
   const [list, tournaments, placings, round1] = await Promise.all([
     prisma.racerListEntry.findMany({
       orderBy: { name: "asc" },
-      select: { id: true, name: true, user: { select: { id: true, status: true, photoVersion: true } } },
+      select: { id: true, name: true, kartIqSet: true, user: { select: { id: true, status: true, photoVersion: true } } },
     }),
     prisma.pastTournament.findMany(),
     prisma.pastResult.findMany(),
@@ -21,13 +21,17 @@ export async function getRacers() {
   const racing = racingCheck(round1?.heats ?? null);
   return list.map((r) => {
     const u = r.user?.status === "APPROVED" ? r.user : null;
+    const s = stats.get(r.id) ?? NEW_RACER;
+    const exact = r.kartIqSet ?? s.kartIqExact;
     return {
+      ...s,
+      kartIq: exact === null ? null : Math.round(exact),
+      kartIqExact: exact,
       id: r.id,
       name: r.name,
       photo: u && photoUrl(u),
       userId: u?.id ?? null,
       racing: racing({ id: r.id, claimed: !!u }),
-      ...(stats.get(r.id) ?? NEW_RACER),
     };
   });
 }

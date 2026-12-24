@@ -50,7 +50,14 @@ export function kartIq(scores: (number | null)[]): number | null {
   return weight ? sum / weight : null;
 }
 
-/** Betting rating from Kart IQ. A newcomer's 7.4 is a Kart IQ of 40. */
+/** Where someone with no past results starts, for the odds. */
+export const NEW_KART_IQ = 40;
+export const MAX_KART_IQ = 100;
+
+/** The Kart IQ that sets the odds: the admin's own number, else past results, else the newcomer's. */
+export const kartIqFor = (set: number | null, worked: number | null | undefined) => set ?? worked ?? NEW_KART_IQ;
+
+/** Weight in the opening odds, from Kart IQ. A newcomer's 40 is 7.4. */
 export const ratingFromKartIq = (iq: number) => Math.round(Math.exp(iq / 20) * 10) / 10;
 
 export const NEW_RACER: RacerStats = {

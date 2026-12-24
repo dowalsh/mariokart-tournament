@@ -100,7 +100,7 @@ No other bet types in the MVP. No long-range bets.
 - Win, Progress and Eliminated are bundles of those outcomes, so all prices in a heat always agree.
 - **b (liquidity)** is set per round with a slider in the round-publishing flow (editable per heat there). Defaults: Round 1 = 10, quarters = 12, semis = 15, final = 25. b is fixed once a heat opens.
 - The slider shows its € risk: the worst case per heat, the total for the round, the total for all heats still to run, and the amount already committed, against the night's risk budget (default €450, editable in settings).
-- **Opening odds** come from each racer's rating (from the CSV). Equal ratings give equal odds. The ratings are dummy values in the beta.
+- **Opening odds** come from each racer's Kart IQ (7.6). Equal Kart IQs give equal odds.
 - No house betting account and no manual odds overrides.
 
 ### 4.5 What users see
@@ -139,7 +139,7 @@ Three tabs (24/12): **Betting** (Place bets, See bets, Leaderboard), **Racing** 
 
 | Screen | Shows |
 |---|---|
-| Sign up | "Racing tonight?" Yes: pick your name from the list or tap "Create new". No: type a name. Optional live selfie (camera, not gallery). Final page: "Pay €25 to [Revolut link] with reference KART-NAME", then "Waiting for approval" |
+| Sign up | "Racing tonight?" Yes: "Raced before? Find your name" lists past racers, likely matches first, or "First time racing? Or can't find your name" joins as a new racer. No: type a name. Optional live selfie (camera, not gallery). Final page: "Pay €25 to [Revolut link] with reference KART-NAME", then "Waiting for approval" |
 | Betting: Place bets (home) | Tabs for Wii 1 / Wii 2 (plus "All open heats"). Each heat: state (Open / 🔒 Locked by X / Tentative / Approved), racers with photo, "+€ · −€", and Win / Progress / Eliminated buttons with fractional odds and "€5 pays €X". Lock button. Submit result button when Locked. Confirm / Contest on a tentative result. Your balance and the charity total vs target in the header |
 | Confirm bet | Racer, line, €2 / €5 / €10 / ALL IN with exact payouts, the €-fee to charity, balance after, an optional message, Confirm |
 | Betting: See bets | Every bet and message, newest first (7.3). Filter: Everyone (default) or My bets, with open bets at the top |
@@ -149,7 +149,7 @@ Three tabs (24/12): **Betting** (Place bets, See bets, Leaderboard), **Racing** 
 | Me | Your own racer profile, with Edit on the photo, plus balance, top up, cash out and balance history |
 | Profile | Tap any name or photo. Racer stats only, never balance or bets (7.6) |
 | Marshal extras | Unlock and Approve buttons inline on Now |
-| Admin panel | Shared queue (sign-ups with the €25 prompt, top-ups). Racer list CSV upload (name, rating) and matching sign-ups to list names. Round publishing: draft heats, edit, b slider with the risk meter, Publish. Up next / Wii 1 / Wii 2 assignment. Results queue. Timeline (see 9). Void bet. Adjustments with a note. Roles. Settings (Revolut link, target, risk budget, leaderboard ranking, stake buttons). Freeze all / Refund all. Night over and the payout list with Paid buttons. Negative-balance flags |
+| Admin panel | Shared queue (sign-ups with the €25 prompt, top-ups). Racer list with an editable Kart IQ each, and matching sign-ups to past racers. Round publishing: draft heats, edit, b slider with the risk meter, Publish. Up next / Wii 1 / Wii 2 assignment. Results queue. Timeline (see 9). Void bet. Adjustments with a note. Roles. Settings (Revolut link, target, risk budget, leaderboard ranking, stake buttons). Freeze all / Refund all. Night over and the payout list with Paid buttons. Negative-balance flags |
 
 Notifications are in-app only: a pop-up when your bet settles, a live balance, and a "While you were away" summary when you reopen the app. No push or SMS.
 
@@ -166,7 +166,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J1. Join (racer or bettor)**
 1. Scan the QR code → home (viewable). Tap any bet button or "Join" → Sign up.
-2. "Racing tonight?" Yes → search the racer list and pick a name, or "Create new". No → type a name.
+2. "Racing tonight?" Yes → raced before: find your name; or first time (or can't find it): join as a new racer. No → type a name.
 3. Optional selfie → sign-in step from the skeleton app.
 4. Payment page: Revolut link, amount €25, reference KART-NAME. "I've paid" → Pending.
 5. Pending: browse everything, and bet buttons show "Waiting for approval".
@@ -192,7 +192,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J8. Unlock (marshal or admin):** tap Unlock on a Locked heat → Open.
 
-**J9. Admin: before the night:** upload the racer CSV (name, rating), set the Revolut link, fundraising target, risk budget and stake buttons, and make marshals.
+**J9. Admin: before the night:** load past results (once a year), adjust any Kart IQs, set the Revolut link, fundraising target, risk budget and stake buttons, and make marshals.
 
 **J10. Admin: approve a sign-up:** the shared queue shows the name, racing yes/no, the racer they picked and the reference. Prompt: "Received €25?" with a **Link to racer** dropdown (their pick, "New racer: NAME", any racer, or "Not racing") → Approve (+€10 balance, +€15 charity, and the link) or Reject. Anyone who asked to join as a new racer has an orange NEW RACER flag in the queue and the prompt. If their name also looks like an unlinked racer on the list, the prompt warns the admin, who must say which racer they are, or that they really are new, before approving. Linking someone to a racer they didn't pick themselves renames that racer to the name on the account; heats, rating and bets carry on. The racer keeps its old name if another racer already has the new one. Links can be changed later in People.
 
@@ -226,14 +226,14 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 10. A bet arriving after a lock (race condition): refused.
 11. Rounding: integer cents. Payouts round down, and remainders go to the charity.
 12. Audit: every admin and marshal action is logged with who and when, and shown on the timeline.
-13. Ratings: CSV values must be > 0. Missing or blank means the default (equal) rating.
+13. Kart IQ is 0 to 100. New racers start on 40.
 
 ## 10. Data model (starting point)
 
 | Entity | Key fields |
 |---|---|
 | User | id, display_name, photo_url, role (pending, approved, marshal, admin, rejected), is_racer, racer_list_id (nullable), payment_ref, created_at |
-| RacerListEntry (the racers) | id, name, rating. At most one approved account links to each racer |
+| RacerListEntry (the racers) | id, name, kartIqSet (an admin's own number, if any). At most one approved account links to each racer |
 | Event | id, status (setup = pre-race, live, night_over), starts_at (optional), revolut_url, target_cents, risk_budget_cents, stake_buttons_cents [3], fee_bps (500) |
 | Round | id, number, status (draft, published), published_at |
 | Heat | id, round_id, number, racer_user_ids [3 or 4], state (open, locked, tentative, approved), wii_slot (none, up_next, wii1, wii2, done), b, locked_by, locked_at |
@@ -276,7 +276,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - Σ fees = 5% of Σ stakes of non-refunded, non-voided bets.
 
 **Scripted night**
-1. Upload a 32-name CSV. 32 racers and 8 bettors sign up, and 2 admins approve them all from the shared queue, each seeing the €25 prompt. Charity = €600, each balance = €10.
+1. 32 racers and 8 bettors sign up, and 2 admins approve them all from the shared queue, each seeing the €25 prompt. Charity = €600, each balance = €10.
 2. Publish Round 1 (random draw, one edit, b = 10). All 8 heats open. The risk meter shows ~€199 for the round.
 3. Place 20 bets across two heats with €2, €5, €10 and ALL IN. Odds and +€/−€ update on phones and TV within 2 seconds. Own-GP rules are enforced.
 4. Two bets on the same line at the same instant: both execute, the second at a worse price. A >5% move triggers re-confirm.
@@ -300,7 +300,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **The admin's Racers list decides who races,** not sign-ups. Round 1 draws everyone on the list who is ticked **In draw** (24/12). Past racers stay on the list unticked, for their stats. Approving someone's claim to a racer, or adding a racer by hand, ticks them. A racer with no linked account still races and can be bet on; they show initials only and an UNLINKED flag in admin.
 - **Approval** is the admin's acknowledgement of the €25. For a racer it also links their account to their racer (one account per racer). The link gives their photo to the racer and applies the self-bet rule. If someone links late, bets they already placed stand.
 - **Every round draw is fully editable:** the app suggests the top 2 from each heat, and the admin can add anyone on the list, type brand new names (which join the list), remove and move racers, and add heats.
-- **Custom races** (Admin → Wiis): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from ratings), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
+- **Custom races** (Admin → Wiis): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from Kart IQ), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
 - **Custom race house risk (23/12):** no restriction on the chances. As the admin fills in the form, it shows the race's max house loss (b × ln(1 / smallest opening pair price)) and the risk meter total after adding it. Custom races with betting count on the risk meter until approved.
 - **Cash-out** (only after Night over, once per person) asks for a **Revolut handle** unless they donate everything. No cash option. It's saved to their profile and shown, with a copy button, on the admin payout list.
 
@@ -321,10 +321,12 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.6 Racer profiles and past results (added 24/12)
 
-- **Past results:** Admin → Racers → Past results takes a CSV: `name` then a year per column, a `Total racers` row (`~39` marks a guess, which profiles don't show), and a place per racer, blank for a missed year. Check shows what would happen before Load saves it. Only full names match; lookalikes are flagged for the admin. Loading replaces those years and sets ratings. RESET keeps past results.
+- **Past results:** Admin → Racers → Past results takes a CSV: `name` then a year per column, a `Total racers` row (`~39` marks a guess, which profiles don't show), and a place per racer, blank for a missed year. Check shows what would happen before Load saves it. Only full names match; lookalikes are flagged for the admin. Loading replaces those years. A Kart IQ set by hand stays. RESET keeps past results.
 - **Yearly score:** the share of the other racers you beat, out of 100, rounded up. Shared places get the middle of the places shared.
 - **Kart IQ:** weighted average of yearly scores: 50%, 25%, 12.5%, 6.25%, 6.25%, newest first. Missed years drop out and the rest scale up. Shown rounded, sorted on the exact number.
-- **Rating** = e^(Kart IQ / 20). New racers get 7.4.
+- **Admin edits (24/12):** Admin → Racers has a Kart IQ box per racer, 0 to 100. A number typed there replaces the worked-out one everywhere, including the public table and profile, until it's undone. Published heats that are open with no bets get new odds straight away; heats with bets keep their odds. New racers show "New" publicly and count as 40 until an admin sets a number.
+- **Weight in the odds** (section 11's "rating") = e^(Kart IQ / 20), so 40 is 7.4.
+- **No racer list upload (24/12):** new racers add themselves by joining, past racers find their own name. An admin can still type in someone with no phone from a draw or custom race.
 - **Profile:** photo or initials, experience, Kart IQ, last year, badges, past results. A missed year is *Off Grid*. Someone who has never raced shows "Here for the betting".
 - **Racing this year or not** shows in the Racers table (not racing = faded, dashed) and on the profile ("Not racing this year"), and drives the "Racing this year" filter. Once Round 1 is published: whether they're in it. Before that: whether their profile has been claimed (approved account linked to the racer).
 - **Experience:** 0 past tournaments Rookie, 1 N-Plates, 2 Regular, 3 Pro, 4 Veteran, 5 or more Legend.

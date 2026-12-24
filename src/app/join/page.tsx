@@ -9,8 +9,9 @@ import { Shell } from "@/components/Shell";
 import { toast } from "@/components/Toast";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro } from "@/lib/format";
+import { similarRacers } from "@/lib/names";
 
-type Entry = { id: string; name: string; claimed: boolean };
+type Entry = { id: string; name: string; claimed: boolean; years: number[] };
 
 export default function JoinPage() {
   const { data: me, isLoading } = useMe();
@@ -93,7 +94,27 @@ function JoinForm({ accountName }: { accountName: string | null }) {
   const ready = racing === false ? !!name.trim() : racing && (entry || (createNew && name.trim()));
   // With a name on the Clerk account there's nothing to type: it's used as is.
   const askName = !accountName;
-  const filtered = (list ?? []).filter((e) => e.name.toLowerCase().includes(search.toLowerCase()));
+  // Fadas shouldn't stop anyone finding themselves.
+  const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase().trim();
+  const guesses = similarRacers(name, (list ?? []).filter((e) => !e.claimed));
+  const matches = (list ?? []).filter((e) => plain(e.name).includes(plain(search)));
+  // Before they type, anyone with a name like theirs goes to the top.
+  const filtered = search.trim() ? matches : [...guesses, ...matches.filter((e) => !guesses.includes(e))];
+  const row = (e: Entry) => (
+    <Btn
+      key={e.id}
+      aria-pressed={entry?.id === e.id}
+      onClick={() => { setEntry(e); setCreateNew(false); }}
+      className={`flex items-center justify-between gap-3 rounded-xl px-3 py-3 text-left font-bold ${entry?.id === e.id ? "bg-cardhi ring-2 ring-inset ring-gold" : "bg-card"}`}
+    >
+      <span className="min-w-0 truncate">{e.name}</span>
+      {e.claimed ? (
+        <span className="shrink-0 text-[10px] text-orange">CLAIMED · ADMIN WILL CHECK</span>
+      ) : (
+        e.years.length > 0 && <span className="shrink-0 text-xs font-semibold text-muted">Last raced {e.years[0]}</span>
+      )}
+    </Btn>
+  );
 
   async function submit() {
     setBusy(true);
@@ -124,43 +145,49 @@ function JoinForm({ accountName }: { accountName: string | null }) {
       <h1 className="hud-title text-4xl">RACING TONIGHT?</h1>
       <div className="grid grid-cols-2 gap-3">
         <Btn className={racing === true ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => setRacing(true)}>Yes, I&apos;m racing</Btn>
-        <Btn className={racing === false ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => { setRacing(false); setEntry(null); }}>No, just betting</Btn>
+        <Btn className={racing === false ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => { setRacing(false); setEntry(null); setCreateNew(false); }}>No, just betting</Btn>
       </div>
 
       {racing === true && !createNew && (
         <div className="flex flex-col gap-2">
-          <label className="label" htmlFor="search">FIND YOUR NAME</label>
-          <input id="search" className="input" placeholder="Search the racer list" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <h2 className="font-display text-xl">Raced before? Find your name</h2>
+          <p className="text-sm text-muted">Your past results and Kart IQ come with it.</p>
+          <input id="search" aria-label="Find your name" className="input" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
           <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
-            {filtered.map((e) => (
-              <Btn
-                key={e.id}
-                onClick={() => setEntry(e)}
-                className={`flex items-center justify-between rounded-xl px-3 py-3 text-left font-bold ${entry?.id === e.id ? "bg-cardhi ring-2 ring-gold" : "bg-card"}`}
-              >
-                {e.name}
-                {e.claimed && <span className="text-[10px] text-orange">ALREADY CLAIMED · ADMIN WILL CHECK</span>}
-              </Btn>
-            ))}
-            {list && filtered.length === 0 && <p className="text-sm text-muted">No match.</p>}
+            {filtered.map(row)}
+            {list && filtered.length === 0 && <p className="text-sm text-muted">No match. Try just your first name.</p>}
           </div>
-          <Btn className="text-sm font-bold text-cyan underline" onClick={() => { setCreateNew(true); setEntry(null); }}>
-            Not on the list?{accountName ? ` Join as ${accountName}` : " Create new"}
+          <Btn className="btn-ghost mt-1 h-auto min-h-[56px] flex-col !gap-0 py-2" onClick={() => { setCreateNew(true); setEntry(null); }}>
+            First time racing?
+            <span className="text-xs font-semibold text-muted">Or can&apos;t find your name</span>
           </Btn>
         </div>
       )}
 
-      {racing === true && createNew && !askName && (
-        <div className="flex flex-col gap-1 rounded-xl bg-card p-3 text-sm">
-          <span>You&apos;ll join as a new racer: <b>{accountName}</b>. Race marshals will soon approve your entry.</span>
-          <Btn className="text-left text-muted underline" onClick={() => setCreateNew(false)}>Back to the list</Btn>
+      {racing === true && createNew && (
+        <div className="flex flex-col gap-3">
+          <h2 className="font-display text-xl">First time racing</h2>
+          {askName ? (
+            <div>
+              <label className="label" htmlFor="name">YOUR NAME</label>
+              <input id="name" className="input" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Niamh" />
+            </div>
+          ) : (
+            <p className="rounded-xl bg-card p-3 text-sm">You&apos;ll join as a new racer: <b>{accountName}</b>.</p>
+          )}
+          {guesses.length > 0 && (
+            <div className="flex flex-col gap-1 rounded-xl border-2 border-orange p-3">
+              <p className="mb-1 text-sm font-bold text-orange">Raced before? Tap your name if it&apos;s here:</p>
+              {guesses.map(row)}
+            </div>
+          )}
+          <Btn className="self-start text-sm font-bold text-cyan underline" onClick={() => setCreateNew(false)}>Back to the list</Btn>
         </div>
       )}
-      {askName && (racing === false || createNew) && (
-        <div className="flex flex-col gap-2">
+      {askName && racing === false && (
+        <div>
           <label className="label" htmlFor="name">YOUR NAME</label>
           <input id="name" className="input" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Niamh" />
-          {createNew && <Btn className="text-left text-sm text-muted underline" onClick={() => setCreateNew(false)}>Back to the list</Btn>}
         </div>
       )}
 
