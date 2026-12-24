@@ -1,6 +1,8 @@
 import { Avatar } from "@/components/ui";
 import { bracketPages, type BracketPage } from "@/lib/bracketPages";
 import { raceName } from "@/lib/raceName";
+import { finishing, type Finishing } from "@/lib/finishing";
+import { ordinal } from "@/lib/format";
 import { shortName } from "@/lib/shortName";
 import type { PublicState } from "@/lib/state";
 
@@ -18,7 +20,8 @@ const TALL = 4; // more races than this in a round and it takes two columns
 /**
  * The whole bracket on one screen, left to right: heats, then each round up to the final.
  * No lines between races, because every round is a fresh random draw. Rounds that aren't
- * drawn yet are greyed out. Finished races show places 1 to 4, with whoever is out greyed out. Sizes follow the space there is, so nothing is cut off.
+ * drawn yet are greyed out. Finished races show places 1 to 4, with whoever is out greyed out
+ * and their final place on the right once the round is finished. Sizes follow the space there is, so nothing is cut off.
  */
 export function TvBracket({ board }: { board: PublicState }) {
   const pages = bracketPages(board.rounds);
@@ -28,6 +31,7 @@ export function TvBracket({ board }: { board: PublicState }) {
     const half = Math.ceil(p.count / 2);
     return p.count > TALL ? [all.slice(0, half), all.slice(half)] : [all];
   });
+  const places = finishing(board).of;
   const wide = columns.flat().length;
   const tallest = Math.max(...columns.flat().map((c) => c.length));
   // Under the round's heading, each race is a heading and 4 names.
@@ -45,7 +49,7 @@ export function TvBracket({ board }: { board: PublicState }) {
               <div className="flex min-h-0 flex-1 gap-1.5 px-1.5">
                 {columns[r].map((list) => (
                   <div key={list[0]} className="flex min-w-0 flex-1 flex-col justify-around">
-                    {list.map((i) => <RaceBox key={i} board={board} page={page} number={r + 1} i={i} final={r === pages.length - 1} photo={tallest > 4 ? 13 : 18} />)}
+                    {list.map((i) => <RaceBox key={i} board={board} places={places} page={page} number={r + 1} i={i} final={r === pages.length - 1} photo={tallest > 4 ? 13 : 18} />)}
                   </div>
                 ))}
               </div>
@@ -57,7 +61,7 @@ export function TvBracket({ board }: { board: PublicState }) {
   );
 }
 
-function RaceBox({ board, page, number, i, final, photo }: { board: PublicState; page: BracketPage; number: number; i: number; final: boolean; photo: number }) {
+function RaceBox({ board, places, page, number, i, final, photo }: { board: PublicState; places: Finishing["of"]; page: BracketPage; number: number; i: number; final: boolean; photo: number }) {
   const h = page.heatIds && board.heats.find((x) => x.id === page.heatIds![i]);
   const label = raceName({ number, count: page.count }, i).toUpperCase();
   if (!h)
@@ -84,11 +88,13 @@ function RaceBox({ board, page, number, i, final, photo }: { board: PublicState;
       {order.map((id, n) => {
         const racer = board.racers.find((r) => r.id === id);
         const through = done && (final ? n === 0 : n < h.through);
+        const out = !final && places.get(id)?.heatId === h.id ? places.get(id)!.place : null;
         return (
           <div key={id} className={`flex items-center gap-[0.4em] leading-none ${!done ? "font-bold" : through ? "font-extrabold" : "font-semibold text-dim"}`} style={{ height: "var(--row)" }}>
             {done && <span className={`w-[0.7em] shrink-0 text-center font-display ${PLACE[n]} ${through ? "" : "opacity-60"}`}>{n + 1}</span>}
             <span className={`shrink-0 ${done && !through ? "opacity-50" : ""}`}><Avatar user={racer} size={photo} /></span>
-            <span className="min-w-0 flex-1 truncate leading-tight">{shortName(racer?.name ?? "?", done ? 13 : 15)}</span>
+            <span className="min-w-0 flex-1 truncate leading-tight">{shortName(racer?.name ?? "?", out ? 10 : done ? 13 : 15)}</span>
+            {out && <span className="shrink-0 text-[0.85em] font-extrabold text-muted">{ordinal(out)}</span>}
           </div>
         );
       })}

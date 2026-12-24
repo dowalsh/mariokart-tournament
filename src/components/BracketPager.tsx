@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui";
 import { bracketPages, type BracketPage } from "@/lib/bracketPages";
+import { finishing, type Finishing } from "@/lib/finishing";
+import { ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 
 // Where a race is at, in plain words.
@@ -68,6 +70,7 @@ export function BracketPager({ board }: { board: PublicState }) {
     if (i !== at && i >= 0 && i < pages.length) setAt(i);
   };
 
+  const places = finishing(board).of;
   const page = pages[Math.min(at, pages.length - 1)];
   const heats = board.heats.filter((h) => page.heatIds?.includes(h.id));
   const done = heats.filter((h) => h.state === "APPROVED").length;
@@ -96,7 +99,7 @@ export function BracketPager({ board }: { board: PublicState }) {
           <div key={p.key} inert={i !== at} className="w-full shrink-0 snap-start snap-always p-4 pt-3">
             {p.heatIds ? (
               <div className={`grid gap-2.5 ${p.heatIds.length > 2 ? "grid-cols-2" : ""}`}>
-                {p.heatIds.map((id) => <Race key={id} id={id} board={board} onOpen={leave} />)}
+                {p.heatIds.map((id) => <Race key={id} id={id} places={places} board={board} onOpen={leave} />)}
               </div>
             ) : (
               <p className="rounded-2xl border-2 border-dashed border-line2 p-6 text-center text-sm text-muted">
@@ -121,7 +124,7 @@ function Arrow({ to, dir, onClick }: { to?: BracketPage; dir: "back" | "next"; o
 }
 
 /** One race. Opens it in Betting, where it's started and the result goes in. */
-function Race({ id, board, onOpen }: { id: string; board: PublicState; onOpen: () => void }) {
+function Race({ id, board, places, onOpen }: { id: string; places: Finishing["of"]; board: PublicState; onOpen: () => void }) {
   const h = board.heats.find((x) => x.id === id);
   if (!h) return null;
   const [label, cls] = PROGRESS[h.state] ?? PROGRESS.OPEN;
@@ -133,11 +136,13 @@ function Race({ id, board, onOpen }: { id: string; board: PublicState; onOpen: (
       </div>
       {(h.result?.order ?? h.racers.map((x) => x.id)).map((rid, i) => {
         const racer = board.racers.find((u) => u.id === rid);
+        const out = h.label !== "Final" && places.get(rid)?.heatId === h.id ? places.get(rid)!.place : null;
         return (
           <div key={rid} className={`flex items-center gap-1.5 py-0.5 text-sm ${h.result && i < h.through ? "font-extrabold text-ink" : "text-muted"}`}>
             {h.result && <span className="w-3 shrink-0 text-center font-display text-xs">{i + 1}</span>}
             <Avatar user={racer} size={20} />
-            <span className="truncate">{racer?.name}</span>
+            <span className="min-w-0 flex-1 truncate">{racer?.name}</span>
+            {out && <span className="shrink-0 text-xs font-extrabold">{ordinal(out)}</span>}
           </div>
         );
       })}

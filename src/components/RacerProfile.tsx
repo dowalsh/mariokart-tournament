@@ -6,6 +6,8 @@ import { ordinal } from "@/lib/format";
 import { Btn } from "./Btn";
 import { BadgeIcon, LevelIcon } from "./Icons";
 import { KartIqChart } from "./KartIqChart";
+import { useBoard } from "@/lib/client";
+import { racedThisYear, RacerProgress } from "./RacerProgress";
 import { Empty, OffGrid, Sheet } from "./ui";
 
 export const BADGE_NAME: Record<Badge["kind"], string> = {
@@ -24,22 +26,24 @@ function badgeText(b: Badge): string {
 
 /** If they're not racing this year, "Experience: Veteran" and how many they've done. */
 export function Experience({ racer }: { racer: RacerRow }) {
+  const { data: board } = useBoard();
   const n = racer.appearances;
   return (
     <div className="mt-1.5 text-sm text-muted">
-      {!racer.racing && <p className="mb-2 w-fit rounded-md border-[1.5px] border-dashed border-muted px-1.5 py-0.5 text-[11px] font-extrabold tracking-[0.06em]">NOT RACING THIS YEAR</p>}
+      {!racer.racing && !racedThisYear(board, racer.id) && <p className="mb-2 w-fit rounded-md border-[1.5px] border-dashed border-muted px-1.5 py-0.5 text-[11px] font-extrabold tracking-[0.06em]">NOT RACING THIS YEAR</p>}
       <p className="flex items-center gap-1.5"><LevelIcon level={racer.level} /> Experience: <b className="text-ink">{racer.level}</b></p>
       {n > 0 && <p className="mt-1 text-[13px]">{n} prior MK {n === 1 ? "appearance" : "appearances"}</p>}
     </div>
   );
 }
 
-/** Kart IQ, last year, badges and past results. */
+/** This year so far, Kart IQ, last year, badges and past results. */
 export function RacerStats({ racer }: { racer: RacerRow }) {
   const [info, setInfo] = useState<null | "kartIq" | Badge>(null);
   const last = racer.results[0];
   return (
     <div className="flex flex-col gap-5 px-4">
+      <RacerProgress racerId={racer.id} />
       <div className="grid grid-cols-2 gap-2.5">
         <button type="button" aria-label="What is Kart IQ?" onClick={() => setInfo("kartIq")} className="rounded-2xl border border-line bg-card p-3.5 text-left">
           <span className="label flex items-center gap-1.5">

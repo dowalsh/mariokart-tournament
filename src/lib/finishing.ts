@@ -1,0 +1,55 @@
+// Where everyone finished: by the last round they raced in, then by time trial.
+import type { PublicState } from "./state";
+
+type Heat = Pick<PublicState["heats"][number], "id" | "state" | "through" | "suddenDeath"> & {
+  racers: { id: string }[];
+  result: { order: string[] } | null;
+};
+export type FinishingBoard = {
+  rounds: Pick<PublicState["rounds"][number], "number" | "heatIds">[];
+  heats: Heat[];
+  timeTrial: { rows: { racerId: string; ms: number | null }[] };
+};
+
+export type Finishing = {
+  /** Best first, only those whose place is settled. */
+  ranking: { racerId: string; place: number }[];
+  /** `heatId`: the race that knocked them out (or the final). */
+  of: Map<string, { place: number; heatId: string }>;
+  /** Everyone who raced for a place, sudden death included. */
+  total: number;
+};
+
+/**
+ * A round's places are settled once all its races are approved, because its losers are ranked against
+ * each other: fastest time trial first, then place in their race. The final goes by its own result.
+ * Someone put back in by an admin counts from their last round, and so does someone taken out.
+ */
+export function finishing(board: FinishingBoard): Finishing {
+  const heat = (id: string) => board.heats.find((h) => h.id === id);
+  const sudden = board.heats.filter((h) => h.suddenDeath);
+  const rounds = [sudden, ...board.rounds.map((r) => r.heatIds.map(heat).filter((h): h is Heat => !!h))].filter((r) => r.length);
+  const lastRound = new Map<string, number>();
+  rounds.forEach((r, i) => r.forEach((h) => h.racers.forEach((x) => lastRound.set(x.id, i))));
+  // Through sudden death or straight past it, but Round 1 isn't drawn yet: still in, so ahead of those who are out.
+  if (!board.rounds.length) for (const r of board.timeTrial.rows) if (!lastRound.has(r.racerId)) lastRound.set(r.racerId, rounds.length);
+  const ms = new Map(board.timeTrial.rows.map((r) => [r.racerId, r.ms ?? Infinity]));
+  const time = (id: string) => ms.get(id) ?? Infinity;
+
+  const of: Finishing["of"] = new Map();
+  rounds.forEach((races, i) => {
+    if (races.some((h) => h.state !== "APPROVED" || !h.result)) return;
+    const newest = i === rounds.length - 1;
+    const isFinal = races.length === 1 && !races[0].suddenDeath;
+    const out = races
+      .flatMap((h) => h.result!.order.map((id, at) => ({ id, at, heatId: h.id, through: !isFinal && at < h.through })))
+      .filter((x) => lastRound.get(x.id) === i && !(newest && x.through));
+    const still = newest ? races.flatMap((h) => h.racers).length - out.length : 0;
+    const ahead = [...lastRound.values()].filter((n) => n > i).length + still;
+    out
+      .sort((a, b) => (isFinal ? a.at - b.at : (time(a.id) === time(b.id) ? 0 : time(a.id) - time(b.id)) || a.at - b.at || a.id.localeCompare(b.id)))
+      .forEach((x, n) => of.set(x.id, { place: ahead + n + 1, heatId: x.heatId }));
+  });
+  const ranking = [...of].map(([racerId, { place }]) => ({ racerId, place })).sort((a, b) => a.place - b.place);
+  return { ranking, of, total: lastRound.size };
+}

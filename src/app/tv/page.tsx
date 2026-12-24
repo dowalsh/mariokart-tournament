@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { TvBracket } from "@/components/tv/TvBracket";
 import { TvFinale } from "@/components/tv/TvFinale";
+import { TvRankings } from "@/components/tv/TvRankings";
 import { TvLeaders } from "@/components/tv/TvLeaders";
 import { TvSpotlight } from "@/components/tv/TvSpotlight";
 import { TvTicker } from "@/components/tv/TvTicker";
@@ -117,7 +118,7 @@ export default function TvPage() {
                 <div className="font-display text-6xl leading-tight">{euro(board.event.charityCents)}</div>
                 <div className="text-lg font-extrabold">of {euro(board.event.targetCents, { whole: true })}</div>
               </div>
-              <TvLeaders board={board} count={7} big />
+              {board.champion ? <TvRankings board={board} /> : <TvLeaders board={board} count={7} big />}
             </aside>
           ) : !heat ? (
             <aside className="flex min-h-0 flex-col justify-between gap-3">

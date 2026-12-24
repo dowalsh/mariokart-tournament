@@ -24,7 +24,8 @@ export function timeIE(d: Date | string): string {
 }
 
 export function ordinal(n: number): string {
-  return ["1st", "2nd", "3rd", "4th"][n - 1] ?? `${n}th`;
+  const teen = n % 100 > 10 && n % 100 < 14;
+  return `${n}${(!teen && ["", "st", "nd", "rd"][n % 10]) || "th"}`;
 }
 
 /** Longest message a bet can carry. */
