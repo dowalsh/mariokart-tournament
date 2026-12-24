@@ -9,6 +9,7 @@ import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
 import { similarRacers } from "@/lib/names";
 import type { getAdminState, PublicState } from "@/lib/state";
+import * as L from "@/lib/lmsr";
 import { WII_NAME_MAX } from "@/lib/wii";
 
 type Admin = Awaited<ReturnType<typeof getAdminState>>;
@@ -262,13 +263,14 @@ function RoundsTab({ data }: { data: Admin }) {
 
 function Risk({ data }: { data: Admin }) {
   const r = data.risk;
-  const total = r.draftCents + r.unsettledCents + r.projectedLaterCents;
+  const total = r.draftCents + r.unsettledCents + r.customCents + r.projectedLaterCents;
   const pct = Math.min(100, (total / Math.max(1, r.budgetCents)) * 100);
   return (
     <Card title="Risk meter (worst case)">
       <dl className="grid grid-cols-2 gap-y-1 text-sm">
         <dt className="text-muted">This draft round</dt><dd className="text-right font-bold">{euro(r.draftCents)}</dd>
         <dt className="text-muted">Published heats still running</dt><dd className="text-right font-bold">{euro(r.unsettledCents)}</dd>
+        <dt className="text-muted">Custom races still running</dt><dd className="text-right font-bold">{euro(r.customCents)}</dd>
         <dt className="text-muted">Later rounds (default b, estimate)</dt><dd className="text-right font-bold">{euro(r.projectedLaterCents)}</dd>
         <dt className="text-muted">House result so far</dt><dd className={`text-right font-bold ${r.houseSoFarCents < 0 ? "text-orange" : "text-go"}`}>{euro(r.houseSoFarCents)}</dd>
         <dt className="font-bold">Total vs budget</dt><dd className="text-right font-display">{euro(total)} / {euro(r.budgetCents)}</dd>
@@ -508,6 +510,34 @@ function CustomRace({ data, names }: { data: Admin; names: PublicState["event"][
   const total = filled.reduce((s, c) => s + (parseFloat(c) || 0), 0);
   const setAt = <T,>(xs: T[], i: number, v: T) => xs.map((x, j) => (j === i ? v : x));
 
+  // Live house-risk advice (no restriction): worst case from the chances typed, or ratings if blank.
+  // 5% per racer is the guideline; below it the worst case climbs fast.
+  const GUIDE = 0.05;
+  const ratingOf = (id: string) => data.racerList.find((r) => r.id === id)?.rating ?? 5;
+  const allChances = filled.length === ids.length && filled.every((c) => parseFloat(c) > 0);
+  const weights = picked.length === ids.length && picked.length >= 2
+    ? (allChances ? chances.slice(0, ids.length).map((c) => parseFloat(c)) : filled.length === 0 ? ids.map(ratingOf) : null)
+    : null;
+  const W = weights ? weights.reduce((s, x) => s + x, 0) : 0;
+  const worstCents = weights && b > 0 ? Math.round(L.worstCaseFromRatings(b, weights) * 100) : null;
+  const under = weights ? ids.filter((_, i) => weights[i] / W < GUIDE - 1e-9) : [];
+  const guideCents = (() => {
+    if (!weights || !under.length || !(b > 0)) return null;
+    // Same race with everyone lifted to at least 5% (the rest scaled down to fit).
+    let p = weights.map((w) => w / W);
+    for (let k = 0; k < 10; k++) {
+      const low = p.map((x) => x < GUIDE);
+      const rest = p.reduce((s, x, i) => s + (low[i] ? 0 : x), 0);
+      const nLow = low.filter(Boolean).length;
+      p = p.map((x, i) => (low[i] ? GUIDE : (x * (1 - GUIDE * nLow)) / rest));
+      if (p.every((x) => x >= GUIDE - 1e-9)) break;
+    }
+    return Math.round(L.worstCaseFromRatings(b, p) * 100);
+  })();
+  const r = data.risk;
+  const riskNow = r.draftCents + r.unsettledCents + r.customCents + r.projectedLaterCents;
+  const nameOf = (id: string) => list.find((x) => x.id === id)?.name ?? "?";
+
   async function create(place: "WII1" | "WII2" | "UP_NEXT") {
     const useChances = !noBets && filled.length > 0;
     await run(
@@ -591,6 +621,23 @@ function CustomRace({ data, names }: { data: Admin; names: PublicState["event"][
               ? "Give every racer a chance, or leave them all blank."
               : `Chances add up to ${total}%${Math.abs(total - 100) > 0.5 ? ", so they'll be scaled to 100%" : ""}.`}
         </p>
+      )}
+      {!noBets && worstCents != null && (
+        <div className="mb-3 rounded-lg bg-card p-2 text-xs">
+          <div className="flex justify-between">
+            <span className="text-muted">Max house loss on this race</span>
+            <b className={under.length ? "text-orange" : "text-ink"}>{euro(worstCents)}</b>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted">Risk meter after adding it</span>
+            <b className={riskNow + worstCents > r.budgetCents ? "text-pink" : "text-ink"}>{euro(riskNow + worstCents)} / {euro(r.budgetCents)}</b>
+          </div>
+          {under.length > 0 && guideCents != null && (
+            <p className="mt-1 text-orange">
+              {under.map(nameOf).join(", ")} {under.length === 1 ? "is" : "are"} under the 5% guideline. At 5% each, the max loss would be {euro(guideCents)}.
+            </p>
+          )}
+        </div>
       )}
       <div className="mb-3 flex items-center gap-4">
         <label className="flex items-center gap-2 text-sm">
