@@ -54,7 +54,7 @@ async function buildPublicState() {
     bets: { where: { status: { in: ["OPEN" as const, "WON" as const, "LOST" as const] } } },
     results: { where: { superseded: false }, include: { votes: true } },
   };
-  const [ev, charity, users, racerRows, rounds, customHeats, events, shouts] = await Promise.all([
+  const [ev, charity, users, racerRows, rounds, customHeats, events] = await Promise.all([
     getEvent(),
     charityCents(),
     prisma.user.findMany({ where: { status: { not: "REJECTED" } }, select: { ...userSelect, racerListEntryId: true } }),
@@ -71,12 +71,6 @@ async function buildPublicState() {
       where: { type: { in: ["bet", "result_approved", "result_submitted", "lock", "result_edited"] } },
       orderBy: { createdAt: "desc" },
       take: 30,
-    }),
-    prisma.shout.findMany({
-      where: { deletedAt: null },
-      orderBy: { createdAt: "desc" },
-      take: 15,
-      include: { user: { select: { displayName: true } } },
     }),
   ]);
   const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "Someone";
@@ -191,7 +185,6 @@ async function buildPublicState() {
       }
       return { id: e.id, kind: e.type === "bet" ? "bet" : "result", text, at: e.createdAt };
     }),
-    ...shouts.map((s) => ({ id: s.id, kind: "shout", text: `📣 ${s.user.displayName}: ${s.text}`, at: s.createdAt })),
   ]
     .sort((a, b) => +new Date(b.at) - +new Date(a.at))
     .slice(0, 30);
@@ -330,7 +323,7 @@ export async function getUserBets(userId: string) {
 // ---------- admin ----------
 
 export async function getAdminState() {
-  const [ev, users, list, topUps, rounds, cashOuts, events, shouts, openBets, messageBets] = await Promise.all([
+  const [ev, users, list, topUps, rounds, cashOuts, events, openBets, messageBets] = await Promise.all([
     getEvent(),
     prisma.user.findMany({ orderBy: { createdAt: "asc" }, include: { racerListEntry: true } }),
     prisma.racerListEntry.findMany({ orderBy: { name: "asc" } }),
@@ -338,7 +331,6 @@ export async function getAdminState() {
     prisma.round.findMany({ orderBy: { number: "asc" }, include: { heats: { orderBy: { number: "asc" } } } }),
     prisma.cashOut.findMany({ orderBy: { createdAt: "asc" } }),
     prisma.timelineEvent.findMany({ orderBy: { createdAt: "desc" }, take: 400 }),
-    prisma.shout.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
     prisma.bet.findMany({ where: { status: "OPEN" }, select: { id: true, heatId: true } }),
     prisma.bet.findMany({
       where: { message: { not: null }, messageDeletedAt: null },
@@ -464,10 +456,7 @@ export async function getAdminState() {
       at: e.createdAt,
       betOpen: e.type === "bet" && openBetIds.has(((e.payload ?? {}) as { betId?: string }).betId ?? ""),
     })),
-    messages: [
-      ...messageBets.map((b) => ({ id: b.id, kind: "bet" as const, name: name(b.userId), text: b.message!, at: b.createdAt })),
-      ...shouts.map((s) => ({ id: s.id, kind: "shout" as const, name: name(s.userId), text: s.text, at: s.createdAt })),
-    ].sort((a, b) => +b.at - +a.at),
+    messages: messageBets.map((b) => ({ id: b.id, name: name(b.userId), text: b.message!, at: b.createdAt })),
     openBetCount: openBets.length,
   };
 }

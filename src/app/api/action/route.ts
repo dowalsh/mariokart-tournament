@@ -67,7 +67,6 @@ export async function POST(req: Request) {
       case "cashOut": await E.cashOut(a, body.donateCents, body.revolut); break;
       case "markPaid": await E.markPaid(a, body.cashOutId); break;
       case "deleteMessage": await E.deleteMessage(a, String(body.betId ?? "")); break;
-      case "deleteShout": await E.deleteShout(a, body.id); break;
       default: return NextResponse.json({ error: "Unknown action" }, { status: 400 });
     }
     invalidatePublicState();

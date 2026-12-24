@@ -278,7 +278,7 @@ model CashOut {
   paidById    String?
 }
 
-// Old standalone shout-outs. New messages come with a bet (Bet.message); these are kept and still shown.
+// Old standalone shout-outs. No longer used or shown; messages come with a bet (Bet.message).
 model Shout {
   id        String    @id @default(cuid())
   userId    String

@@ -1026,7 +1026,7 @@ function NightTab({ data, charityCents }: { data: Admin; charityCents: number })
         {data.messages.map((s) => (
           <div key={s.id} className="flex items-center justify-between border-b border-line py-1.5 text-sm">
             <span><b>{s.name}:</b> {s.text}</span>
-            <Btn className="text-xs text-pink underline" onClick={() => quiet(run(s.kind === "bet" ? "deleteMessage" : "deleteShout", s.kind === "bet" ? { betId: s.id } : { id: s.id }, "Removed"))}>Delete</Btn>
+            <Btn className="text-xs text-pink underline" onClick={() => quiet(run("deleteMessage", { betId: s.id }, "Removed"))}>Delete</Btn>
           </div>
         ))}
       </Card>
@@ -1081,7 +1081,7 @@ function ResetCard({ data, charityCents }: { data: Admin; charityCents: number }
             {euro(owed)} in balances and the {euro(charityCents)} raised.
           </p>
           <p><b className="text-ink">Unapproved:</b> everyone, admins too. You can still open this panel to approve yourself and the others.</p>
-          <p><b className="text-ink">Kept:</b> racer names and ratings, accounts, roles, photos, settings and old shout-outs.</p>
+          <p><b className="text-ink">Kept:</b> racer names and ratings, accounts, roles, photos and settings.</p>
         </div>
         <label className="label" htmlFor="reset-word">TYPE RESET TO CONFIRM</label>
         <input

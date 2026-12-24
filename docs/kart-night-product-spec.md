@@ -205,7 +205,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J16. Night over:** the admin taps Night over (it warns if any bets are still open and offers "Refund all open bets"). Every user's balance button becomes Cash out → the donate dialog → Confirm. The donation goes to the charity at once, and the rest goes onto the admin payout list. The admin pays and taps Paid.
 
-**J16b. Admin: reset the night:** Night tab → RESET → type RESET → Reset. Deletes every bet, round, race, result, top-up, payout, ledger entry and timeline entry, so balances and the charity total go to €0. The night goes back to pre-race and everyone approved goes back to the sign-up queue, admins included; roles stay, so an admin can still open the panel and approve themselves. Racers (names, ratings), accounts, photos, old shout-outs and settings stay; bet messages go with their bets. A racer's old link is offered again on approval. Can't be undone.
+**J16b. Admin: reset the night:** Night tab → RESET → type RESET → Reset. Deletes every bet, round, race, result, top-up, payout, ledger entry and timeline entry, so balances and the charity total go to €0. The night goes back to pre-race and everyone approved goes back to the sign-up queue, admins included; roles stay, so an admin can still open the panel and approve themselves. Racers (names, ratings), accounts, photos and settings stay; bet messages go with their bets. A racer's old link is offered again on approval. Can't be undone.
 
 **J17. TV:** open the fixed URL on the TV and leave it running.
 
@@ -313,7 +313,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - A bet can carry an optional message, up to 80 characters. There's no way to post a message without a bet, so none can be sent in pre-race.
 - Bets and their messages appear in the TV's bottom ticker, in a thread on the heat's card (oldest first, last 3 shown until opened up), and in the **Feed** tab (every heat, newest first).
 - Admins can take a message down (Night tab). The bet stands. Voiding a bet doesn't remove its message from the thread or the Feed.
-- Shout-outs sent before this change are kept, and still show on the ticker and in the Feed.
+- Shout-outs sent before this change no longer show anywhere.
 
 ## 13. To confirm in final review
 

@@ -1099,7 +1099,7 @@ export const RESET_WORD = "RESET";
  * payout and ledger entry goes, so all balances and the charity total are €0.
  * Everyone approved goes back to the sign-up queue, admins included. Admins
  * keep their role, which is what opens the admin panel, so they can approve
- * people again. Accounts, photos, roles, racers, settings and old shout-outs stay;
+ * people again. Accounts, photos, roles, racers, and settings stay;
  * bet messages go with their bets.
  */
 export async function resetNight(actor: User, confirm: string) {
@@ -1176,12 +1176,6 @@ export async function markPaid(actor: User, cashOutId: string) {
 export async function deleteMessage(actor: User, betId: string) {
   requireAdmin(actor);
   await prisma.bet.update({ where: { id: betId }, data: { messageDeletedAt: new Date() } });
-}
-
-/** Standalone shout-outs can't be posted any more, but old ones can still be taken down. */
-export async function deleteShout(actor: User, id: string) {
-  requireAdmin(actor);
-  await prisma.shout.update({ where: { id }, data: { deletedAt: new Date() } });
 }
 
 // ---------- invariants (spec 12) ----------
