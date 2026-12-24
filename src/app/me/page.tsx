@@ -165,7 +165,7 @@ export default function MePage() {
       </Sheet>
 
       <Sheet open={cashOpen} onClose={() => setCashOpen(false)} title="Cash out">
-        <p className="mb-3 text-muted">How much of your {euro(u.balanceCents)} would you like to donate to the charity?</p>
+        <p className="mb-3 text-muted">Optional charity donation</p>
         <div className="mb-3 grid grid-cols-3 gap-2">
           {[["None", 0], ["Half", Math.floor(u.balanceCents / 2)], ["All", u.balanceCents]].map(([l, v]) => (
             <Btn key={l as string} className={donate === v ? "btn-gold" : "btn-ghost"} onClick={() => setDonate(v as number)}>{l}</Btn>
