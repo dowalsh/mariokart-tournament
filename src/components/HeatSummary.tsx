@@ -21,7 +21,7 @@ export function MoneyTotal({ heat }: { heat: HeatView }) {
 }
 
 /** The top of a race on the ALL tab: who's racing (in finishing order once it's final) and how much money is on it.
- *  Exactly the same open or folded, so a second tap in the same spot undoes the first. */
+ *  Open, the line-up is in the card below, so it goes from here. The rest stays put, so a second tap on the triangle folds it. */
 export function HeatSummary({ heat, board, myRacerId, open, onToggle }: { heat: HeatView; board: PublicState; myRacerId?: string | null; open: boolean; onToggle: () => void }) {
   const wii = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? board.event.wiiNames[heat.wiiSlot] : null;
   const order = heat.state === "APPROVED" ? heat.result?.order : undefined;
@@ -47,18 +47,20 @@ export function HeatSummary({ heat, board, myRacerId, open, onToggle }: { heat: 
           <FoldArrow open={open} className="text-muted" />
         </span>
       </span>
-      <span className="grid w-full grid-cols-2 gap-x-3 gap-y-1.5">
-        {(order ?? heat.racers.map((r) => r.id)).map((id, i) => {
-          const u = board.racers.find((x) => x.id === id);
-          return (
-            <span key={id} className="flex min-w-0 items-center gap-2">
-              {order && <span className={`w-4 shrink-0 text-center font-display text-lg italic leading-none ${rankColor[i]}`}>{i + 1}</span>}
-              <Avatar user={u} size={24} />
-              <span className={`truncate text-sm font-bold ${id === myRacerId ? "text-pinksoft" : ""}`}>{u?.name ?? "?"}</span>
-            </span>
-          );
-        })}
-      </span>
+      {!open && (
+        <span className="grid w-full grid-cols-2 gap-x-3 gap-y-1.5">
+          {(order ?? heat.racers.map((r) => r.id)).map((id, i) => {
+            const u = board.racers.find((x) => x.id === id);
+            return (
+              <span key={id} className="flex min-w-0 items-center gap-2">
+                {order && <span className={`w-4 shrink-0 text-center font-display text-lg italic leading-none ${rankColor[i]}`}>{i + 1}</span>}
+                <Avatar user={u} size={24} />
+                <span className={`truncate text-sm font-bold ${id === myRacerId ? "text-pinksoft" : ""}`}>{u?.name ?? "?"}</span>
+              </span>
+            );
+          })}
+        </span>
+      )}
     </button>
   );
 }
