@@ -1084,7 +1084,7 @@ function NightTab({ data, charityCents }: { data: Admin; charityCents: number })
       </Card>
       <Card title="Night over">
         {over ? (
-          <p className="text-go">The night is over. Everyone can cash out from My bets.</p>
+          <p className="text-go">The night is over. Everyone can cash out from the Me tab.</p>
         ) : (
           <>
             <p className="mb-3 text-sm text-muted">Ends betting for good. Everything stays viewable, and everyone gets a Cash out button.</p>
