@@ -309,6 +309,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Custom races** (Race controls under the heat, or Admin → Races): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from Kart IQ), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
 - **Custom race house risk (23/12):** no restriction on the chances. As the admin fills in the form, it shows the race's max house loss (b × ln(1 / smallest opening pair price)) and the risk meter total after adding it. Custom races with betting count on the risk meter until approved.
 - **Cash-out** (only after Night over, once per person) asks for a **Revolut handle** unless they donate everything. No cash option. It's saved to their profile and shown, with a copy button, on the admin payout list.
+- **Cash-out banner:** once the night is over, everyone with money left sees a banner on every phone screen, linking to Me. It goes once they've cashed out.
 
 ### 7.4 Pre-race mode (added 20/12; now split into pre-event and time trials, see 7.7)
 

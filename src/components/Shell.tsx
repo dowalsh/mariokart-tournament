@@ -5,6 +5,7 @@ import { useBoard, useMe } from "@/lib/client";
 import { beforeNight, BETTING_OPENS } from "@/lib/phase";
 import { euro } from "@/lib/format";
 import { LinkBtn } from "./Btn";
+import { CashOutBanner } from "./CashOutBanner";
 import { CoinIcon, FaceIcon, HelmetIcon } from "./Icons";
 import { RaceBanner } from "./RaceBanner";
 import { TestBanner } from "./TestBanner";
@@ -78,6 +79,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <RaceBanner />
+        <CashOutBanner />
         <TimeTrialBanner />
       </div>
       {board && beforeNight(board.event.status) && (
