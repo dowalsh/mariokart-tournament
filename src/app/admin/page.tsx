@@ -218,7 +218,7 @@ function TestRun({ data }: { data: Admin }) {
       <Confirm
         open={end}
         title="End the test?"
-        body={`Deletes every race, bet, time and cash-out from the test, and puts bet money back. Goes back to ${PHASE[data.event.testFrom].toLowerCase()}. Sign-ups, top-ups and photos stay.`}
+        body={`Deletes every race, bet, time, cash-out and comment from the test, and puts bet money back. Goes back to ${PHASE[data.event.testFrom].toLowerCase()}. Sign-ups, top-ups and photos stay.`}
         confirmLabel="End test"
         onClose={() => setEnd(false)}
         onConfirm={() => quiet(run("endTest", {}, "Test cleared").then(() => setEnd(false)))}
@@ -425,7 +425,7 @@ function ResetCard({ data, charityCents }: { data: Admin; charityCents: number }
         <div className="mb-4 space-y-3 text-sm text-muted">
           <p><b className="text-pink">This can&apos;t be undone.</b></p>
           <p>
-            <b className="text-ink">Deleted:</b> all bets and their messages, time trials, rounds, races, results, top-ups, payouts and history. That includes{" "}
+            <b className="text-ink">Deleted:</b> all bets and their messages, time trials, rounds, races, results, top-ups, payouts, comments and history. That includes{" "}
             {euro(owed)} in balances and the {euro(charityCents)} raised.
           </p>
           <p><b className="text-ink">Unapproved:</b> everyone, admins too. You can still open this panel to approve yourself and the others.</p>

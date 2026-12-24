@@ -141,6 +141,7 @@ model User {
   topUps       TopUpRequest[]
   cashOut      CashOut?
   shouts       Shout[]
+  comments     Comment[]
   votes        ResultVote[]
 
   @@index([status])
@@ -340,6 +341,18 @@ model CashOut {
   createdAt   DateTime  @default(now())
   paidAt      DateTime?
   paidById    String?
+}
+
+// Feedback on the night, left after cashing out. Private ones are only for Dylan (lib/comments.ts).
+model Comment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  private   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // Old standalone shout-outs. No longer used or shown; messages come with a bet (Bet.message).

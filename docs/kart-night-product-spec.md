@@ -146,7 +146,7 @@ Three tabs (24/12): **Betting** (Place bets, See bets, Leaderboard), **Racing** 
 | Racing: Bracket | All rounds and heats, each marked Not started, Started, Result to confirm or Finished. Tapping a heat opens it in Place bets, where it's started and the result goes in |
 | Racing: Racers | Everyone who has ever raced: last year's place (default sort) and Kart IQ. Tap a heading to sort. "Racing this year" filter, off by default (7.6) |
 | Betting: Leaderboard | Everyone, highest first, by current balance (default) or by betting profit: payouts minus stakes on settled bets. Admin → Night → Settings picks one; phones and the TV both follow it |
-| Me | Your own racer profile, with Edit on the photo, plus balance, top up, cash out and balance history |
+| Me | Your own racer profile, with Edit on the photo, plus balance, top up, cash out (then comments on the night, 7.9) and balance history |
 | Profile | Tap any name or photo. Racer stats only, never balance or bets (7.6) |
 | Marshal extras | Unlock and Approve buttons inline on Now |
 | Admin panel | Shared queue (sign-ups with the €25 prompt, top-ups). Racer list with an editable Kart IQ each, and matching sign-ups to past racers. Round publishing: draft heats, edit, b slider with the risk meter, Publish. Up next / Wii 1 / Wii 2 assignment. Results queue. Timeline (see 9). Void bet. Adjustments with a note. Roles. Settings (Revolut link, target, risk budget, leaderboard ranking, stake buttons). Freeze all / Refund all. Night over and the payout list with Paid buttons. Negative-balance flags |
@@ -357,7 +357,15 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Admin → Night → Test run:** type a number of racers. Real racers in the draw count first; the rest are past racers nobody has signed up as, picked at random, treated as signed up and shown as "T: Name". Each gets a made-up time from 1:40 to 2:30. Real racers set their own.
 - It only starts before the night, with no times, races, bets or cash-outs yet. Drafts are thrown away. Every screen, the TV included, shows a TEST RUN banner.
 - Someone who really signs up as a pretend racer takes them over, without the made-up time.
-- **End test** deletes every race, bet, time, correction and cash-out, takes their entries out of the ledger, and goes back to the phase it started from. Sign-ups, top-ups, adjustments, Kart IQs, photos and past results stay. RESET ends a test too.
+- **End test** deletes every race, bet, time, correction, cash-out and comment, takes their entries out of the ledger, and goes back to the phase it started from. Sign-ups, top-ups, adjustments, Kart IQs, photos and past results stay. RESET ends a test too.
+
+### 7.9 Comments on the night (added 24/12)
+
+- Cashing out lands on **How was MK26?** (`/comments`): a comment box at the top, then everyone's comments and every cash-out donation (name and amount), newest first. It's also linked from Me once the night is over, for people with nothing to cash out.
+- Approved people can post once the night is over, as often as they like, up to 500 characters. Anyone can read.
+- **Private to Dylan:** only Dylan and the writer ever get it from the server. Other admins and marshals don't, and it isn't in the history. Dylan is whoever `ADMIN_EMAILS` names, so keep that to his email alone.
+- People can delete their own comments; admins can delete public ones.
+- **End test** and **RESET** delete all comments.
 
 ## 13. To confirm in final review
 

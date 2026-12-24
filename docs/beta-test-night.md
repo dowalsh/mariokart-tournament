@@ -142,6 +142,7 @@ the qualifiers in heat order (Heat 1's top 2 with Heat 2's top 2, and so on).
 - [ ] 10.2 Admin → Night → Night over. **Expect:** a warning that bets are still open, with a "Refund all open bets" button. Use it, then confirm Night over.
 - [ ] 10.3 Each user opens Me → Cash out. Try None, Half and All, and the slider. **Expect:** unless they donate everything, they must enter a Revolut handle (`@name`, `name` or a revolut.me link all work). The donation adds to the charity total straight away, and the rest lands on the admin payout list.
 - [ ] 10.3b Admin → To do → Cash-outs to pay. **Expect:** each person's Revolut handle shows beside them, and tapping it copies it. It's also on their row in People.
+- [ ] 10.3c After Confirm. **Expect:** the How was MK26? page, with your donation in the feed. Post one comment, and one with Private to Dylan ticked. Another person (an admin too) sees only the first; Dylan sees both.
 - [ ] 10.4 Admin → To do → Cash-outs to pay → Paid. **Expect:** that balance becomes €0.00, and you can't cash out twice.
 - [ ] 10.4b Before Night over, check there's no Cash out button anywhere. **Expect:** cash-out only appears after Night over.
 - [ ] 10.5 Ledger check one last time. **Expect:** Balanced: Yes, with the charity total matching the TV.

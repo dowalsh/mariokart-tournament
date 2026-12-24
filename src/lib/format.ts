@@ -30,6 +30,9 @@ export function ordinal(n: number): string {
 /** Longest message a bet can carry. */
 export const MESSAGE_MAX = 80;
 
+/** Longest comment on the night. */
+export const COMMENT_MAX = 500;
+
 export const LINE_LABEL = { WIN: "Win", PROGRESS: "Progress", ELIMINATED: "Eliminated" } as const;
 
 /** "Betting opens at 20:00" (adds the date if it isn't today). */

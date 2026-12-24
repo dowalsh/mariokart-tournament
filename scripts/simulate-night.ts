@@ -3,6 +3,7 @@
 import { loadKartIqs } from "../src/lib/kartIqDb";
 import { getRacers } from "../src/lib/racers";
 import { assertLocalDb, E, prisma, seedPeople, wipe } from "./_common";
+import { getComments } from "../src/lib/comments";
 import { getFeed } from "../src/lib/feed";
 import * as L from "../src/lib/lmsr";
 
@@ -162,11 +163,12 @@ async function testRunCheck(me: Account, bettor: Account, linked: Account) {
   await E.nightOver(me);
   await E.cashOut(await u(bettor.id), 100, "@someone");
   await E.markPaid(me, (await prisma.cashOut.findFirstOrThrow()).id);
+  await E.addComment(await u(bettor.id), "Test comment", false);
   await invariants("during the test");
   await expectError(E.endTest(bettor), "only admins end a test");
   await E.endTest(me);
   await invariants("after the test");
-  check((await prisma.heat.count()) + (await prisma.bet.count()) + (await prisma.timeTrial.count()) + (await prisma.cashOut.count()) + (await prisma.round.count()) === 0, "races, bets, times and cash-outs are gone");
+  check((await prisma.heat.count()) + (await prisma.bet.count()) + (await prisma.timeTrial.count()) + (await prisma.cashOut.count()) + (await prisma.round.count()) + (await prisma.comment.count()) === 0, "races, bets, times, cash-outs and comments are gone");
   check((await E.getEvent()).status === "SETUP" && !(await board()).event.test, "back to the phase it started from");
   check((await u(bettor.id)).balanceCents === 1000 + 1000, "bet money is back, and the real top-up stays");
   check((await u(late.id)).status === "APPROVED" && (await u(late.id)).racerListEntryId === swap, "the real sign-up stays");
@@ -453,6 +455,29 @@ async function main() {
   await invariants("at the end");
   const finalCharity = await charity();
 
+  console.log("10b. Comments");
+  const [writer, helper] = bettors;
+  await prisma.user.update({ where: { id: helper.id }, data: { role: "ADMIN" } });
+  const otherAdmin = await u(helper.id);
+  await E.addComment(writer, "  Great night  ", false);
+  await E.addComment(writer, "Secret for Dylan", true);
+  await expectError(E.addComment(writer, "   ", false), "an empty comment is refused");
+  await expectError(E.addComment(writer, "x".repeat(501), false), "501 characters is refused");
+  const secret = await prisma.comment.findFirstOrThrow({ where: { private: true } });
+  const sees = async (v: Parameters<typeof getComments>[0]) => JSON.stringify(await getComments(v, 1000)).includes("Secret for Dylan");
+  check(await sees({ id: admin.id, isDylan: true }), "Dylan sees a private comment");
+  check(await sees({ id: writer.id, isDylan: false }), "so does whoever wrote it");
+  check(!(await sees({ id: otherAdmin.id, isDylan: false })), "another admin doesn't");
+  check(!(await sees(null)), "nor does someone signed out");
+  const { getAdminState } = await import("../src/lib/state");
+  check(!JSON.stringify(await getAdminState()).includes("Secret for Dylan"), "it isn't in the admin panel's data");
+  await expectError(E.deleteComment(otherAdmin, secret.id, false), "another admin can't delete it");
+  await expectError(E.deleteComment(racers[0], (await prisma.comment.findFirstOrThrow({ where: { private: false } })).id, false), "nobody deletes someone else's comment");
+  const all = await getComments(null, 1000);
+  check(all.items.some((i) => i.text === "Great night"), "everyone sees a public one");
+  check(all.items.reduce((s, i) => s + i.donatedCents, 0) === donated && all.items.filter((i) => i.donatedCents).length === (await prisma.cashOut.count({ where: { donateCents: { gt: 0 } } })), "every donation is in the feed");
+  await prisma.user.update({ where: { id: helper.id }, data: { role: "USER" } });
+
   console.log("11. Reset");
   const usersBefore = await prisma.user.findMany({ orderBy: { id: "asc" } });
   const list = async () => JSON.stringify(await prisma.racerListEntry.findMany({ orderBy: { id: "asc" } }));
@@ -464,7 +489,7 @@ async function main() {
   await E.resetNight(admin, "RESET");
   const left = await Promise.all([
     prisma.bet.count(), prisma.heat.count(), prisma.round.count(), prisma.result.count(), prisma.resultVote.count(),
-    prisma.topUpRequest.count(), prisma.cashOut.count(), prisma.ledgerEntry.count(),
+    prisma.topUpRequest.count(), prisma.cashOut.count(), prisma.ledgerEntry.count(), prisma.comment.count(),
   ]);
   check(left.every((n) => n === 0), "bets, races, results, top-ups, payouts and ledger are gone");
   const after = await prisma.user.findMany({ orderBy: { id: "asc" } });

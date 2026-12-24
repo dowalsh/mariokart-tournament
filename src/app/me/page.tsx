@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Btn, LinkBtn, Loading, usePending } from "@/components/Btn";
 import { PhotoCapture } from "@/components/PhotoCapture";
@@ -19,6 +20,7 @@ const LEDGER_LABEL: Record<string, string> = {
 const err = (e: unknown) => toast.err(e instanceof ApiError ? e.message : "Something went wrong.");
 
 export default function MePage() {
+  const router = useRouter();
   const { data } = useMe();
   const { data: board } = useBoard();
   const { data: racers } = useRacers();
@@ -75,6 +77,7 @@ export default function MePage() {
             {me.cashOut.paidAt ? "Paid out. Thanks!" : `${euro(me.cashOut.payoutCents)} is on the admin's payout list.`}
           </p>
         )}
+        {nightOver && <LinkBtn href="/comments" className="btn-ghost mt-3 flex w-full items-center justify-center">How was MK26? Leave a comment</LinkBtn>}
       </div>
 
       {u.status === "APPROVED" && !nightOver && (
@@ -146,6 +149,7 @@ export default function MePage() {
         <label className="label" htmlFor="donate">DONATE {euro(donate)}</label>
         <input id="donate" type="range" min={0} max={u.balanceCents} step={10} value={donate} onChange={(e) => setDonate(Number(e.target.value))} className="mb-4 w-full accent-[#FFD23D]" />
         <p className="mb-3 text-sm">You get <b className="font-display text-go">{euro(u.balanceCents - donate)}</b> back on Revolut.</p>
+        {donate > 0 && <p className="mb-3 text-sm text-muted">Your name and donation will show in the comments.</p>}
         {donate < u.balanceCents && (
           <>
             <label className="label" htmlFor="revolut">YOUR REVOLUT HANDLE</label>
@@ -164,7 +168,7 @@ export default function MePage() {
           className="btn-gold w-full"
           disabled={donate < u.balanceCents && revolut.trim().replace(/^@/, "").length < 3}
           onClick={async () => {
-            try { await act("cashOut", { donateCents: donate, revolut }); setCashOpen(false); toast.ok(donate ? "Thank you! 💛" : "You're on the payout list"); } catch (x) { err(x); }
+            try { await act("cashOut", { donateCents: donate, revolut }); setCashOpen(false); toast.ok(donate ? "Thank you! 💛" : "You're on the payout list"); router.push("/comments"); } catch (x) { err(x); }
           }}
         >
           Confirm

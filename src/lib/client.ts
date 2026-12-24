@@ -1,5 +1,6 @@
 "use client";
 import useSWR, { mutate } from "swr";
+import type { Comments } from "./comments";
 import type { Feed } from "./feed";
 import type { RacerRow } from "./racers";
 import type { PublicState } from "./state";
@@ -24,6 +25,11 @@ export function useRacers() {
 export function useFeed(opts: { heatId?: string; mine?: boolean; limit?: number }) {
   const key = opts.mine ? "/api/feed?mine=1" : opts.heatId ? `/api/feed?heat=${encodeURIComponent(opts.heatId)}` : `/api/feed?limit=${opts.limit ?? 50}`;
   return useSWR<Feed>(key, { refreshInterval: 2000, dedupingInterval: 500, keepPreviousData: !opts.mine });
+}
+
+/** Comments on the night and cash-out donations, newest first. */
+export function useComments(limit: number) {
+  return useSWR<Comments>(`/api/comments?limit=${limit}`, { refreshInterval: 3000, dedupingInterval: 500, keepPreviousData: true });
 }
 
 export type MeData = { signedIn: boolean; accountName?: string | null; me: Awaited<ReturnType<typeof import("./state").getMe>> };
@@ -52,6 +58,6 @@ export async function act<T = unknown>(type: string, payload: Record<string, unk
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new ApiError(data.error ?? "Something went wrong.", data);
-  refreshing = Promise.allSettled([mutate("/api/state"), mutate("/api/me"), mutate("/api/admin"), mutate("/api/racers"), mutate((k) => typeof k === "string" && k.startsWith("/api/feed"))]);
+  refreshing = Promise.allSettled([mutate("/api/state"), mutate("/api/me"), mutate("/api/admin"), mutate("/api/racers"), mutate((k) => typeof k === "string" && (k.startsWith("/api/feed") || k.startsWith("/api/comments")))]);
   return data.result as T;
 }

@@ -52,7 +52,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const tabs = [
     { href: "/", label: "Betting", active: inBetting, icon: <CoinIcon /> },
     { href: board?.rounds.length ? "/bracket" : board?.timeTrial.open ? "/time-trial" : "/racers", label: "Racing", active: section === RACING || /^\/(racer|u)\//.test(path), icon: <HelmetIcon /> },
-    { href: "/me", label: "Me", active: path === "/me", icon: <FaceIcon initial={(user?.name.trim()[0] ?? "M").toUpperCase()} /> },
+    { href: "/me", label: "Me", active: path === "/me" || path === "/comments", icon: <FaceIcon initial={(user?.name.trim()[0] ?? "M").toUpperCase()} /> },
   ];
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col">

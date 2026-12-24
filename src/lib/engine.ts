@@ -13,7 +13,7 @@ import { BRACKET, cut, plan, formatTime, parseTime, standings } from "./timeTria
 import { beforeNight, canRace, TRACK_MAX } from "./phase";
 import { DRAW_USER, inDraw, racerLabel } from "./racing";
 import { WII_NAME_MAX, wiiNames } from "./wii";
-import { MESSAGE_MAX } from "./format";
+import { COMMENT_MAX, MESSAGE_MAX } from "./format";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -1478,7 +1478,7 @@ export const RESET_WORD = "RESET";
  * Everyone approved goes back to the sign-up queue, admins included. Admins
  * keep their role, which is what opens the admin panel, so they can approve
  * people again. Accounts, photos, roles, racers, and settings stay;
- * bet messages go with their bets.
+ * bet messages go with their bets, and comments on the night go too.
  */
 export async function resetNight(actor: User, confirm: string) {
   requireAdmin(actor);
@@ -1489,6 +1489,7 @@ export async function resetNight(actor: User, confirm: string) {
     await tx.round.deleteMany();
     await tx.topUpRequest.deleteMany();
     await tx.cashOut.deleteMany();
+    await tx.comment.deleteMany();
     await tx.ledgerEntry.deleteMany();
     await tx.timelineEvent.deleteMany();
     await tx.timeTrial.deleteMany();
@@ -1530,10 +1531,10 @@ export async function startTest(actor: User, racers: number) {
     const ev = await getEvent(tx);
     if (ev.testFrom) throw new ActionError("A test run is already on. End it first.", 409);
     if (!beforeNight(ev.status)) throw new ActionError("The night has started, so it's too late for a test run.", 409);
-    const [races, bets, times, cashOuts] = await Promise.all([
-      tx.heat.count({ where: LIVE_HEAT }), tx.bet.count(), tx.timeTrial.count(), tx.cashOut.count(),
+    const [races, bets, times, cashOuts, comments] = await Promise.all([
+      tx.heat.count({ where: LIVE_HEAT }), tx.bet.count(), tx.timeTrial.count(), tx.cashOut.count(), tx.comment.count(),
     ]);
-    const real = [races && "races", bets && "bets", times && "time trial times", cashOuts && "cash-outs"].filter(Boolean);
+    const real = [races && "races", bets && "bets", times && "time trial times", cashOuts && "cash-outs", comments && "comments"].filter(Boolean);
     if (real.length) throw new ActionError(`There are already ${real.join(" and ")}, and ending a test would delete them. Clear them first.`, 409);
 
     const list = await tx.racerListEntry.findMany({ include: DRAW_USER });
@@ -1565,6 +1566,7 @@ export async function endTest(actor: User) {
     await tx.heat.deleteMany();
     await tx.round.deleteMany();
     await tx.cashOut.deleteMany();
+    await tx.comment.deleteMany();
     await tx.timeCorrection.deleteMany();
     await tx.timeTrial.deleteMany();
     await tx.ledgerEntry.deleteMany({ where: { type: { in: TEST_MONEY } } });
@@ -1630,6 +1632,29 @@ export async function markPaid(actor: User, cashOutId: string) {
 export async function deleteMessage(actor: User, betId: string) {
   requireAdmin(actor);
   await prisma.bet.update({ where: { id: betId }, data: { messageDeletedAt: new Date() } });
+}
+
+// ---------- comments on the night ----------
+
+/** Nothing about a private one goes in the history, which every admin can read. */
+export async function addComment(actor: User, raw: string, isPrivate: boolean) {
+  const text = raw.trim();
+  if (!text) throw new ActionError("Write something first.");
+  if (text.length > COMMENT_MAX) throw new ActionError(`Keep it to ${COMMENT_MAX} characters.`);
+  return run(async (tx) => {
+    if ((await getEvent(tx)).status !== "NIGHT_OVER") throw new ActionError("Comments open when the night is over.");
+    if ((await fresh(tx, actor.id)).status !== "APPROVED") throw new ActionError("Only people who've been approved can comment.", 403);
+    await tx.comment.create({ data: { userId: actor.id, text, private: isPrivate } });
+  });
+}
+
+/** Your own, or any public one if you're an admin. Someone else's private one is Dylan's alone, so to other admins it doesn't exist. */
+export async function deleteComment(actor: User, id: string, isDylan: boolean) {
+  const c = await prisma.comment.findUnique({ where: { id } });
+  const mine = c?.userId === actor.id;
+  if (!c || (c.private && !mine && !isDylan)) throw new ActionError("That comment is gone.", 404);
+  if (!mine && !isDylan) requireAdmin(actor);
+  await prisma.comment.deleteMany({ where: { id } });
 }
 
 // ---------- invariants (spec 12) ----------
