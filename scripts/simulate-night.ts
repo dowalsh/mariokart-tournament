@@ -107,17 +107,15 @@ async function testRunCheck(me: Account, bettor: Account, linked: Account) {
   await expectError(E.startTest(me, 500), "or more than the list");
   await expectError(E.startTest(me, 3.5), "or half a racer");
   await expectError(E.endTest(me), "no test to end yet");
-  // Someone who raced before but is only betting this time, linked for their stats.
+  // Linking someone who said they're only betting overrides that (the admin is warned first).
   const [punter] = await prisma.user.findMany({ where: { status: "PENDING", isRacer: false }, take: 1 });
   const [oldRacer] = await prisma.racerListEntry.findMany({ where: { user: null, drawOverride: null }, orderBy: { name: "desc" }, take: 1 });
   const drawNow = async () => (await board()).timeTrial.rows.map((r) => r.racerId);
-  await E.approveSignup(me, punter.id, oldRacer.id);
-  check(!(await drawNow()).includes(oldRacer.id), "linking someone who's only betting keeps them out of the draw");
-  await E.matchRacer(me, punter.id, null);
+  const drawnBefore = (await drawNow()).length;
+  await E.approveSignup(me, punter.id);
+  check((await drawNow()).length === drawnBefore && !(await u(punter.id)).racerListEntryId, "approving someone who's only betting doesn't put anyone in the draw");
   await E.matchRacer(me, punter.id, oldRacer.id);
-  check(!(await drawNow()).includes(oldRacer.id), "linking them from their profile does too");
-  await E.updateRacer(me, oldRacer.id, { racing: true });
-  check((await drawNow()).includes(oldRacer.id) && (await u(punter.id)).isRacer, "an admin can put them in, and then they count as racing");
+  check((await drawNow()).includes(oldRacer.id) && (await u(punter.id)).isRacer, "linking them to a racer overrides that: they race");
   await E.matchRacer(me, punter.id, null);
   check(!(await drawNow()).includes(oldRacer.id), "unlinking takes them out again");
   await E.matchRacer(me, punter.id, oldRacer.id);

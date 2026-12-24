@@ -63,6 +63,8 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [removing, setRemoving] = useState(false);
+  const [override, setOverride] = useState<string | null>(null); // racer to link someone who said they're only betting to
+  const link = (entryId: string | null) => quiet(run("matchRacer", { userId: user!.id, entryId }, entryId ? "Linked" : "Unlinked"));
   const approved = user?.status === "APPROVED";
   const cents = toCents(amount);
   const name = racer?.name ?? user?.name ?? "";
@@ -91,9 +93,6 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
             onChange={(ev) => quiet(run("updateRacer", { id: racer.id, racing: ev.target.checked }, `${racer.name} ${ev.target.checked ? "is in" : "is out of"} the draw`))}
           />
         </label>
-      )}
-      {racer && approved && !user.isRacer && !racer.racing && (
-        <p className="rounded-xl border-2 border-orange p-3 font-bold text-orange">They said they&apos;re only betting, so they&apos;re out of the draw. Tick it if they are racing.</p>
       )}
       {user && approved && (
         <>
@@ -131,7 +130,7 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
           )}
           <label>
             <span className="label">LINKED RACER</span>
-            <select className="input mt-1 py-2" value={user.listId ?? ""} onChange={(e) => quiet(run("matchRacer", { userId: user.id, entryId: e.target.value || null }, e.target.value ? "Linked" : "Unlinked"))}>
+            <select className="input mt-1 py-2" value={user.listId ?? ""} onChange={(e) => (e.target.value && !user.isRacer ? setOverride(e.target.value) : link(e.target.value || null))}>
               <option value="">Not linked to a racer</option>
               {data.racerList.map((e) => (
                 <option key={e.id} value={e.id} disabled={!!e.linkedUserId && e.linkedUserId !== user.id}>
@@ -152,6 +151,14 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
         confirmLabel="Yes"
         onClose={() => setRole(null)}
         onConfirm={async () => { await saveRole(role!); setRole(null); }}
+      />
+      <Confirm
+        open={!!override}
+        title={`Put ${user?.name} in the race?`}
+        body={`${user?.name} said they're only betting. Linking them to ${data.racerList.find((r) => r.id === override)?.name} overrides that: they will race.`}
+        confirmLabel="Yes, they're racing"
+        onClose={() => setOverride(null)}
+        onConfirm={async () => { await link(override); setOverride(null); }}
       />
       <Confirm open={removing} title={`Delete ${name}?`} body="They come off the racer list. You can add them again later." confirmLabel="Delete" onClose={() => setRemoving(false)} onConfirm={() => quiet(run("deleteRacerEntry", { id: racer!.id }, `${name} deleted`).then(() => setRemoving(false)))} />
     </div>
@@ -214,7 +221,7 @@ export function People({ data }: { data: Admin }) {
                       p.user && p.user.name !== p.name && `account: ${p.user.name}`,
                       p.user?.role === "ADMIN" ? "admin" : p.user?.role === "MARSHAL" ? "marshal" : null,
                       p.user?.status === "PENDING" ? "waiting for approval" : p.user?.status === "REJECTED" ? "rejected" : null,
-                      p.racer?.racing ? "in the draw" : p.racer ? p.user?.status === "APPROVED" && !p.user.isRacer ? "said only betting, not in the draw" : "not in the draw" : "betting only",
+                      p.racer?.racing ? "in the draw" : p.racer ? "not in the draw" : "betting only",
                       p.racer && !p.user && "no account",
                     ].filter(Boolean).join(" · ")}
                   </span>

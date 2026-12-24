@@ -162,10 +162,9 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
                 </option>
               ))}
             </select>
-            {ask && !ask.isRacer && target && (
+            {ask && !ask.isRacer && link && (
               <p className="mt-2 rounded-xl border-2 border-orange p-3 text-sm font-bold text-orange">
-                {ask.name} said they&apos;re only betting, so {target.name} stays out of the draw. If they are racing, approve them, then tick
-                In the draw on their profile.
+                {ask.name} said they&apos;re only betting. Linking them to a racer overrides that: they will race.
               </p>
             )}
             {ask && target && !target.linkedTo && target.name !== ask.name && (

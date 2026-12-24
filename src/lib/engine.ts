@@ -208,15 +208,11 @@ export async function updatePhoto(actor: User, photoData: string | null) {
   });
 }
 
-/**
- * A racer with an account is in the draw because of it, unless that person said they're only betting: they may
- * have raced before but not be racing this time, so an admin has to put them in. A pretend one stops being pretend, and loses
- * the made-up time.
- */
-async function nowLinked(tx: Tx, racerId: string, isRacing: boolean) {
+/** A racer with an account is in the draw because of it. A pretend one stops being pretend, and loses the made-up time. */
+async function nowLinked(tx: Tx, racerId: string) {
   const r = await tx.racerListEntry.findUniqueOrThrow({ where: { id: racerId } });
   if (r.pretend) await dropTime(tx, racerId);
-  await tx.racerListEntry.update({ where: { id: racerId }, data: { drawOverride: isRacing ? null : false, pretend: false } });
+  await tx.racerListEntry.update({ where: { id: racerId }, data: { drawOverride: null, pretend: false } });
 }
 
 async function dropTime(tx: Tx, racerId: string) {
@@ -245,18 +241,16 @@ export async function approveSignup(actor: User, userId: string, racer?: string 
     } else if (racer !== null) {
       link = racer ?? (u.isRacer ? u.claimedRacerId : null);
     }
-    // Adding someone as a new racer only makes sense if they're racing.
-    const isRacer = u.isRacer || racer === "new";
     if (link) {
       const taken = await tx.user.findFirst({ where: { racerListEntryId: link, id: { not: userId } } });
       if (taken) throw new ActionError(`That racer is already linked to ${taken.displayName}. Pick another or unlink them first.`, 409);
     }
     const res = await tx.user.updateMany({
       where: { id: userId, status: "PENDING" },
-      data: { status: "APPROVED", approvedAt: new Date(), racerListEntryId: link, isRacer },
+      data: { status: "APPROVED", approvedAt: new Date(), racerListEntryId: link, isRacer: link ? true : u.isRacer }, // linking overrides "just betting"
     });
     if (res.count !== 1) throw new ActionError("Already handled by another admin.", 409);
-    if (link) await nowLinked(tx, link, isRacer);
+    if (link) await nowLinked(tx, link);
     let renamedFrom: string | undefined;
     if (link && racer !== "new" && link !== u.claimedRacerId) {
       const entry = await tx.racerListEntry.findUnique({ where: { id: link } });
@@ -293,7 +287,7 @@ export async function matchRacer(actor: User, userId: string, entryId: string | 
   return run(async (tx) => {
     const u = await fresh(tx, userId);
     if (u.status !== "APPROVED") {
-      await tx.user.update({ where: { id: userId }, data: { claimedRacerId: entryId } });
+      await tx.user.update({ where: { id: userId }, data: { claimedRacerId: entryId, isRacer: entryId ? true : u.isRacer } });
     } else {
       if (entryId) {
         const taken = await tx.user.findFirst({ where: { racerListEntryId: entryId, id: { not: userId } } });
@@ -303,9 +297,9 @@ export async function matchRacer(actor: User, userId: string, entryId: string | 
       if (u.racerListEntryId && u.racerListEntryId !== entryId) await tx.racerListEntry.updateMany({ where: { id: u.racerListEntryId, drawOverride: false }, data: { drawOverride: null } });
       await tx.user.update({
         where: { id: userId },
-        data: { racerListEntryId: entryId },
+        data: { racerListEntryId: entryId, isRacer: entryId ? true : u.isRacer }, // linking overrides "just betting"
       });
-      if (entryId) await nowLinked(tx, entryId, u.isRacer);
+      if (entryId) await nowLinked(tx, entryId);
     }
     await timeline(tx, "match_racer", actor.id, null, { userId, entryId });
   });
@@ -396,7 +390,6 @@ export async function updateRacer(actor: User, id: string, data: { name?: string
     // Taking a pretend racer out just ends the pretending.
     if (r.pretend) await dropTime(tx, id);
     // Only kept when it differs from what the link says, so later links and unlinks still count.
-    if (data.racing) await tx.user.updateMany({ where: { racerListEntryId: id }, data: { isRacer: true } });
     const byLink = inDraw({ ...r, drawOverride: null, pretend: false });
     await tx.racerListEntry.update({ where: { id }, data: { pretend: false, drawOverride: data.racing === byLink ? null : data.racing } });
   });
