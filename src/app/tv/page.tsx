@@ -4,7 +4,7 @@ import { TestBanner } from "@/components/TestBanner";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Bracket } from "@/components/Bracket";
-import { Avatar } from "@/components/ui";
+import { byOdds, FavouriteTag, Avatar } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
 import { useBoard } from "@/lib/client";
 import { rankUsers, scoreText } from "@/lib/leaderboard";
@@ -230,14 +230,14 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
       </div>
     );
   }
-  const sorted = heat.racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents);
+  const { sorted, favourite } = byOdds(heat.racers);
   const one = heat.through === 1; // only the winner goes through
-  const cols = one ? "grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px]" : "grid-cols-[60px_52px_minmax(0,1fr)_150px_90px_90px_90px]";
+  const cols = one ? "grid-cols-[60px_minmax(0,1fr)_150px_90px_90px]" : "grid-cols-[60px_minmax(0,1fr)_150px_90px_90px_90px]";
   return (
     <div className="flex flex-col gap-2">
       {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{heat.track && <span className="text-cyan">{heat.track.toUpperCase()} · </span>}{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
       <div className={`grid ${cols} gap-3 px-3 text-xs font-extrabold tracking-wider text-muted`}>
-        <span /><span /><span className="text-cyan">THE FIELD</span><span className="text-right">MONEY ON</span>
+        <span /><span className="text-cyan">THE FIELD</span><span className="text-right">MONEY ON</span>
         <span className="text-center">WIN</span>{!one && <span className="text-center">PROGRESS</span>}<span className="text-center">ELIM.</span>
       </div>
       {sorted.map((r, i) => (
@@ -250,9 +250,11 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
             </div>
           )}
           <div className={`grid ${cols} items-center gap-3 rounded-2xl bg-card px-3 py-2`}>
-            <span className={`text-center font-display text-4xl italic ${rankColor[i]}`}>{i + 1}</span>
-            <Avatar user={user(r.id)} size={52} />
-            <span className="truncate text-3xl font-extrabold">{user(r.id)?.name}</span>
+            <Avatar user={user(r.id)} size={60} />
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="truncate text-3xl font-extrabold">{user(r.id)?.name}</span>
+              {r.id === favourite && !heat.noBets && <FavouriteTag className="text-sm" />}
+            </span>
             <span className="text-right text-xl font-extrabold">
               <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span> <span className="text-dim">·</span>{" "}
               <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>

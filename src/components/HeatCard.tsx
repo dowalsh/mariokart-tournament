@@ -14,7 +14,7 @@ import { StaffBox, useAdminData } from "./Staff";
 import { openLines } from "@/lib/lmsr";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
-import { AvatarLink, Confirm, NameLink, StateBadge } from "./ui";
+import { AvatarLink, byOdds, Confirm, FavouriteTag, NameLink, StateBadge } from "./ui";
 
 export type HeatView = PublicState["heats"][number];
 type Line = "WIN" | "PROGRESS" | "ELIMINATED";
@@ -90,7 +90,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
   ].filter(Boolean);
 
   const showResult = heat.result && (heat.state === "TENTATIVE" || heat.state === "APPROVED");
-  const sorted = heat.racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents);
+  const { sorted, favourite } = byOdds(heat.racers);
 
   return (
     <section className="rounded-2xl bg-panel/60 pb-3">
@@ -139,14 +139,13 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
                     </div>
                   )}
                   <div className={`flex flex-col gap-1.5 rounded-xl p-2 ${mine ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
-                    <div className="grid grid-cols-[38px_30px_minmax(0,1fr)_auto] items-center gap-2">
-                      <span className={`text-center font-display text-2xl italic leading-none ${rankColor[i] ?? "text-muted"}`}>
-                        {i + 1}
-                        <span className="text-[11px]">{ordinal(i + 1).slice(-2).toUpperCase()}</span>
-                      </span>
-                      <AvatarLink user={u} />
+                    <div className="grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-2.5">
+                      <AvatarLink user={u} size={38} />
                       <div className="flex min-w-0 flex-col">
-                        <NameLink user={u} className="truncate text-[15px] font-extrabold" />
+                        <div className="flex min-w-0 items-center gap-2">
+                          <NameLink user={u} className="truncate text-[15px] font-extrabold" />
+                          {r.id === favourite && !heat.noBets && <FavouriteTag />}
+                        </div>
                         {mine && <span className="text-[10px] font-extrabold text-pinksoft">THAT&apos;S YOU</span>}
                       </div>
                       <MoneyOn plus={r.plusCents} minus={r.minusCents} />
