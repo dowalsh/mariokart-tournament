@@ -93,8 +93,8 @@ function RaceBox({ board, places, page, number, i, final, photo }: { board: Publ
           <div key={id} className={`flex items-center gap-[0.4em] leading-none ${!done ? "font-bold" : through ? "font-extrabold" : "font-semibold text-dim"}`} style={{ height: "var(--row)" }}>
             {done && <span className={`w-[0.7em] shrink-0 text-center font-display ${PLACE[n]} ${through ? "" : "opacity-60"}`}>{n + 1}</span>}
             <span className={`shrink-0 ${done && !through ? "opacity-50" : ""}`}><Avatar user={racer} size={photo} /></span>
-            <span className="min-w-0 flex-1 truncate leading-tight">{shortName(racer?.name ?? "?", out ? 10 : done ? 13 : 15)}</span>
-            {out && <span className="shrink-0 text-[0.85em] font-extrabold text-muted">{ordinal(out)}</span>}
+            <span className={`min-w-0 flex-1 truncate leading-tight ${out ? "text-[0.92em]" : ""}`}>{shortName(racer?.name ?? "?", out ? 12 : done ? 13 : 15)}</span>
+            {out && <span className="shrink-0 text-[0.78em] font-extrabold text-muted">{ordinal(out)}</span>}
           </div>
         );
       })}

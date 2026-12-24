@@ -1,10 +1,11 @@
+import { BadgeIcon } from "@/components/Icons";
 import { Avatar, Place } from "@/components/ui";
 import type { PublicState } from "@/lib/state";
 
 // Second on the left, the champion in the middle, third on the right.
 const STEPS = [
   { at: 1, photo: 160, block: "h-[85px]", tone: "border-[#C9C6F0]", name: "text-2xl" },
-  { at: 0, photo: 210, block: "h-[120px]", tone: "border-gold", name: "text-3xl" },
+  { at: 0, photo: 185, block: "h-[120px]", tone: "border-gold", name: "text-3xl" },
   { at: 2, photo: 160, block: "h-[62px]", tone: "border-orange", name: "text-2xl" },
 ];
 
@@ -29,7 +30,11 @@ export function TvFinale({ board }: { board: PublicState }) {
           if (!r) return <div key={s.at} />;
           return (
             <div key={s.at} className="flex min-w-0 flex-col items-center gap-2">
-              <div className={`rounded-xl border-4 ${s.tone}`}><Avatar user={r} size={s.photo} /></div>
+              <div className={`relative rounded-xl border-4 ${s.tone}`}>
+                <Avatar user={r} size={s.photo} />
+                {/* The Crown badge, knocked sideways. */}
+                {s.at === 0 && <span className="absolute -right-9 -top-[62px] rotate-[17deg] [filter:drop-shadow(4px_4px_0_#FF3D8B)]"><BadgeIcon kind="crown" size={118} /></span>}
+              </div>
               {/* Room for two lines on every step, so a long name doesn't lift third above second. */}
               <div className={`flex h-[2.5em] w-full items-end justify-center text-center font-extrabold leading-tight ${s.name}`}><span className="line-clamp-2 max-w-full break-words">{r.name}</span></div>
               <div className={`flex w-full items-center justify-center rounded-t-2xl border-x-4 border-t-4 bg-card ${s.tone} ${s.block}`}><Place n={s.at + 1} className="text-5xl" /></div>

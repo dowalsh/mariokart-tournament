@@ -60,7 +60,7 @@ export default function MePage() {
         <div className="min-w-0">
           <h1 className="hud-title break-words text-[26px] leading-tight">{u.name.toUpperCase()}</h1>
           {racer ? <Experience racer={racer} /> : <p className="mt-1.5 text-sm text-muted">{u.isRacer ? "Racer (waiting to be linked)" : "Here for the betting"}</p>}
-          {racer && racer.name !== u.name && <p className="mt-1 text-[13px] text-muted">Racing as {racer.name}</p>}
+          {racer && racer.realName !== u.name && <p className="mt-1 text-[13px] text-muted">Racing as {racer.realName}</p>}
         </div>
       </div>
 
