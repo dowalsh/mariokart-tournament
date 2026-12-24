@@ -78,7 +78,7 @@ async function buildPublicState() {
     }),
     prisma.timeCorrection.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" } }),
     prisma.timelineEvent.findMany({
-      where: { type: { in: ["bet", "result_approved", "result_submitted", "lock", "result_edited"] } },
+      where: { type: { in: ["bet", "result_approved", "result_submitted", "lock", "result_edited", "cancel_round"] } },
       orderBy: { createdAt: "desc" },
       take: 30,
     }),
@@ -188,8 +188,13 @@ async function buildPublicState() {
       .filter((b) => b.message && !b.messageDeletedAt)
       .map((b) => [b.id, b.message]),
   );
+  // Once a round is cancelled, what happened on its heats before that is off the ticker.
+  const cancels = events
+    .filter((e) => e.type === "cancel_round")
+    .map((e) => ({ at: +e.createdAt, heatIds: ((e.payload ?? {}) as { heatIds?: string[] }).heatIds ?? [] }));
+  const current = events.filter((e) => !e.heatId || !cancels.some((c) => +e.createdAt <= c.at && c.heatIds.includes(e.heatId!)));
   const ticker = [
-    ...events.map((e) => {
+    ...current.map((e) => {
       const p = (e.payload ?? {}) as Record<string, unknown>;
       const heat = heats.find((h) => h.id === e.heatId);
       const hn = heat ? heat.label : "";
@@ -199,7 +204,8 @@ async function buildPublicState() {
         text = `${p.user} €${((p.stakeCents as number) / 100).toFixed(2).replace(/\.00$/, "")} ${line} ${p.racer} @ ${p.odds}`;
         const said = messages.get(p.betId as string);
         if (said) text += ` 💬 “${said}”`;
-      } else if (e.type === "lock") text = `🔒 ${hn} locked by ${p.by}`;
+      } else if (e.type === "cancel_round") text = `↩️ ${p.label} cancelled for a redraw. All bets refunded`;
+      else if (e.type === "lock") text = `🔒 ${hn} locked by ${p.by}`;
       else if (e.type === "result_submitted") {
         const order = (p.order as string[]) ?? [];
         text = `${hn} result in: ${order.map(racerName).join(", ")} (tentative)`;

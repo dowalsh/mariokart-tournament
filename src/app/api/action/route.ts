@@ -52,6 +52,7 @@ export async function POST(req: Request) {
       case "saveDraft": await E.saveDraft(a, body.roundId, body.heats); break;
       case "addDraftHeat": await E.addDraftHeat(a, body.roundId); break;
       case "publishRound": await E.publishRound(a, body.roundId); break;
+      case "cancelRound": result = await E.cancelRound(a, String(body.roundId ?? "")); break;
       case "editHeat": await E.editPublishedHeat(a, body.heatId, body.racerIds); break;
       case "setWii": await E.setWii(a, body.heatId, body.slot); break;
       case "swapWiis": await E.swapWiis(a); break;

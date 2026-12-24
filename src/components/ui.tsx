@@ -131,13 +131,13 @@ export function Sheet({ open, onClose, children, title, back = true }: { open: b
 }
 
 export function Confirm({
-  open, title, body, confirmLabel = "Confirm", onConfirm, onClose, busy,
-}: { open: boolean; title: string; body?: React.ReactNode; confirmLabel?: string; onConfirm: () => unknown; onClose: () => void; busy?: boolean }) {
+  open, title, body, confirmLabel = "Confirm", cancelLabel = "Cancel", onConfirm, onClose, busy,
+}: { open: boolean; title: string; body?: React.ReactNode; confirmLabel?: string; cancelLabel?: string; onConfirm: () => unknown; onClose: () => void; busy?: boolean }) {
   return (
     <Sheet open={open} onClose={onClose} title={title} back={false}>
       {body && <div className="mb-5 text-muted">{body}</div>}
       <div className="grid grid-cols-2 gap-3">
-        <Btn className="btn-ghost" onClick={onClose}>Cancel</Btn>
+        <Btn className="btn-ghost" onClick={onClose}>{cancelLabel}</Btn>
         <Btn className="btn-gold" onClick={onConfirm} disabled={busy}>{confirmLabel}</Btn>
       </div>
     </Sheet>

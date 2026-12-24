@@ -29,6 +29,44 @@ const u = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } });
 const charity = async () => (await prisma.ledgerEntry.aggregate({ _sum: { amountCents: true }, where: { userId: null } }))._sum.amountCents ?? 0;
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
+/** Cancel a round with a finished, a started and an open heat, then publish it again. */
+async function cancelRoundCheck(admin: Awaited<ReturnType<typeof u>>, roundId: string, everyone: { id: string; racerListEntryId: string | null }[]) {
+  console.log("9b. Cancel a round");
+  const { getPublicState, invalidatePublicState } = await import("../src/lib/state");
+  const heats = () => prisma.heat.findMany({ where: { roundId }, orderBy: { number: "asc" } });
+  const money = async () => JSON.stringify([await charity(), (await prisma.user.findMany({ orderBy: { id: "asc" } })).map((x) => x.balanceCents)]);
+  const [done, started, tentative] = await heats();
+  const bettors = (await prisma.user.findMany({ where: { id: { in: everyone.map((x) => x.id) }, balanceCents: { gte: 600 } } }))
+    .filter((x) => ![done, started, tentative].some((h) => h.racerIds.includes(x.racerListEntryId ?? "")));
+  const before = await money();
+  let n = 0;
+  for (const h of [done, started, tentative]) for (const [i, b] of bettors.slice(0, 4).entries()) {
+    await E.placeBet(await u(b.id), { heatId: h.id, racerId: h.racerIds[i % h.racerIds.length], line: (["WIN", "PROGRESS", "ELIMINATED"] as const)[i % 3], stake: 200 });
+    n++;
+  }
+  check(n > 0, `${n} bets on the round`);
+  for (const h of [done, started, tentative]) await E.lockHeat(admin, h.id);
+  for (const h of [done, tentative]) await E.submitResult(admin, h.id, h.racerIds);
+  await E.approveResult(admin, done.id);
+  await E.editApprovedResult(admin, done.id, [...done.racerIds].reverse());
+  check((await money()) !== before, "bets and payouts have moved money");
+  await expectError(E.cancelRound((await prisma.user.findFirstOrThrow({ where: { role: "USER" } })), roundId), "only admins can cancel a round");
+  const r1 = await prisma.round.findFirstOrThrow({ where: { number: 1 } });
+  await expectError(E.cancelRound(admin, r1.id), "an earlier round can't be cancelled");
+  const r = await E.cancelRound(admin, roundId);
+  check(r.refunded === n && r.raced === 1, `${r.refunded} bets refunded, ${r.raced} finished heat undone`);
+  check((await money()) === before, "every balance and the charity are back to the cent");
+  await invariants("after cancelling a round");
+  check((await heats()).every((h) => h.state === "DRAFT" && h.wiiSlot === "NONE"), "its heats are drafts, off the Wiis");
+  check((await prisma.result.count({ where: { heat: { roundId } } })) === 0, "its results are gone");
+  invalidatePublicState();
+  const ticker = (await getPublicState()).ticker;
+  check(ticker[0].text.includes("cancelled for a redraw") && !ticker.some((t) => t.text.startsWith("🏁 :")), "the ticker says so, and drops its old results");
+  await expectError(E.cancelRound(admin, roundId), "cancelling twice is refused");
+  await E.publishRound(admin, roundId);
+  check((await heats()).every((h) => h.state === "OPEN" && h.q.join() === h.openingQ.join()), "published again, with fresh odds");
+}
+
 async function main() {
   assertLocalDb();
   await wipe();
@@ -267,6 +305,7 @@ async function main() {
       check(after.some((h) => h.racerIds.includes(newbie.id)) && after.some((h) => h.racerIds.includes(ghost.id)), "later round draw edited: racer swapped out, new names in");
     }
     await E.publishRound(admin, d.id);
+    if (round === 1) await cancelRoundCheck(admin, d.id, everyone);
   }
   // A final had all three lines?
   const final = await prisma.round.findFirst({ where: { status: "PUBLISHED" }, orderBy: { number: "desc" }, include: { heats: { include: { bets: true } } } });

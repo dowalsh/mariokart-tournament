@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Btn } from "@/components/Btn";
 import { quiet, run, type Admin } from "@/components/Staff";
 import { toast } from "@/components/Toast";
+import { Confirm } from "@/components/ui";
+import { useBoard } from "@/lib/client";
 import { euro } from "@/lib/format";
 import { NEW_KART_IQ } from "@/lib/kartIq";
 import * as L from "@/lib/lmsr";
@@ -27,7 +29,41 @@ export function NextRound({ data }: { data: Admin }) {
           <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draft {published.length === 0 ? "Round 1" : "next round"}</Btn>
         </Card>
       )}
+      {published.length > 0 && data.event.status !== "NIGHT_OVER" && <CancelRound round={published[published.length - 1]} hasDraft={!!draft} />}
     </>
+  );
+}
+
+/** Take the latest published round back to a draft, refunding everything on it. */
+function CancelRound({ round, hasDraft }: { round: Admin["rounds"][number]; hasDraft: boolean }) {
+  const { data: board } = useBoard();
+  const [open, setOpen] = useState(false);
+  const bets = round.heats.reduce((s, h) => s + (board?.heats.find((x) => x.id === h.id)?.betCount ?? 0), 0);
+  const raced = round.heats.filter((h) => h.state === "APPROVED").length;
+  const running = round.heats.filter((h) => h.state === "LOCKED" || h.state === "TENTATIVE").length;
+  const count = (n: number) => `${n} ${n === 1 ? "heat" : "heats"}`;
+  return (
+    <Card title={`Cancel ${round.label}`}>
+      <p className="mb-3 text-sm text-muted">Refunds every bet on it and takes it back to a draft, to {round.number === 1 ? "redraw or edit" : "edit"} and publish again.</p>
+      <Btn className="btn-staff-ghost" onClick={() => setOpen(true)}>Cancel {round.label}</Btn>
+      <Confirm
+        open={open}
+        title={`Cancel ${round.label}?`}
+        body={
+          <div className="grid gap-2">
+            <p>{bets === 0 ? "No bets on it yet." : <><b className="text-orange">{bets === 1 ? "1 bet is" : `${bets} bets are`} refunded in full</b>, fee included.</>} The heats come off the Wiis until you publish again.</p>
+            {raced > 0 && <p><b className="text-pink">{count(raced)} already finished.</b> Results are thrown away and winnings are taken back, so someone who has spent theirs can go below €0.</p>}
+            {running > 0 && <p><b className="text-pink">{count(running)} already started.</b></p>}
+            {hasDraft && <p>The draft of the next round is deleted.</p>}
+            {(raced > 0 || running > 0) && <p>This can&apos;t be undone.</p>}
+          </div>
+        }
+        confirmLabel="Cancel round"
+        cancelLabel="Keep it"
+        onClose={() => setOpen(false)}
+        onConfirm={() => quiet(run("cancelRound", { roundId: round.id }, `${round.label} is back to a draft, bets refunded`).then(() => setOpen(false)))}
+      />
+    </Card>
   );
 }
 

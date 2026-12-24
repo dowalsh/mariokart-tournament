@@ -827,6 +827,37 @@ export async function publishRound(actor: User, roundId: string) {
   });
 }
 
+/**
+ * Cancel the latest published round: it goes back to a draft to redraw, edit and publish again.
+ * Every bet on it is refunded in full. Heats already raced count too: their results are
+ * thrown away and their winnings taken back, so balances can go negative (as with an edited result).
+ */
+export async function cancelRound(actor: User, roundId: string) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    if ((await getEvent(tx)).status === "NIGHT_OVER") throw new ActionError("The night is over, so rounds can't be cancelled.", 409);
+    const round = await tx.round.findUnique({ where: { id: roundId }, include: { heats: true } });
+    if (!round || round.status !== "PUBLISHED" || round.number === SD_ROUND) throw new ActionError("That round isn't published any more.", 409);
+    if (await tx.round.count({ where: { number: { gt: round.number }, status: "PUBLISHED" } }))
+      throw new ActionError("A later round is published. Cancel that one first.", 409);
+    const heatIds = round.heats.map((h) => h.id);
+    const raced = round.heats.filter((h) => h.state === "APPROVED");
+    for (const h of raced) await reverseSettlement(tx, h.id, actor.id);
+    await tx.bet.updateMany({ where: { heatId: { in: heatIds }, status: { in: ["WON", "LOST"] } }, data: { status: "OPEN", payoutCents: 0, settledAt: null } });
+    const refunded = await refundRaces(tx, round.heats, actor.id);
+    await tx.result.deleteMany({ where: { heatId: { in: heatIds } } }); // the order stays in the timeline
+    // A draft of the next round came from these results.
+    await tx.round.deleteMany({ where: { number: { gt: round.number }, status: "DRAFT" } });
+    await tx.heat.updateMany({ where: { roundId }, data: { state: "DRAFT", wiiSlot: "NONE", wiiOrder: 0, lockedById: null, lockedAt: null } });
+    await tx.round.update({ where: { id: roundId }, data: { status: "DRAFT", publishedAt: null } });
+    await fillWiis(tx);
+    await timeline(tx, "cancel_round", actor.id, null, {
+      label: roundLabel(round.heats.length, round.number), refunded, raced: raced.length, heatIds,
+    });
+    return { refunded, raced: raced.length };
+  });
+}
+
 /** Admin swaps racers in a published heat: all its bets are refunded (spec 9.3). */
 export async function editPublishedHeat(actor: User, heatId: string, racerIds: string[]) {
   requireAdmin(actor);

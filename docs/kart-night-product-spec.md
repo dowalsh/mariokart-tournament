@@ -202,6 +202,8 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J13. Admin: run the Wiis:** drag or assign open heats to "Wii 1", "Wii 2" or "Up next", and swap them at any time. Now and the TV follow.
 
+**J12b. Admin: cancel a round:** Bracket (or Admin → Races) → Cancel Round N → confirm. The latest published round goes back to a draft to redraw, edit and publish again. Every bet on it is refunded, fee included. If heats were already raced, their results are thrown away and winnings taken back, so balances may go negative. Round 1 redraws at random; later rounds follow the bracket, so change them by hand. Not possible once a later round is published (cancel that first) or the night is over.
+
 **J14. Admin: fix things:** void a bet (refunds stake and fee). Edit a published heat's racers (refunds all its bets). Edit an approved result (re-settle, before the next round is published). Make an adjustment with a required note. Freeze all betting. Refund all open bets.
 
 **J15. Admin: timeline:** for each heat, newest first: bets (who, line, stake, payout, time), locks and unlocks, the result submission, confirms and contests, approval. Each bet has a Void button.

@@ -19,7 +19,9 @@ export function SettleNotifier() {
     if (!me || !board) return;
     const seen = new Set<string>(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
     const settled = me.bets.filter((b) => b.status !== "OPEN");
-    const fresh = settled.filter((b) => !seen.has(b.id));
+    // A bet can settle, then be refunded when its round is cancelled: that's news again.
+    const key = (b: (typeof settled)[number]) => (b.status === "REFUNDED" || b.status === "VOIDED" ? `${b.id}:refund` : b.id);
+    const fresh = settled.filter((b) => !seen.has(key(b)));
     if (fresh.length) {
       const name = (id: string) => board.racers.find((u) => u.id === id)?.name ?? "?";
       const lines = fresh.map((b) => {
@@ -30,7 +32,7 @@ export function SettleNotifier() {
       });
       if (first.current && fresh.length > 1) setAway(lines);
       else lines.forEach((l) => (l.won ? toast.ok(`🏁 ${l.text}`) : toast.info(l.text)));
-      localStorage.setItem(KEY, JSON.stringify(settled.map((b) => b.id)));
+      localStorage.setItem(KEY, JSON.stringify(settled.map(key)));
     }
     first.current = false;
   }, [data, board]);

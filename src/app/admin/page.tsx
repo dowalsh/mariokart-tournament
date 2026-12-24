@@ -242,6 +242,7 @@ function TimelineTab({ data, board }: { data: Admin; board: PublicState }) {
       case "bet": return `${p.user}: ${euro(p.stakeCents)} ${LINE_LABEL[p.line as "WIN"]} ${p.racer} @ ${p.odds}, pays ${euro(p.payoutCents)}`;
       case "result_submitted": case "result_approved": case "result_edited":
         return `${t.type.replace("result_", "Result ")}: ${(p.order ?? []).map(racerName).join(", ")}${p.house != null ? ` · house ${euro(p.house)}` : ""}`;
+      case "cancel_round": return `${p.label} cancelled: ${p.refunded} bets refunded${p.raced ? `, ${p.raced} results thrown away` : ""}`;
       case "topup": return `Top-up ${euro(p.amountCents)} to ${name(p.userId)}`;
       case "adjustment": return `Adjustment ${euro(p.amountCents)} to ${p.userId ? name(p.userId) : "charity"}: ${p.note}`;
       case "approve_signup": case "reject_signup": case "set_role": case "match_racer": case "set_racer": case "paid":
