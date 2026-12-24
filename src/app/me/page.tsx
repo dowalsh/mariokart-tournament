@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Btn, LinkBtn, Loading, usePending } from "@/components/Btn";
+import { canCashOut, CashOutStatus } from "@/components/CashOut";
 import { PhotoCapture } from "@/components/PhotoCapture";
 import { Experience, RacerStats } from "@/components/RacerProfile";
 import { Shell } from "@/components/Shell";
@@ -21,7 +21,6 @@ const LEDGER_LABEL: Record<string, string> = {
 const err = (e: unknown) => toast.err(e instanceof ApiError ? e.message : "Something went wrong.");
 
 export default function MePage() {
-  const router = useRouter();
   const { data } = useMe();
   const { data: board } = useBoard();
   const { data: racers } = useRacers();
@@ -32,9 +31,6 @@ export default function MePage() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [nameOpen, setNameOpen] = useState(false);
   const [typed, setTyped] = useState("");
-  const [cashOpen, setCashOpen] = useState(false);
-  const [donate, setDonate] = useState(0);
-  const [revolut, setRevolut] = useState("");
 
   const [savingName, startName] = usePending();
   const saveName = (name: string | null) =>
@@ -78,16 +74,10 @@ export default function MePage() {
         <div className="label">BALANCE</div>
         <div className={`font-display text-4xl ${u.balanceCents < 0 ? "text-pink" : ""}`}>{euro(u.balanceCents)}</div>
         {!me.canBet.ok && <p className="mt-1 text-sm font-bold text-orange">{me.canBet.reason}</p>}
-        {nightOver && !me.cashOut && u.balanceCents > 0 && (
-          <Btn className="btn-gold mt-3 w-full" onClick={() => { setDonate(0); setRevolut(u.revolutHandle ?? ""); setCashOpen(true); }}>Cash out</Btn>
-        )}
-        {me.cashOut && (
-          <p className="mt-2 text-sm text-muted">
-            You donated <b className="text-go">{euro(me.cashOut.donateCents)}</b>.{" "}
-            {me.cashOut.paidAt ? "Paid out. Thanks!" : `${euro(me.cashOut.payoutCents)} is on the admin's payout list.`}
-          </p>
-        )}
-        {nightOver && <LinkBtn href="/comments" className="btn-ghost mt-3 flex w-full items-center justify-center">How was MK26? Leave a comment</LinkBtn>}
+        {me.cashOut && <CashOutStatus cashOut={me.cashOut} />}
+        {nightOver && (canCashOut(board, data)
+          ? <LinkBtn href="/comments" className="btn-gold mt-3 flex w-full items-center justify-center">Cash out</LinkBtn>
+          : <LinkBtn href="/comments" className="btn-ghost mt-3 flex w-full items-center justify-center">How was MK26? Leave a comment</LinkBtn>)}
       </div>
 
       {u.status === "APPROVED" && !nightOver && (
@@ -162,42 +152,6 @@ export default function MePage() {
           <Btn className="btn-gold mt-4 w-full" busy={savingName} disabled={typed.trim().length < 2 || typed.trim() === u.chosenName}>Save</Btn>
         </form>
         {u.chosenName && <Btn className="btn-ghost mt-2 w-full" disabled={savingName} onClick={() => saveName(null)}>Go back to {u.usualName}</Btn>}
-      </Sheet>
-
-      <Sheet open={cashOpen} onClose={() => setCashOpen(false)} title="Cash out">
-        <p className="mb-3 text-muted">Optional charity donation</p>
-        <div className="mb-3 grid grid-cols-3 gap-2">
-          {[["None", 0], ["Half", Math.floor(u.balanceCents / 2)], ["All", u.balanceCents]].map(([l, v]) => (
-            <Btn key={l as string} className={donate === v ? "btn-gold" : "btn-ghost"} onClick={() => setDonate(v as number)}>{l}</Btn>
-          ))}
-        </div>
-        <label className="label" htmlFor="donate">DONATE {euro(donate)}</label>
-        <input id="donate" type="range" min={0} max={u.balanceCents} step={10} value={donate} onChange={(e) => setDonate(Number(e.target.value))} className="mb-4 w-full accent-[#FFD23D]" />
-        <p className="mb-3 text-sm">You get <b className="font-display text-go">{euro(u.balanceCents - donate)}</b> back on Revolut.</p>
-        {donate > 0 && <p className="mb-3 text-sm text-muted">Your name and donation will show in the comments.</p>}
-        {donate < u.balanceCents && (
-          <>
-            <label className="label" htmlFor="revolut">YOUR REVOLUT HANDLE</label>
-            <input
-              id="revolut"
-              className="input mb-4"
-              placeholder="@yourname"
-              autoCapitalize="none"
-              autoCorrect="off"
-              value={revolut}
-              onChange={(e) => setRevolut(e.target.value)}
-            />
-          </>
-        )}
-        <Btn
-          className="btn-gold w-full"
-          disabled={donate < u.balanceCents && revolut.trim().replace(/^@/, "").length < 3}
-          onClick={async () => {
-            try { await act("cashOut", { donateCents: donate, revolut }); setCashOpen(false); toast.ok(donate ? "Thank you! 💛" : "You're on the payout list"); router.push("/comments"); } catch (x) { err(x); }
-          }}
-        >
-          Confirm
-        </Btn>
       </Sheet>
     </Shell>
   );

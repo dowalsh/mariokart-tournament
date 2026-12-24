@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Btn, LinkBtn, Loading, usePending } from "@/components/Btn";
+import { CashOut } from "@/components/CashOut";
 import { Shell } from "@/components/Shell";
 import { quiet, run, StaffBox, useStaff } from "@/components/Staff";
 import { AvatarLink, Empty, NameLink, FoldArrow } from "@/components/ui";
@@ -10,12 +11,13 @@ import { COMMENT_MAX, euro, timeIE } from "@/lib/format";
 
 const PAGE = 50;
 
-/** Where cashing out lands you: say how the night went, and see what everyone else said and donated. */
+/** The end of the night: cash out, say how it went, and see what everyone else said and donated. */
 export default function CommentsPage() {
   const [limit, setLimit] = useState(PAGE);
   const { data } = useComments(limit);
   return (
     <Shell>
+      <div className="px-4 pt-4 empty:hidden"><CashOut /></div>
       <h1 className="hud-title px-4 pt-4 text-[26px] leading-tight">HOW WAS MK26?</h1>
       <div className="flex flex-col gap-5 p-4">
         <Write />

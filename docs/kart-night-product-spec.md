@@ -309,7 +309,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Custom races** (Race controls under the heat, or Admin → Races): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from Kart IQ), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
 - **Custom race house risk (23/12):** no restriction on the chances. As the admin fills in the form, it shows the race's max house loss (b × ln(1 / smallest opening pair price)) and the risk meter total after adding it. Custom races with betting count on the risk meter until approved.
 - **Cash-out** (only after Night over, once per person) asks for a **Revolut handle** unless they donate everything. No cash option. It's saved to their profile and shown, with a copy button, on the admin payout list.
-- **Cash-out banner:** once the night is over, everyone with money left sees a banner on every phone screen, linking to Me. It goes once they've cashed out.
+- **Cash-out banner:** once the night is over, everyone sees a banner on every phone screen, linking to `/comments`, where they cash out and read the comments (7.9). It says "Cash out your €X" until they have, or "How was MK26?" if there's nothing to cash out.
 
 ### 7.4 Pre-race mode (added 20/12; now split into pre-event and time trials, see 7.7)
 
@@ -368,7 +368,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ### 7.9 Comments on the night (added 24/12)
 
-- Cashing out lands on **How was MK26?** (`/comments`): a comment box at the top, then everyone's comments and every cash-out donation (name and amount), newest first. It's also linked from Me once the night is over, for people with nothing to cash out.
+- **The end of the night** is one page (`/comments`): your balance and the Cash out button at the top, then **How was MK26?**: a comment box, then everyone's comments and every cash-out donation (name and amount), newest first. The banner and Me both link to it once the night is over.
 - Approved people can post once the night is over, as often as they like, up to 500 characters. Anyone can read.
 - **Private to Dylan:** only Dylan and the writer ever get it from the server. Other admins and marshals don't, and it isn't in the history. Dylan is whoever `ADMIN_EMAILS` names, so keep that to his email alone.
 - People can delete their own comments; admins can delete public ones.
