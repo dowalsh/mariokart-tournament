@@ -45,18 +45,17 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 2.10 B: Me → Top up → €20 → "I've paid". Admin → To do → Credit. **Expect:** B's balance goes up €20, with no fee.
 - [ ] 2.11 Admin → People: fix R2's racer link with the dropdown. Racers already linked to someone else are greyed out.
 
-## 3. Round 1 (admin, still pre-race)
+## 3. Round 1 (admin, during time trials)
 
-- [ ] 3.1 Racing → Bracket (or Admin → Races) → Draft Round 1. **Expect:** a random draw of everyone who's approved and linked to a racer, plus anyone an admin put in, in heats of 3 or 4, with Kart IQs and a worst case per heat.
+- [ ] 3.1 Racing → Bracket (or Admin → Races) → Draw Round 1. **Expect:** a random draw of everyone who's approved and linked to a racer, plus anyone an admin put in, in heats of 3 or 4, with Kart IQs and a worst case per heat.
 - [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
-- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heat A is on Wii 1 and Heat B on Wii 2 automatically. Bet buttons are greyed out with "PRE-RACE".
-- [ ] 3.4 Try betting and Start race during pre-race. **Expect:** neither is possible.
+- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heat A is on Wii 1 and Heat B on Wii 2 automatically. Betting is open straight away and the TV switches to the Wii 1 heat screen.
+- [ ] 3.4 Admin → Races → Cancel Round 1, then publish it again. **Expect:** back to time trials, bets refunded, then the heats open again.
 
-## 4. Start the night (admin)
+## 4. Next up hint (admin)
 
-- [ ] 4.1 Admin → Night → Start the night → confirm. **Expect:** the pre-race banner disappears, bet buttons light up, and the TV switches to the Wii 1 heat screen.
-- [ ] 4.2 Tap "Back to pre-race", then Start the night again. **Expect:** it toggles cleanly.
+- [ ] 4.1 Admin → To do, at each stage of the night. **Expect:** a violet NEXT UP line names the next step and takes you to it (Start the night, Draw Round 1, Publish Round 1, Approve a result...), or says what it's waiting on.
 
 ## 5. Betting (racers and bettor)
 
@@ -120,7 +119,7 @@ the qualifiers in heat order (Heat A's top 2 with Heat B's top 2, and so on).
 | Semis | 8 | 2 heats of 4 (SF A and B) | 15 | top 2 → 4 |
 | Final | 4 | 1 heat (just "Final") | 20 | champion |
 
-- [ ] 9b.1 Draft Round 1 with 32 racers. **Expect:** 8 heats of 4, numbered 1 to 8.
+- [ ] 9b.1 Draw Round 1 with 32 racers. **Expect:** 8 heats of 4, numbered 1 to 8.
 - [ ] 9b.2 After Round 1, draft Round 2. **Expect:** 16 racers, and QF A holds the top 2 from Heats A and B. You can still add, drop or move anyone before publishing.
 - [ ] 9b.3 Bracket page and the TV's bracket. **Expect:** every round side by side, qualifiers marked, and racers who were knocked out still visible in their old heats.
 - [ ] 9b.4 Two Wiis with 8 heats. **Expect:** Up next holds Heats C to H in order, and each Done pulls in the next one.

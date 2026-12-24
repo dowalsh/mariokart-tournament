@@ -1,6 +1,6 @@
 // Fresh local data: 1 admin, 32 racers, 8 bettors, all approved. Then visit /dev to sign in as anyone.
-// Without --demo the event is left in pre-race mode.
-// `npm run db:seed -- --demo` also starts the night, publishes Round 1, places some bets and sets up the Wiis.
+// Without --demo the event is left in pre-event.
+// `npm run db:seed -- --demo` also publishes Round 1, places some bets and sets up the Wiis.
 import { assertLocalDb, E, prisma, seedPeople, wipe } from "./_common";
 
 const MESSAGES = ["Up the Dubs!", "Easy money", "Blue shell incoming", "This is for charity, honest", "Sorry in advance"];
@@ -12,7 +12,6 @@ async function main() {
   if (process.argv.includes("--demo")) {
     const d = await E.draftRound(admin);
     await E.publishRound(admin, d.id);
-    await E.startNight(admin);
     const heats = await prisma.heat.findMany({ where: { roundId: d.id }, orderBy: { number: "asc" } });
     const people = [...racers, ...bettors];
     for (let k = 0; k < 24; k++) {

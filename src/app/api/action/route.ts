@@ -72,8 +72,7 @@ export async function POST(req: Request) {
       case "editResult": result = await E.editApprovedResult(a, body.heatId, body.order); break;
       case "nightOver": await E.nightOver(a); break;
       case "startNight": await E.startNight(a); break;
-      case "setTimeTrials": await E.setTimeTrials(a, body.on === true); break;
-      case "backToTimeTrials": await E.backToTimeTrials(a); break;
+      case "backToPreEvent": await E.backToPreEvent(a); break;
       case "resetNight": await E.resetNight(a, String(body.confirm ?? "")); break;
       case "startTest": result = await E.startTest(a, Number(body.racers)); break;
       case "endTest": await E.endTest(a); break;

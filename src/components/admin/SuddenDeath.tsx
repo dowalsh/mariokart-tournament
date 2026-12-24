@@ -20,7 +20,7 @@ export function SuddenDeathRound({ data, board }: { data: Admin; board: PublicSt
     return <DraftEditor sd key={sd.id + sd.heats.map((h) => h.id + h.racerIds.join() + h.through).join()} draft={sd} data={data} />;
   if (!sd)
     return (
-      <Card title="Sudden death">
+      <Card id="suddenDeath" title="Sudden death">
         <p className="text-sm text-muted">
           {t.missing > 0
             ? `Waiting on ${t.missing} more ${t.missing === 1 ? "time" : "times"}. If someone isn't racing, untick In the draw on their profile.`
@@ -42,7 +42,7 @@ export function SuddenDeathRound({ data, board }: { data: Admin; board: PublicSt
   const started = sd.heats.some((h) => h.state !== "OPEN");
   const done = sd.heats.every((h) => h.state === "APPROVED");
   return (
-    <Card title="Sudden death">
+    <Card id="suddenDeath" title="Sudden death">
       {sd.heats.map((h, i) => (
         <Link key={h.id} href={`/?heat=${h.id}`} className="mb-2 block rounded-xl bg-bg p-3 text-sm">
           <span className="flex items-center justify-between"><span className="font-display text-gold">{(views[i]?.label ?? h.name).toUpperCase()}</span><StateBadge state={h.state} /></span>
@@ -53,7 +53,7 @@ export function SuddenDeathRound({ data, board }: { data: Admin; board: PublicSt
       {t.open && t.stale && !done && <p className="mb-2 text-sm font-bold text-orange">Who&apos;s in it doesn&apos;t match the times. Fine if you changed it yourself.</p>}
       {t.open && (
         <p className="text-sm text-muted">
-          {done ? "All raced. Draft Round 1 next, in Admin, Races." : started ? "A race has started, so only the others can change." : "Tap a race to edit it on its own, or take them all back to a draft."}
+          {done ? "All raced. Draw Round 1 next, in Admin, Races." : started ? "A race has started, so only the others can change." : "Tap a race to edit it on its own, or take them all back to a draft."}
         </p>
       )}
       {t.open && started && sd.heats.some((h) => h.state === "OPEN") && <div className="mt-3"><MoveRacers sd round={sd} data={data} /></div>}
