@@ -1,17 +1,20 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * A list that rolls up slowly and round again, since nobody can scroll the TV. Stays still if it all fits.
+ * A list that rolls up slowly and round again, since nobody can scroll the TV. Stays still if it all fits,
+ * unless `always`: then a short list rolls off the top as it comes round again at the bottom.
  * `version` changes when the list does, which starts it from the top. Off screen (`on` false) it waits where it is.
  */
-export function Roll({ children, version, speed, on = true }: { children: ReactNode; version: string | number; speed: number; on?: boolean }) {
+export function Roll({ children, version, speed, on = true, always = false }: { children: ReactNode; version: string | number; speed: number; on?: boolean; always?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const roll = useRef<HTMLDivElement>(null);
   const moving = useRef<Animation | null>(null);
   const showing = useRef(on);
   useEffect(() => {
     const list = roll.current?.firstElementChild as HTMLElement | undefined;
-    if (!list || !box.current || list.offsetHeight <= box.current.offsetHeight) return;
+    if (!list || !box.current) return;
+    if (always) list.style.minHeight = `${box.current.offsetHeight}px`;
+    else if (list.offsetHeight <= box.current.offsetHeight) return;
     const copy = roll.current!.lastElementChild as HTMLElement;
     copy.style.display = "";
     const h = list.offsetHeight;
@@ -23,7 +26,7 @@ export function Roll({ children, version, speed, on = true }: { children: ReactN
       moving.current = null;
       copy.style.display = "none";
     };
-  }, [version, speed]);
+  }, [version, speed, always]);
   useEffect(() => {
     showing.current = on;
     if (on) moving.current?.play();

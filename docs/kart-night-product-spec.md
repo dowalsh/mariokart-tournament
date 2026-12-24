@@ -419,5 +419,5 @@ The TV has no mouse or keyboard, so nothing on it scrolls or needs a click. Scre
 - **MK26 progress (24/12):** every racer's profile shows this year from the time trial to going out or winning. Folded, it's their place and one tag per race; open, it's their time and every race in full.
 - **Between rounds:** the bracket, which shows who's through and then the next line-up. There are no separate pages for those (Dylan, 24/12).
 - **Finale:** champion, podium, charity total and top bettors. It joins the rotation when the final is approved, and once the night is over it takes turns with the comments.
-- **Comments (24/12):** once the night is over, "How was MK26?" takes turns with the finale: public comments and cash-out donations, newest first, rolling up if they don't fit. Private comments never go to the TV, even if Dylan is signed in on it. Until someone comments or donates, the finale stays up.
+- **Comments (24/12):** once the night is over, "How was MK26?" takes turns with the finale: public comments and cash-out donations, newest first, always rolling up slowly. Private comments never go to the TV, even if Dylan is signed in on it. Until someone comments or donates, the finale stays up.
 - **Scrolling line:** 80 pixels a second on the 1280-wide board (`SPEED` in `src/components/tv/TvTicker.tsx`), however many messages there are. New ones go next.

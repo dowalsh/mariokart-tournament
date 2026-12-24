@@ -8,7 +8,7 @@ export function TvComments({ items, on }: { items: CommentItem[]; on: boolean })
   return (
     <div className="flex h-full flex-col">
       <h1 className="shrink-0 pb-3 text-center font-display text-5xl italic text-gold [text-shadow:4px_4px_0_#FF3D8B]">HOW WAS MK26?</h1>
-      <Roll version={items.map((i) => i.id).join()} speed={36} on={on}>
+      <Roll version={items.map((i) => i.id).join()} speed={36} on={on} always>
         {items.map((i) => (
           <div key={i.id} className="flex gap-3.5 pb-5">
             <Avatar user={i.user} size={56} />
