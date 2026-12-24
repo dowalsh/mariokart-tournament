@@ -22,4 +22,7 @@ button[aria-busy="true"] { cursor: progress; opacity: 1; }
 .btn-pink { @apply btn bg-pink text-bg; }
 .btn-go { @apply btn bg-go text-bg; }
 .btn-ghost { @apply btn border-2 border-line2 text-ink; }
+/* Staff only (admins and marshals): see components/Staff.tsx */
+.btn-staff { @apply btn bg-violet text-bg; }
+.btn-staff-ghost { @apply btn border-2 border-violet text-violet; }
 .label { @apply text-[10px] font-extrabold tracking-[0.14em] text-muted; }

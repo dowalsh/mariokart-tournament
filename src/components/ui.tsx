@@ -6,7 +6,7 @@ import type { PublicState } from "@/lib/state";
 
 import { Btn } from "./Btn";
 
-const SWATCH = ["#FF3D8B", "#FFD23D", "#3DE0FF", "#A98BFF", "#3DFFA0", "#FF9A55"];
+const SWATCH = ["#FF3D8B", "#FFD23D", "#3DE0FF", "#6C9BFF", "#3DFFA0", "#FF9A55"];
 
 export type BoardUser = PublicState["users"][number];
 

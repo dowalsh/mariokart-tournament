@@ -9,7 +9,7 @@ export function betProfitCents(bets: { status: string; stakeCents: number; payou
     .reduce((s, b) => s + b.payoutCents - b.stakeCents, 0);
 }
 
-/** Approved people, best first. scoreCents is a balance or a profit, whichever Admin > Settings picked. */
+/** Approved people, best first. scoreCents is a balance or a profit, whichever Admin > Night > Settings picked. */
 export function rankUsers<U extends { name: string; status: string; scoreCents: number }>(users: U[]): U[] {
   return users
     .filter((u) => u.status === "APPROVED")

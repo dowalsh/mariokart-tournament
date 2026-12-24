@@ -3,7 +3,9 @@ import { useRouter } from "next/navigation";
 import { useBoard, useRacers } from "@/lib/client";
 import { Loading } from "./Btn";
 import { Experience, RacerStats } from "./RacerProfile";
+import { PersonControls } from "./admin/People";
 import { Shell } from "./Shell";
+import { StaffBox, useAdminData } from "./Staff";
 import { Avatar, Empty } from "./ui";
 
 /** Anyone's profile, by racer or by account. No balances or bets on it. */
@@ -11,9 +13,13 @@ export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: st
   const router = useRouter();
   const { data: racers } = useRacers();
   const { data: board } = useBoard();
+  const { data: admin } = useAdminData();
   if (!racers || !board) return <Shell><Loading /></Shell>;
   const racer = racers.find((r) => (racerId ? r.id === racerId : r.userId === userId));
   const person = racer ?? board.users.find((u) => u.id === userId);
+  // Admins get their controls here. People still waiting for approval aren't on the board, so look them up too.
+  const account = admin?.users.find((u) => (racerId ? u.listId === racerId : u.id === userId));
+  const entry = admin?.racerList.find((r) => r.id === (racerId ?? account?.listId));
   // Opened from a shared link there's nothing to go back to.
   const back = () => (window.history.length > 1 ? router.back() : router.push("/racers"));
   return (
@@ -30,6 +36,11 @@ export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: st
               {racer ? <Experience racer={racer} /> : <p className="mt-1.5 text-sm text-muted">Here for the betting</p>}
             </div>
           </div>
+          {admin && (account || entry) && (
+            <StaffBox role="ADMIN" title={`Manage ${person.name}`} fold className="mx-4 mb-5">
+              <PersonControls person={{ racer: entry, user: account }} data={admin} />
+            </StaffBox>
+          )}
           {racer && <RacerStats racer={racer} />}
         </>
       )}

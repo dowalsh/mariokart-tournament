@@ -408,6 +408,7 @@ export async function deleteRacerEntry(actor: User, id: string) {
   requireAdmin(actor);
   const used = await prisma.heat.count({ where: { racerIds: { has: id }, state: { not: "DRAFT" } } });
   if (used) throw new ActionError("That racer has raced or is in a published heat, so they can't be removed.");
+  if (await prisma.pastResult.count({ where: { racerId: id } })) throw new ActionError("That racer has past results, so they can't be removed. Take them out of the draw instead.");
   await prisma.$transaction(async (tx) => {
     const drafts = await tx.heat.findMany({ where: { racerIds: { has: id } } });
     for (const h of drafts) await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds.filter((x) => x !== id) } });

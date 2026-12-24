@@ -5,6 +5,7 @@ import { ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
 import { Btn } from "./Btn";
+import { StaffTag } from "./Staff";
 import { toast } from "./Toast";
 import { Avatar, Sheet } from "./ui";
 
@@ -30,6 +31,7 @@ export function ResultSheet({ heat, board, mode, onClose }: { heat: HeatView; bo
 
   return (
     <Sheet open onClose={onClose} title={mode === "edit" ? `Edit Heat ${heat.number} result` : `Heat ${heat.number} result`}>
+      {mode === "edit" && <div className="mb-3"><StaffTag role="ADMIN" /></div>}
       <p className="mb-3 text-sm text-muted">
         {done ? "Check the order, then submit." : `Tap who finished ${ordinal(order.length + 1)} in the GP standings.`}
       </p>
@@ -54,7 +56,7 @@ export function ResultSheet({ heat, board, mode, onClose }: { heat: HeatView; bo
       )}
       <div className="grid grid-cols-2 gap-2">
         <Btn className="btn-ghost" onClick={() => setOrder([])}>Reset</Btn>
-        <Btn className="btn-gold" disabled={!done || busy} onClick={submit}>Submit</Btn>
+        <Btn className={mode === "edit" ? "btn-staff" : "btn-gold"} disabled={!done || busy} onClick={submit}>Submit</Btn>
       </div>
     </Sheet>
   );

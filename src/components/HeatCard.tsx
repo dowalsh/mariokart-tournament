@@ -7,7 +7,9 @@ import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
 import { HeatThread } from "./FeedList";
+import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
+import { StaffBox, useAdminData } from "./Staff";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
 import { AvatarLink, Confirm, NameLink, StateBadge } from "./ui";
@@ -43,6 +45,7 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
   const onWii = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2";
   const [resultOpen, setResultOpen] = useState<null | "submit" | "edit">(null);
   const [busy, setBusy] = useState(false);
+  const { data: adminData } = useAdminData();
   const nightOver = board.event.status === "NIGHT_OVER";
   const preRace = board.event.status === "SETUP";
 
@@ -64,6 +67,23 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
     if (!me.me?.canBet.ok) return toast.err(me.me?.canBet.reason ?? "You can't bet right now.");
     setPick({ heat, racerId, line });
   }
+
+  const slot = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? heat.wiiSlot : null;
+  const canEdit = admin && (heat.state === "APPROVED" || heat.state === "OPEN" || heat.state === "LOCKED");
+  const marshalTools = !marshal ? [] : [
+    heat.state === "OPEN" && !onWii && approved && !nightOver && !preRace && (
+      <Btn key="swap" className="btn-staff w-full" onClick={() => setSwapOpen(true)}>Swap this heat in now</Btn>
+    ),
+    heat.state === "LOCKED" && !nightOver && (
+      <Btn key="unlock" className="btn-staff-ghost w-full" disabled={busy} onClick={() => run("unlock", { heatId: heat.id }, "Unlocked")}>{heat.noBets ? "Unlock race" : "Unlock betting"}</Btn>
+    ),
+    heat.state === "TENTATIVE" && (
+      <Btn key="approve" className="btn-staff w-full" disabled={busy} onClick={() => run("approveResult", { heatId: heat.id }, "Approved and settled")}>Approve result</Btn>
+    ),
+    heat.state === "APPROVED" && slot && (
+      <Btn key="done" className="btn-staff w-full" disabled={busy} onClick={() => run("dismissWii", { slot }, `${board.event.wiiNames[slot]} cleared, next heat loaded`)}>Done · load the next heat</Btn>
+    ),
+  ].filter(Boolean);
 
   const showResult = heat.result && (heat.state === "TENTATIVE" || heat.state === "APPROVED");
   const sorted = heat.racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents);
@@ -172,14 +192,8 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
             🏁 START RACE{heat.noBets ? "" : " · LOCK BETS"}
           </Btn>
         )}
-        {heat.state === "OPEN" && !onWii && marshal && approved && !nightOver && !preRace && (
-          <Btn className="btn-gold w-full" onClick={() => setSwapOpen(true)}>Swap this heat in now</Btn>
-        )}
         {heat.state === "LOCKED" && approved && !preRace && (
           <Btn className="btn-gold w-full" onClick={() => setResultOpen("submit")}>Submit result</Btn>
-        )}
-        {heat.state === "LOCKED" && marshal && !nightOver && (
-          <Btn className="btn-ghost w-full" disabled={busy} onClick={() => run("unlock", { heatId: heat.id }, "Unlocked")}>Unlock (marshal)</Btn>
         )}
         {heat.state === "TENTATIVE" && approved && (
           <div className="grid grid-cols-2 gap-2">
@@ -190,22 +204,15 @@ export function HeatCard({ heat, board, me, onCollapse }: { heat: HeatView; boar
         {heat.state === "TENTATIVE" && approved && (
           <Btn className="text-xs font-bold text-muted underline" onClick={() => setResultOpen("submit")}>Wrong order? Submit a correction</Btn>
         )}
-        {heat.state === "TENTATIVE" && marshal && (
-          <Btn className="btn-gold w-full" disabled={busy} onClick={() => run("approveResult", { heatId: heat.id }, "Approved and settled")}>
-            Approve result (marshal)
-          </Btn>
-        )}
-        {heat.state === "APPROVED" && marshal && onWii && (
-          <Btn
-            className="btn-gold w-full"
-            disabled={busy}
-            onClick={() => run("dismissWii", { slot: heat.wiiSlot }, `${board.event.wiiNames[heat.wiiSlot as "WII1" | "WII2"]} cleared, next heat loaded`)}
-          >
-            Done · load the next heat
-          </Btn>
-        )}
-        {heat.state === "APPROVED" && admin && (
-          <Btn className="text-xs font-bold text-muted underline" onClick={() => setResultOpen("edit")}>Edit approved result (admin)</Btn>
+        {marshalTools.length > 0 && <StaffBox role="MARSHAL"><div className="flex flex-col gap-2">{marshalTools}</div></StaffBox>}
+        {canEdit && (
+          <StaffBox role="ADMIN" title="Edit this heat" fold>
+            {heat.state === "APPROVED" ? (
+              <Btn className="btn-staff w-full" onClick={() => setResultOpen("edit")}>Edit the approved result</Btn>
+            ) : (
+              adminData && <EditRacers key={heat.racers.map((r) => r.id).join()} heatId={heat.id} racerIds={heat.racers.map((r) => r.id)} data={adminData} />
+            )}
+          </StaffBox>
         )}
       </div>
 

@@ -44,9 +44,9 @@ the night (and the reverse).
 
 ## 3. Before the night (in the app, as admin)
 
-1. Sign up yourself first (your email is in `ADMIN_EMAILS`), then approve yourself in Admin → Queue.
-2. Admin → Settings: your Revolut link, the fundraising target, risk budget, stake buttons.
-3. Admin → Racers: load past results. New racers add themselves when they join; past racers find their name.
+1. Sign up yourself first (your email is in `ADMIN_EMAILS`), then approve yourself in Admin → To do.
+2. Admin → Night → Settings: your Revolut link, the fundraising target, risk budget, stake buttons.
+3. Admin → People: load past results. New racers add themselves when they join; past racers find their name.
 4. Admin → People: make your 3 to 4 marshals.
 5. Put /tv on the TV and leave it running.
 6. Do a dry run with a few phones: sign up, approve, publish a round, bet, lock, submit, approve.
@@ -61,7 +61,7 @@ the night (and the reverse).
 1. Opening odds: Plackett–Luce from Kart IQ, with a **2% minimum** per finishing order (24/12).
 2. The final defaults to **b = 20** (keeps the default worst case under the €450 budget). Editable per round.
 3. Phone screens as listed in 7.1. 4. Only admins can make marshals or admins.
-5. Messages come with a bet: optional, up to **80 characters**, admins can delete (Admin → Night).
+5. Messages come with a bet: optional, up to **80 characters**, admins can delete (ADMIN under the message).
    On the TV ticker, the heat's card and the Feed tab. No standalone shout-outs.
 
 Pre-race mode (added 20/12/2026): the app starts in pre-race (sign-ups, approvals, photos, Round 1

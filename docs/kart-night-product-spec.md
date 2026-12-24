@@ -145,7 +145,7 @@ Three tabs (24/12): **Betting** (Place bets, See bets, Leaderboard), **Racing** 
 | Betting: See bets | Every bet and message, newest first (7.3). Filter: Everyone (default) or My bets, with open bets at the top |
 | Racing: Bracket | All rounds and heats, each marked Not started, Started, Result to confirm or Finished. Tapping a heat opens it in Place bets, where it's started and the result goes in |
 | Racing: Racers | Everyone who has ever raced: last year's place (default sort) and Kart IQ. Tap a heading to sort. "Racing this year" filter, off by default (7.6) |
-| Betting: Leaderboard | Everyone, highest first, by current balance (default) or by betting profit: payouts minus stakes on settled bets. Admin → Settings picks one; phones and the TV both follow it |
+| Betting: Leaderboard | Everyone, highest first, by current balance (default) or by betting profit: payouts minus stakes on settled bets. Admin → Night → Settings picks one; phones and the TV both follow it |
 | Me | Your own racer profile, with Edit on the photo, plus balance, top up, cash out and balance history |
 | Profile | Tap any name or photo. Racer stats only, never balance or bets (7.6) |
 | Marshal extras | Unlock and Approve buttons inline on Now |
@@ -300,7 +300,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **The admin's Racers list decides who races,** not sign-ups. Round 1 draws everyone on the list who is ticked **In draw** (24/12). Past racers stay on the list unticked, for their stats. Approving someone's claim to a racer, or adding a racer by hand, ticks them. A racer with no linked account still races and can be bet on; they show initials only and an UNLINKED flag in admin.
 - **Approval** is the admin's acknowledgement of the €25. For a racer it also links their account to their racer (one account per racer). The link gives their photo to the racer and applies the self-bet rule. If someone links late, bets they already placed stand.
 - **Every round draw is fully editable:** the app suggests the top 2 from each heat, and the admin can add anyone on the list, type brand new names (which join the list), remove and move racers, and add heats.
-- **Custom races** (Admin → Wiis): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from Kart IQ), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
+- **Custom races** (Race controls under the heat, or Admin → Races): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from Kart IQ), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
 - **Custom race house risk (23/12):** no restriction on the chances. As the admin fills in the form, it shows the race's max house loss (b × ln(1 / smallest opening pair price)) and the risk meter total after adding it. Custom races with betting count on the risk meter until approved.
 - **Cash-out** (only after Night over, once per person) asks for a **Revolut handle** unless they donate everything. No cash option. It's saved to their profile and shown, with a copy button, on the admin payout list.
 
@@ -316,15 +316,18 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 - A bet can carry an optional message, up to 80 characters. There's no way to post a message without a bet, so none can be sent in pre-race.
 - Bets and their messages appear in the TV's bottom ticker, in a thread on the heat's card (oldest first, last 3 shown until opened up), and in **See bets** (every heat, newest first).
-- Admins can take a message down (Night tab). The bet stands. Voiding a bet doesn't remove its message from the thread or See bets.
+- Admins can take a message down (ADMIN under it, or Admin → Night → Messages). The bet stands. Voiding a bet doesn't remove its message from the thread or See bets.
 - Shout-outs sent before this change no longer show anywhere.
 
 ### 7.6 Racer profiles and past results (added 24/12)
 
-- **Past results:** Admin → Racers → Past results takes a CSV: `name` then a year per column, a `Total racers` row (`~39` marks a guess, which profiles don't show), and a place per racer, blank for a missed year. Check shows what would happen before Load saves it. Only full names match; lookalikes are flagged for the admin. Loading replaces those years. A Kart IQ set by hand stays. RESET keeps past results.
+- **Past results:** Admin → People → Past results takes a CSV: `name` then a year per column, a `Total racers` row (`~39` marks a guess, which profiles don't show), and a place per racer, blank for a missed year. Check shows what would happen before Load saves it. Only full names match; lookalikes are flagged for the admin. Loading replaces those years. A Kart IQ set by hand stays. RESET keeps past results.
 - **Yearly score:** the share of the other racers you beat, out of 100, rounded up. Shared places get the middle of the places shared.
 - **Kart IQ:** weighted average of yearly scores: 50%, 25%, 12.5%, 6.25%, 6.25%, newest first. Missed years drop out and the rest scale up. Shown rounded, sorted on the exact number.
-- **Admin edits (24/12):** Admin → Racers has a Kart IQ box per racer, 0 to 100. A number typed there replaces the worked-out one everywhere, including the public table and profile, until it's undone. Published heats that are open with no bets get new odds straight away; heats with bets keep their odds. New racers show "New" publicly and count as 40 until an admin sets a number.
+- **Where staff controls live (24/12):** next to the thing they change. Profiles have role, Kart IQ, draw, top up, fix balance and racer link. Heats have swap in, unlock, approve and edit. Bets have void and delete message. The bracket has the draw. The betting page has the Wiis, the queue, custom races and freeze.
+- **The admin panel has 4 tabs:** To do (sign-ups, top-ups, results, cash-outs, negative balances; its count is on the ADMIN button), Races, People, Night (start, end, freeze, settings, history, messages, money checks, reset).
+- **Staff look:** everything only admins or marshals can see is violet and tagged ADMIN ONLY or MARSHALS, and nothing else in the app is violet. Use `StaffBox`, `StaffTag`, `btn-staff` and `btn-staff-ghost` (`src/components/Staff.tsx`).
+- **Admin edits (24/12):** Admin → People has a Kart IQ box per racer, 0 to 100. A number typed there replaces the worked-out one everywhere, including the public table and profile, until it's undone. Published heats that are open with no bets get new odds straight away; heats with bets keep their odds. New racers show "New" publicly and count as 40 until an admin sets a number.
 - **Weight in the odds** (section 11's "rating") = e^(Kart IQ / 20), so 40 is 7.4.
 - **No racer list upload (24/12):** new racers add themselves by joining, past racers find their own name. An admin can still type in someone with no phone from a draw or custom race.
 - **Profile:** photo or initials, experience, Kart IQ, last year, badges, past results. A missed year is *Off Grid*. Someone who has never raced shows "Here for the betting".
