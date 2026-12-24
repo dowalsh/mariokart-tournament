@@ -106,7 +106,7 @@ No other bet types in the MVP. No long-range bets.
 ### 4.5 What users see
 
 - On each racer: the money riding on them, **"+€45 · −€10"** (+ = total staked on their Win and Progress, − = total staked on their Eliminated).
-- On each bet button: the fractional odds at the current price (after the fee), e.g. **11/4**, plus "€5 pays €12.33".
+- On each bet button: the fractional odds a **€5** bet actually gets (its payout against the stake less the fee, after its own price impact), e.g. **6/4**, plus "€5 pays €12.33". The confirm sheet shows the odds for the chosen stake, so €2 and €10 show different odds.
 - **No % chances anywhere in the UI.**
 
 ## 5. Lock, results and settlement
@@ -173,7 +173,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 **J2. Return:** sessions stay signed in all night. A locked-out user gets help from an admin (via the skeleton's account recovery).
 
 **J3. Place a bet**
-1. On Now, tap e.g. "Win · 11/4 · €5 pays €12.33" on a racer in an Open heat.
+1. On Now, tap e.g. "Win · 6/4 · €5 pays €12.33" on a racer in an Open heat.
 2. The confirm sheet opens with €5 selected. Switch to €2 / €10 / ALL IN, each showing its payout.
 3. Confirm → the server re-prices. Within 5% → done. Otherwise → "Odds moved: €5 now pays €X. Confirm?"
 4. Success: the balance drops, the bet appears in My bets, the board and TV update the odds and +€/−€, and the ticker shows the bet.
@@ -253,7 +253,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 **Buying a bundle B with stake S:** net = 0.95 S. With S_B = Σ_{o∈B} e^(q_o/b), S_N = the rest and Z = S_B + S_N, the shares are n = b · ln( (Z · e^(net/b) − S_N) / S_B ). Add n to q_o for every o in B. The payout if the bundle wins is n × €1 (rounded down to the cent).
 
-**Board odds (current price):** p_B = S_B / Z. Decimal odds = 0.95 / p_B. Fractional odds = (decimal − 1), rounded **down** to the nearest standard bookmaker fraction (1/10, 1/8, 1/6, 1/5, 1/4, 2/7, 1/3, 2/5, 4/9, 1/2, 8/15, 4/7, 8/13, 4/6, 8/11, 4/5, 5/6, 10/11, Evens, 11/10, 6/5, 5/4, 11/8, 6/4, 13/8, 7/4, 15/8, 2/1, 9/4, 5/2, 11/4, 3/1, 10/3, 7/2, 4/1, 9/2, 5/1, 11/2, 6/1, 13/2, 7/1, 15/2, 8/1, 9/1, 10/1, 11/1, 12/1, 14/1, 16/1, 20/1, 25/1, 33/1, 40/1, 50/1, 66/1, 100/1).
+**Displayed odds (per stake, 23/12):** decimal = payout ÷ net stake (stake − fee), so the fee is not counted and the bet's own price impact is. Fractional odds = (decimal − 1), rounded **down** to the nearest standard bookmaker fraction (1/10, 1/8, 1/6, 1/5, 1/4, 2/7, 1/3, 2/5, 4/9, 1/2, 8/15, 4/7, 8/13, 4/6, 8/11, 4/5, 5/6, 10/11, Evens, 11/10, 6/5, 5/4, 11/8, 6/4, 13/8, 7/4, 15/8, 2/1, 9/4, 5/2, 11/4, 3/1, 10/3, 7/2, 4/1, 9/2, 5/1, 11/2, 6/1, 13/2, 7/1, 15/2, 8/1, 9/1, 10/1, 11/1, 12/1, 14/1, 16/1, 20/1, 25/1, 33/1, 40/1, 50/1, 66/1, 100/1).
 
 **Opening odds from ratings** (Plackett–Luce, w = rating): P(i 1st, j 2nd) = (w_i / W) × (w_j / (W − w_i)), where W = the sum of the heat's ratings. Initial q_o = b · ln P(o). Equal ratings give every pair 1/12.
 
@@ -286,7 +286,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 11. Signed out: every screen and the TV are viewable, and bet buttons prompt sign-up.
 
 **Pricing unit tests**
-- A fresh equal-rated heat of 4 prices every Win at 25% and shows 11/4.
+- A fresh equal-rated heat of 4 prices every Win at 25%, and a €5 Win shows 6/4 (pays €12.33).
 - A €5 Win bet at b = 10 on a 25% racer pays €12.33 and moves the price to about 53%.
 - Splitting a €10 bet into two €5 bets gives the same total shares.
 - Buying Progress then Eliminated with equal shares costs exactly those shares in net stake (no arbitrage).

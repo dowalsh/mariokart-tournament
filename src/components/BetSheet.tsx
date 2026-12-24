@@ -30,7 +30,8 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
   const chosen = options.find((o) => o.key === sel) ?? options[0];
   const quoteFor = (cents: number) => (cents > 0 ? L.quote(heat.q, heat.b, idx, cents, fee) : null);
   const q = quoteFor(chosen.cents);
-  const odds = L.fractionalOdds(L.bundlePrice(heat.q, heat.b, idx), fee);
+  // Odds for the chosen stake: €2 and €10 show different odds from the €5 on the board.
+  const odds = q ? L.stakeOdds(q.payoutCents, q.netCents) : L.fractionalOdds(L.bundlePrice(heat.q, heat.b, idx), fee);
 
   async function place(seen: number) {
     setBusy(true);

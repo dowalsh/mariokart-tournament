@@ -5,6 +5,7 @@ import {
   bundlePrice,
   cost,
   fractionalOdds,
+  stakeOdds,
   openingQ,
   pairs,
   prices,
@@ -109,4 +110,19 @@ describe("LMSR pricing (spec section 12)", () => {
     expect(fractionalOdds(0.95 / 2)).toBe("Evens");
     expect(fractionalOdds(0.01)).toBe("66/1");
   });
+
+  it("shows the odds a bet actually gets, fee not counted", () => {
+    const q = eq4();
+    const idx = bundle(4, 0, "WIN");
+    const at = (c: number) => { const t = quote(q, 10, idx, c, 500); return stakeOdds(t.payoutCents, t.netCents); };
+    expect(at(500)).toBe("6/4"); // €4.75 buys €12.33 -> 1.596 -> 6/4
+    expect(at(200)).toBe("2/1"); // €1.90 buys €6.08 -> 2.2 -> 2/1
+    expect(at(1000)).toBe("Evens"); // €9.50 buys €19.94 -> 1.099 -> Evens
+    // A 2% long shot: the board used to say 40/1 while €5 paid €34.46.
+    const ls = openingQ([90, 5, 3, 2], 10);
+    const t = quote(ls, 10, bundle(4, 3, "WIN"), 500, 500);
+    expect(t.payoutCents).toBe(3446);
+    expect(stakeOdds(t.payoutCents, t.netCents)).toBe("6/1"); // 34.46 / 4.75 = 7.25 -> 6.25 -> 6/1
+  });
 });
+

@@ -106,8 +106,10 @@ async function buildPublicState() {
           LINES.map((line) => {
             const idx = L.bundle(n, r, line);
             const p = h.q.length ? L.bundlePrice(h.q, h.b, idx) : 1 / n;
-            const pays = h.q.length ? L.quote(h.q, h.b, idx, DISPLAY_STAKE, ev.feeBps).payoutCents : 0;
-            return [line, { odds: L.fractionalOdds(p, ev.feeBps), pays5Cents: pays }];
+            // Odds are what a €5 bet actually gets (spec 4.5), fee not counted.
+            const qt = h.q.length ? L.quote(h.q, h.b, idx, DISPLAY_STAKE, ev.feeBps) : null;
+            const odds = qt ? L.stakeOdds(qt.payoutCents, qt.netCents) : L.fractionalOdds(p, ev.feeBps);
+            return [line, { odds, pays5Cents: qt?.payoutCents ?? 0 }];
           }),
         ) as Record<BetLine, { odds: string; pays5Cents: number }>;
         return { id: rid, plusCents: plus, minusCents: minus, lines };
