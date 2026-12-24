@@ -50,12 +50,11 @@ function Now() {
   const ranAt = (h: Heat) => +new Date(h.lockedAt ?? h.result?.submittedAt ?? 0);
   const past = board.heats.filter((h) => h.state === "APPROVED").sort((a, b) => ranAt(b) - ranAt(a));
   const fold = (h: Heat) => {
-    const set = (on: boolean) => setToggled((x) => ({ ...x, [h.id]: on }));
+    const isOpen = toggled[h.id] ?? h.id === linkedPast;
     return (
-      <div key={h.id} id={`race-${h.id}`} className="flex scroll-mt-20 flex-col">
-        {toggled[h.id] ?? h.id === linkedPast
-          ? <HeatCard heat={h} board={board} me={me} onCollapse={() => set(false)} />
-          : <HeatSummary heat={h} board={board} myRacerId={me?.me?.user.racerId} onOpen={() => set(true)} />}
+      <div key={h.id} id={`race-${h.id}`} className={`flex scroll-mt-20 flex-col ${isOpen ? "rounded-2xl bg-panel/60" : ""}`}>
+        <HeatSummary heat={h} board={board} myRacerId={me?.me?.user.racerId} open={isOpen} onToggle={() => setToggled((x) => ({ ...x, [h.id]: !isOpen }))} />
+        {isOpen && <HeatCard bare heat={h} board={board} me={me} />}
       </div>
     );
   };

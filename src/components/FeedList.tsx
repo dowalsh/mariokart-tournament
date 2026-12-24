@@ -5,7 +5,7 @@ import type { Feed } from "@/lib/feed";
 import { euro, LINE_LABEL, timeIE } from "@/lib/format";
 import { Btn } from "./Btn";
 import { quiet, run, StaffBox, useStaff } from "./Staff";
-import { AvatarLink, NameLink } from "./ui";
+import { AvatarLink, NameLink, FoldArrow } from "./ui";
 
 export type FeedItem = Feed["items"][number];
 
@@ -41,7 +41,7 @@ function Post({ item, showHeat }: { item: FeedItem; showHeat?: boolean }) {
         )}
         {admin && (canVoid || item.text) && (
           <>
-            <button type="button" aria-expanded={tools} onClick={() => setTools(!tools)} className="-ml-2 px-2 py-1.5 text-[11px] font-extrabold text-violet">ADMIN {tools ? "▴" : "▾"}</button>
+            <button type="button" aria-expanded={tools} onClick={() => setTools(!tools)} className="-ml-2 px-2 py-1.5 text-[11px] font-extrabold text-violet">ADMIN <FoldArrow open={tools} className="ml-0.5" /></button>
             {tools && (
               <StaffBox role="ADMIN">
                 <div className="flex flex-wrap gap-2">

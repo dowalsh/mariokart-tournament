@@ -8,7 +8,7 @@ import { Experience, RacerStats } from "@/components/RacerProfile";
 import { Shell } from "@/components/Shell";
 import { SignOut } from "@/components/SignOut";
 import { toast } from "@/components/Toast";
-import { Avatar, Sheet } from "@/components/ui";
+import { Avatar, Sheet, FoldArrow } from "@/components/ui";
 import { act, ApiError, useBoard, useMe, useRacers } from "@/lib/client";
 import { euro, timeIE } from "@/lib/format";
 
@@ -108,8 +108,8 @@ export default function MePage() {
 
       <section className="mx-4 mb-5 rounded-2xl bg-card px-4 text-sm">
         <Link href="/feed?show=mine" className="flex justify-between border-b border-line py-3 font-bold text-cyan">My bets <span aria-hidden>›</span></Link>
-        <button type="button" aria-expanded={history} onClick={() => setHistory(!history)} className="flex w-full justify-between py-3 font-bold text-cyan">
-          Balance history <span aria-hidden>{history ? "▴" : "▾"}</span>
+        <button type="button" aria-expanded={history} onClick={() => setHistory(!history)} className="flex w-full items-center justify-between py-3 font-bold text-cyan">
+          Balance history <FoldArrow open={history} />
         </button>
         {history && (
           <ul className="flex flex-col gap-1 pb-3">

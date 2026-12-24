@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Btn, LinkBtn, Loading, usePending } from "@/components/Btn";
 import { Shell } from "@/components/Shell";
 import { quiet, run, StaffBox, useStaff } from "@/components/Staff";
-import { AvatarLink, Empty, NameLink } from "@/components/ui";
+import { AvatarLink, Empty, NameLink, FoldArrow } from "@/components/ui";
 import { useBoard, useComments, useMe } from "@/lib/client";
 import type { CommentItem } from "@/lib/comments";
 import { COMMENT_MAX, euro, timeIE } from "@/lib/format";
@@ -95,7 +95,7 @@ function Post({ item }: { item: CommentItem }) {
         {item.text && item.mine && <Btn className="-ml-2 px-2 py-1.5 text-[11px] font-bold text-muted underline" onClick={remove}>Delete</Btn>}
         {item.text && !item.mine && admin && (
           <>
-            <button type="button" aria-expanded={tools} onClick={() => setTools(!tools)} className="-ml-2 px-2 py-1.5 text-[11px] font-extrabold text-violet">ADMIN {tools ? "▴" : "▾"}</button>
+            <button type="button" aria-expanded={tools} onClick={() => setTools(!tools)} className="-ml-2 px-2 py-1.5 text-[11px] font-extrabold text-violet">ADMIN <FoldArrow open={tools} className="ml-0.5" /></button>
             {tools && <StaffBox role="ADMIN"><Btn className="btn-staff-ghost h-9 text-sm" onClick={remove}>Delete comment</Btn></StaffBox>}
           </>
         )}
