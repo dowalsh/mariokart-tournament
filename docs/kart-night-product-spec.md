@@ -316,7 +316,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 ## 13. To confirm in final review
 
 1. ~~Opening odds formula~~ Decided 24/12: Plackett–Luce with weight = rating, plus a 2% minimum per pair (section 11).
-2. Default risk budget of €450, given that the defaults with a full final come to ~€455. Lower the final to b = 20 (≈ €50) to fit, or raise the budget?
+2. ~~Default risk budget~~ Decided 24/12: keep the b values; about €680 is accepted as the absolute worst case with real ratings. The admin sets the budget to match in Settings.
 3. The phone screen list in section 7.1 (no objections so far).
 4. A user can make others marshals or admins only if they're an admin (assumed).
 5. Shout-outs (7.3): Q81 to Q84.
