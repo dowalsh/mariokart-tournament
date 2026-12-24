@@ -408,7 +408,7 @@ The TV has no mouse or keyboard, so nothing on it scrolls or needs a click. Scre
 
 - **Pre-event:** "Starts soon" and "Racer spotlight!" take turns. The spotlight is one random racer's profile; nobody repeats until everyone has been shown.
 - **Time trials and sudden death:** unchanged.
-- **Heats to final:** each Wii's race, then the whole bracket on one screen, left to right: two columns of heats, then each round to the final. No lines join the races, because seeding decides who meets next. Rounds not drawn yet are greyed out. The top bettors sit at the side.
+- **Heats to final:** each Wii's race, then the whole bracket on one screen, left to right: two columns of heats, then each round to the final. No lines join the races, because seeding decides who meets next. Each round has its own coloured panel and heading. Rounds not drawn yet are greyed out. The top bettors sit at the side.
 - **Between rounds:** the bracket, which shows who's through and then the next line-up. There are no separate pages for those (Dylan, 24/12).
 - **Finale:** champion, podium, charity total and top bettors. It joins the rotation when the final is approved, and is the only screen once the night is over.
 - **Scrolling line:** 80 pixels a second on the 1280-wide board (`SPEED` in `src/components/tv/TvTicker.tsx`), however many messages there are. New ones go next.
