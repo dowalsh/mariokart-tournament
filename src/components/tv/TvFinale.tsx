@@ -43,7 +43,7 @@ export function TvFinale({ board }: { board: PublicState }) {
         })}
       </div>
       {board.improved && (board.improved.most || board.improved.least) && (
-        <div className="mt-3 grid shrink-0 grid-cols-2 gap-4 px-2">
+        <div className="mt-7 grid shrink-0 grid-cols-2 gap-4 px-2">
           <Improved board={board} kind="improved" title="MOST IMPROVED" of={board.improved.most} />
           <Improved board={board} kind="unimproved" title="LEAST IMPROVED" of={board.improved.least} />
         </div>
