@@ -9,7 +9,7 @@ import { Shell } from "@/components/Shell";
 import { toast } from "@/components/Toast";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro } from "@/lib/format";
-import { similarRacers } from "@/lib/names";
+import { plain, similarRacers } from "@/lib/names";
 
 type Entry = { id: string; name: string; claimed: boolean; years: number[] };
 
@@ -94,8 +94,6 @@ function JoinForm({ accountName }: { accountName: string | null }) {
   const ready = racing === false ? !!name.trim() : racing && (entry || (createNew && name.trim()));
   // With a name on the Clerk account there's nothing to type: it's used as is.
   const askName = !accountName;
-  // Fadas shouldn't stop anyone finding themselves.
-  const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase().trim();
   const guesses = similarRacers(name, (list ?? []).filter((e) => !e.claimed));
   const matches = (list ?? []).filter((e) => plain(e.name).includes(plain(search)));
   // Before they type, anyone with a name like theirs goes to the top.

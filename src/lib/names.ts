@@ -56,3 +56,6 @@ export function similarRacers<T extends { name: string }>(name: string, racers: 
     .slice(0, max)
     .map((x) => x.r);
 }
+
+/** For searching: no fadas or capitals. */
+export const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase().trim();

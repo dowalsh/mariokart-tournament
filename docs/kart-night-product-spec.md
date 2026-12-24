@@ -145,7 +145,7 @@ Three tabs (24/12): **Betting** (Place bets, See bets, Leaderboard), **Racing** 
 | Confirm bet | Racer, line, €2 / €5 / €10 / ALL IN with exact payouts, the €-fee to charity, balance after, an optional message, Confirm |
 | Betting: See bets | Every bet and message, newest first (7.3). Filter: Everyone (default) or My bets, with open bets at the top |
 | Racing: Bracket | All rounds and heats, each marked Not started, Started, Result to confirm or Finished. Tapping a heat opens it in Place bets, where it's started and the result goes in |
-| Racing: Racers | Everyone who has ever raced: last year's place (default sort) and Kart IQ. Tap a heading to sort. "Racing this year" filter, off by default (7.6) |
+| Racing: Racers | Everyone who has ever raced: last year's place (default sort) and Kart IQ. Tap a heading to sort: Racer is A to Z, and Kart IQ numbers everyone by rank (the same score shares a number, new racers have none). Search ignores fadas and keeps the ranks. "Racing this year" filter, off by default (7.6) |
 | Betting: Leaderboard | Everyone, highest first, by current balance (default) or by betting profit: payouts minus stakes on settled bets. Admin → Night → Settings picks one; phones and the TV both follow it |
 | Me | Your own racer profile, with Edit on the photo, plus balance, top up, cash out (then comments on the night, 7.9) and balance history |
 | Profile | Tap any name or photo. Racer stats only, never balance or bets (7.6) |
