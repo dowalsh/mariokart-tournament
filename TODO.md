@@ -58,7 +58,7 @@ the night (and the reverse).
 
 ## Defaults I chose for open spec items (section 13)
 
-1. Opening odds: Plackett–Luce from ratings, **no** 2% floor.
+1. Opening odds: Plackett–Luce from ratings, with a **2% minimum** per finishing order (24/12).
 2. The final defaults to **b = 20** (keeps the default worst case under the €450 budget). Editable per round.
 3. Phone screens as listed in 7.1. 4. Only admins can make marshals or admins.
 5. Messages come with a bet: optional, up to **80 characters**, admins can delete (Admin → Night).

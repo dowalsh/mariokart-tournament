@@ -25,11 +25,35 @@ export function bundle(n: number, r: number, line: Line): number[] {
   return idx;
 }
 
-/** Plackett-Luce opening probabilities from ratings (weights). */
-export function openingProbs(ratings: number[]): number[] {
+/** Rating for a racer with no rating (a new racer). Matches the ratings file's value for newcomers. */
+export const DEFAULT_RATING = 7.4;
+
+/** No finishing order opens below this price (spec 13.1, decided 24/12). Caps the worst case
+ *  per heat at b ln(1/0.02) = 3.91 b however lopsided the ratings. Opening prices only:
+ *  bets can still push any price lower, which doesn't raise the worst case. */
+export const PAIR_FLOOR = 0.02;
+
+/** Lift every price below `floor` to exactly `floor` and scale the rest down so they sum to 1.
+ *  Repeats in case scaling pushes another price under the floor. */
+export function applyFloor(p: number[], floor = PAIR_FLOOR): number[] {
+  if (floor <= 0 || floor * p.length >= 1) return p.slice();
+  let out = p.slice();
+  for (let k = 0; k < p.length; k++) {
+    const low = out.map((x) => x < floor);
+    const nLow = low.filter(Boolean).length;
+    if (nLow === 0) break;
+    const rest = out.reduce((s, x, i) => s + (low[i] ? 0 : x), 0);
+    out = out.map((x, i) => (low[i] ? floor : (x * (1 - floor * nLow)) / rest));
+    if (out.every((x) => x >= floor - 1e-12)) break;
+  }
+  return out;
+}
+
+/** Plackett-Luce opening probabilities from ratings (weights), with the 2% floor per pair. */
+export function openingProbs(ratings: number[], floor = PAIR_FLOOR): number[] {
   const w = ratings.map((r) => (r > 0 && Number.isFinite(r) ? r : 1));
   const W = w.reduce((s, x) => s + x, 0);
-  return pairs(w.length).map(([i, j]) => (w[i] / W) * (w[j] / (W - w[i])));
+  return applyFloor(pairs(w.length).map(([i, j]) => (w[i] / W) * (w[j] / (W - w[i]))), floor);
 }
 
 /** Initial q from ratings: q_o = b ln P(o). */

@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyFloor,
   applyShares,
   bundle,
   bundlePrice,
   cost,
   fractionalOdds,
   stakeOdds,
+  openingProbs,
   openingQ,
   pairs,
   prices,
   quote,
   sharesFor,
   worstCase,
+  worstCaseFromRatings,
 } from "./lmsr";
 
 const eq4 = () => openingQ([5, 5, 5, 5], 10);
@@ -119,10 +122,33 @@ describe("LMSR pricing (spec section 12)", () => {
     expect(at(200)).toBe("2/1"); // €1.90 buys €6.08 -> 2.2 -> 2/1
     expect(at(1000)).toBe("Evens"); // €9.50 buys €19.94 -> 1.099 -> Evens
     // A 2% long shot: the board used to say 40/1 while €5 paid €34.46.
-    const ls = openingQ([90, 5, 3, 2], 10);
+    const ls = openingProbs([90, 5, 3, 2], 0).map((p) => 10 * Math.log(p)); // without the 2% minimum
     const t = quote(ls, 10, bundle(4, 3, "WIN"), 500, 500);
     expect(t.payoutCents).toBe(3446);
     expect(stakeOdds(t.payoutCents, t.netCents)).toBe("6/1"); // 34.46 / 4.75 = 7.25 -> 6.25 -> 6/1
+  });
+
+  it("opens no finishing order below 2%, and leaves balanced heats alone", () => {
+    const p = openingProbs([9, 3, 1, 1]);
+    expect(Math.min(...p)).toBeCloseTo(0.02, 12);
+    expect(p.reduce((s, x) => s + x, 0)).toBeCloseTo(1, 12);
+    expect(worstCaseFromRatings(10, [9, 3, 1, 1])).toBeCloseTo(10 * Math.log(50), 9); // €39.12, was €52.04
+    expect(openingProbs([1, 1, 1, 1])).toEqual(openingProbs([1, 1, 1, 1], 0));
+    expect(openingProbs([1, 1, 1])).toEqual(openingProbs([1, 1, 1], 0));
+    // Order of prices is kept: the floor only squashes the tail.
+    const raw = openingProbs([9, 3, 1, 1], 0);
+    const fav = raw.indexOf(Math.max(...raw));
+    expect(p.indexOf(Math.max(...p))).toBe(fav);
+    // A second pass is needed when scaling pushes another price under the floor.
+    const two = applyFloor([0.01, 0.0205, 0.9695]);
+    expect(Math.min(...two)).toBeCloseTo(0.02, 12);
+    expect(two.reduce((s, x) => s + x, 0)).toBeCloseTo(1, 12);
+  });
+
+  it("caps any heat of 4 at b ln 50 however lopsided the ratings", () => {
+    for (const r of [[100, 1, 1, 1], [50, 40, 1, 1], [1000, 100, 10, 1]]) {
+      expect(worstCaseFromRatings(15, r)).toBeLessThanOrEqual(15 * Math.log(50) + 1e-9);
+    }
   });
 });
 

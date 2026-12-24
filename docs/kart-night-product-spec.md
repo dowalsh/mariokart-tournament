@@ -255,9 +255,9 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 **Displayed odds (per stake, 23/12):** decimal = payout ÷ net stake (stake − fee), so the fee is not counted and the bet's own price impact is. Fractional odds = (decimal − 1), rounded **down** to the nearest standard bookmaker fraction (1/10, 1/8, 1/6, 1/5, 1/4, 2/7, 1/3, 2/5, 4/9, 1/2, 8/15, 4/7, 8/13, 4/6, 8/11, 4/5, 5/6, 10/11, Evens, 11/10, 6/5, 5/4, 11/8, 6/4, 13/8, 7/4, 15/8, 2/1, 9/4, 5/2, 11/4, 3/1, 10/3, 7/2, 4/1, 9/2, 5/1, 11/2, 6/1, 13/2, 7/1, 15/2, 8/1, 9/1, 10/1, 11/1, 12/1, 14/1, 16/1, 20/1, 25/1, 33/1, 40/1, 50/1, 66/1, 100/1).
 
-**Opening odds from ratings** (Plackett–Luce, w = rating): P(i 1st, j 2nd) = (w_i / W) × (w_j / (W − w_i)), where W = the sum of the heat's ratings. Initial q_o = b · ln P(o). Equal ratings give every pair 1/12.
+**Opening odds from ratings** (Plackett–Luce, w = rating): P(i 1st, j 2nd) = (w_i / W) × (w_j / (W − w_i)), where W = the sum of the heat's ratings. Then the **2% minimum** (decided 24/12): any pair below 2% is lifted to exactly 2% and the rest are scaled down so they sum to 1 (repeated if that pushes another under 2%). Initial q_o = b · ln P(o), so the LMSR prices (softmax of q/b) open at exactly these values. Equal ratings give every pair 1/12, untouched. Opening prices only: bets can push any price lower, which doesn't raise the worst case. Racers with no rating default to 7.4.
 
-**Worst case per heat** = b × ln(1 / smallest opening pair price). With equal odds: b × ln(12) for a heat of 4 (€24.85 at b = 10) and b × ln(6) for a heat of 3.
+**Worst case per heat** = b × ln(1 / smallest opening pair price), so at most b × ln(50) ≈ 3.91 b with the 2% minimum. With equal odds: b × ln(12) for a heat of 4 (€24.85 at b = 10) and b × ln(6) for a heat of 3.
 
 **House result at settlement** = Σ net stakes − Σ payouts for that heat (excluding voided and refunded bets).
 
@@ -298,7 +298,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **Approval** is the admin's acknowledgement of the €25. For a racer it also links their account to their racer (one account per racer). The link gives their photo to the racer and applies the self-bet rule. If someone links late, bets they already placed stand.
 - **Every round draw is fully editable:** the app suggests the top 2 from each heat, and the admin can add anyone on the list, type brand new names (which join the list), remove and move racers, and add heats.
 - **Custom races** (Admin → Wiis): a label, 2 to 4 racers, and either a **% chance of winning** per racer (scaled to 100%), blank (priced from ratings), or **No bets**. Placed on a Wii now (the displaced heat goes back to the top of Up next) or at the top of Up next. They run like heats but don't feed the bracket and aren't on the bracket page. With 2 racers only Win bets are open.
-- **Custom race house risk (23/12):** no restriction on the chances. As the admin fills in the form, it shows the race's max house loss (b × ln(1 / smallest opening pair price)) and the risk meter total after adding it. 5% per racer is a guideline: any racer under it is named, with the max loss the race would have at 5% each. Custom races with betting count on the risk meter until approved.
+- **Custom race house risk (23/12):** no restriction on the chances. As the admin fills in the form, it shows the race's max house loss (b × ln(1 / smallest opening pair price)) and the risk meter total after adding it. Custom races with betting count on the risk meter until approved.
 - **Cash-out** (only after Night over, once per person) asks for a **Revolut handle** unless they donate everything. No cash option. It's saved to their profile and shown, with a copy button, on the admin payout list.
 
 ### 7.4 Pre-race mode (added 20/12)
@@ -318,8 +318,8 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 ## 13. To confirm in final review
 
-1. Opening odds formula: Plackett–Luce with weight = rating (section 11), and should there be a 2% floor per pair to cap long-shot risk?
-2. Default risk budget of €450, given that the defaults with a full final come to ~€455. Lower the final to b = 20 (≈ €50) to fit, or raise the budget?
+1. ~~Opening odds formula~~ Decided 24/12: Plackett–Luce with weight = rating, plus a 2% minimum per pair (section 11).
+2. ~~Default risk budget~~ Decided 24/12: keep the b values; about €680 is accepted as the absolute worst case with real ratings. The admin sets the budget to match in Settings.
 3. The phone screen list in section 7.1 (no objections so far).
 4. A user can make others marshals or admins only if they're an admin (assumed).
 

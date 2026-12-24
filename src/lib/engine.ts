@@ -21,7 +21,7 @@ export class ActionError extends Error {
   }
 }
 
-export const DEFAULT_RATING = 5;
+export const DEFAULT_RATING = L.DEFAULT_RATING;
 
 // ---------- helpers ----------
 
