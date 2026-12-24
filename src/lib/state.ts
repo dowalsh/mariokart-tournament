@@ -11,6 +11,7 @@ import { prisma } from "./db";
 import { wiiNames } from "./wii";
 import { betProfitCents } from "./leaderboard";
 import * as L from "./lmsr";
+import { lineLabel } from "./format";
 import { raceNames, savedName } from "./raceName";
 import { loadRaceNamer } from "./raceNameDb";
 import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants, SD_ROUND } from "./engine";
@@ -208,9 +209,8 @@ async function buildPublicState() {
       const hn = heat ? heat.label : "";
       let text = "";
       if (e.type === "bet") {
-        const line = p.line === "WIN" ? "Win" : p.line === "PROGRESS" ? "Progress" : "Eliminated";
         const racerId = bets.get(p.betId as string)?.racerId;
-        text = `${name(e.actorId, String(p.user))} €${((p.stakeCents as number) / 100).toFixed(2).replace(/\.00$/, "")} ${line} ${racerId ? racerName(racerId) : shown.short(String(p.racer))} @ ${p.odds}`;
+        text = `${name(e.actorId, String(p.user))} €${((p.stakeCents as number) / 100).toFixed(2).replace(/\.00$/, "")} ${lineLabel(p.line as BetLine, hn)} ${racerId ? racerName(racerId) : shown.short(String(p.racer))} @ ${p.odds}`;
         const bet = bets.get(p.betId as string);
         if (bet?.message && !bet.messageDeletedAt) text += ` 💬 “${bet.message}”`;
       } else if (e.type === "cancel_round") text = `↩️ ${p.label} cancelled for a redraw. All bets refunded`;

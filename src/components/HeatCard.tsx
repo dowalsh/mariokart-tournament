@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { act, ApiError, type MeData } from "@/lib/client";
 import { BETTING_OPENS, canRace } from "@/lib/phase";
-import { euro, LINE_LABEL, ordinal } from "@/lib/format";
+import { euro, lineLabel, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
@@ -156,10 +156,10 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                             key={line}
                             disabled={disabled}
                             onClick={() => tapBet(r.id, line)}
-                            aria-label={`${LINE_LABEL[line]} ${u?.name}: ${L.odds}, €5 pays ${euro(L.pays5Cents)}`}
+                            aria-label={`${lineLabel(line, heat.label)} ${u?.name}: ${L.odds}, €5 pays ${euro(L.pays5Cents)}`}
                             className={`flex h-14 flex-col items-center justify-center gap-px rounded-[10px] ${style}`}
                           >
-                            <span className="text-[10px] font-extrabold tracking-[0.08em]">{line}</span>
+                            <span className="text-[10px] font-extrabold tracking-[0.08em]">{heat.label === "Final" ? lineLabel(line, heat.label) : line}</span>
                             <span className="font-display text-base leading-none">{L.odds}</span>
                             <span className="text-[11px] font-bold">{euro(L.pays5Cents)}</span>
                           </Btn>
@@ -178,7 +178,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
             <p className="px-4 pt-2 text-xs font-bold text-cyan">{BETTING_OPENS}.</p>
           )}
           {racingHere && heat.state === "OPEN" && (
-            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this one: you can only back yourself to Win{through === 1 ? "" : " or Progress"}.</p>
+            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this one: you can only back yourself {heat.label === "Final" ? "for 1st or 1st/2nd" : `to Win${through === 1 ? "" : " or Progress"}`}.</p>
           )}
         </>
       )}
@@ -281,7 +281,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
             {r.payouts.map((p) => (
               <li key={p.betId} className="flex justify-between gap-2">
                 <span className="truncate">
-                  <NameLink user={user(p.userId)} className="font-bold" /> · {LINE_LABEL[p.line as Line]} {p.racerName} ({euro(p.stakeCents)})
+                  <NameLink user={user(p.userId)} className="font-bold" /> · {lineLabel(p.line as Line, heat.label)} {p.racerName} ({euro(p.stakeCents)})
                 </span>
                 <span className="font-display text-go">{euro(p.payoutCents)}</span>
               </li>

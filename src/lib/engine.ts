@@ -1201,7 +1201,7 @@ export async function placeBet(
     const mine = user.racerListEntryId;
     if (mine && heat.racerIds.includes(mine)) {
       if (input.racerId !== mine || input.line === "ELIMINATED")
-        throw new ActionError(`You're racing in this one: you can only back yourself to Win${heat.through === 1 ? "" : " or Progress"}.`);
+        throw new ActionError(`You're racing in this one: you can only back yourself ${(await loadRaceNamer(tx))(heat) === "Final" ? "for 1st or 1st/2nd" : `to Win${heat.through === 1 ? "" : " or Progress"}`}.`);
     }
     const idx = L.bundle(heat.racerIds.length, r, input.line, heat.through);
     const qt = L.quote(heat.q, heat.b, idx, stakeCents, ev.feeBps);

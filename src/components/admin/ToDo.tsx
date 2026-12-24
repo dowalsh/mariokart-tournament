@@ -5,7 +5,7 @@ import { Btn } from "@/components/Btn";
 import { quiet, run, toCents, type Admin } from "@/components/Staff";
 import { toast } from "@/components/Toast";
 import { Confirm, Empty } from "@/components/ui";
-import { euro, LINE_LABEL, timeIE } from "@/lib/format";
+import { euro, lineLabel, timeIE } from "@/lib/format";
 import { similarRacers } from "@/lib/names";
 import type { PublicState } from "@/lib/state";
 import { Corrections } from "../Corrections";
@@ -209,7 +209,7 @@ function Results({ board }: { board: PublicState }) {
               Payouts {euro(paid)} to {r.payouts.length} bets · house result <b className={r.houseCents >= 0 ? "text-go" : "text-orange"}>{euro(r.houseCents)}</b>
             </p>
             <ul className="mt-1 text-xs text-muted">
-              {r.payouts.map((p) => <li key={p.betId}>{p.userName}: {LINE_LABEL[p.line as "WIN"]} {p.racerName} → {euro(p.payoutCents)}</li>)}
+              {r.payouts.map((p) => <li key={p.betId}>{p.userName}: {lineLabel(p.line as "WIN", h.label)} {p.racerName} → {euro(p.payoutCents)}</li>)}
             </ul>
             <Btn className="btn-staff mt-3 w-full" onClick={() => quiet(run("approveResult", { heatId: h.id }, `${h.label} approved and settled`))}>Approve</Btn>
           </Card>

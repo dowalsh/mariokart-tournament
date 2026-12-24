@@ -75,6 +75,7 @@ For each racer in a heat:
 - **Win:** finishes 1st.
 - **Progress:** finishes 1st or 2nd.
 - **Eliminated:** finishes 3rd or 4th (3rd in a heat of 3).
+- **In the final** the same three bets are labelled **1st**, **1st/2nd** and **3rd/4th** (`lineLabel` in `src/lib/format.ts`).
 
 No other bet types in the MVP. No long-range bets.
 

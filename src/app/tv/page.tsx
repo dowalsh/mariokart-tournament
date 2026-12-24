@@ -16,7 +16,7 @@ import { useSpotlight } from "@/lib/useSpotlight";
 import { beforeNight, BETTING_OPENS } from "@/lib/phase";
 import { tvScreens } from "@/lib/tvScreens";
 import { formatTime } from "@/lib/timeTrial";
-import { euro, LINE_LABEL } from "@/lib/format";
+import { euro, lineLabel } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 
 // TV board (spec 7.2): fixed URL, no sign-in, read-only, 16:9. Cycles every 15 s.
@@ -232,7 +232,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
           <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">{r.approved ? "WINNERS" : "TENTATIVE PAYOUTS"}</h2>
           {r.payouts.slice(0, 8).map((p) => (
             <div key={p.betId} className="flex justify-between text-lg">
-              <span className="truncate font-bold">{p.userName} · {LINE_LABEL[p.line as "WIN"]} {p.racerName}</span>
+              <span className="truncate font-bold">{p.userName} · {lineLabel(p.line as "WIN", heat.label)} {p.racerName}</span>
               <span className="font-display text-go">{euro(p.payoutCents)}</span>
             </div>
           ))}
@@ -244,17 +244,19 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
   }
   const sorted = byOdds(heat.racers);
   const one = heat.through === 1; // only the winner goes through
+  const final = heat.label === "Final";
+  const name = (line: "WIN" | "PROGRESS" | "ELIMINATED") => lineLabel(line, heat.label);
   const cols = one ? "grid-cols-[60px_minmax(0,1fr)_150px_90px_90px]" : "grid-cols-[60px_minmax(0,1fr)_150px_90px_90px_90px]";
   return (
     <div className="flex flex-col gap-2">
       {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{heat.track && <span className="text-cyan">{heat.track.toUpperCase()} · </span>}{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
       <div className={`grid ${cols} gap-3 px-3 text-xs font-extrabold tracking-wider text-muted`}>
         <span /><span className="text-cyan">THE FIELD</span><span className="text-right">MONEY ON</span>
-        <span className="text-center">WIN</span>{!one && <span className="text-center">PROGRESS</span>}<span className="text-center">ELIM.</span>
+        <span className="text-center">{final ? name("WIN") : "WIN"}</span>{!one && <span className="text-center">{final ? name("PROGRESS") : "PROGRESS"}</span>}<span className="text-center">{final ? name("ELIMINATED") : "ELIM."}</span>
       </div>
       {sorted.map((r, i) => (
         <div key={r.id}>
-          {i === heat.through && heat.label !== "Final" && (
+          {i === heat.through && !final && (
             <div className="mb-2 flex items-center gap-3 px-1">
               <div className="flex-1 border-t-4 border-dashed border-gold" />
               <span className="text-sm font-extrabold tracking-[0.14em] text-gold">{one ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
@@ -274,7 +276,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
           </div>
         </div>
       ))}
-      <p className="text-sm text-muted">Money on: staked to Win{one ? "" : " or Progress"} (+) and to Eliminated (−). Odds for a €5 bet, after the 5% charity fee.</p>
+      <p className="text-sm text-muted">Money on: staked to {name("WIN")}{one ? "" : ` or ${name("PROGRESS")}`} (+) and to {name("ELIMINATED")} (−). Odds for a €5 bet, after the 5% charity fee.</p>
     </div>
   );
 }

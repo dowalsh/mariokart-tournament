@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { act, ApiError, type MeData } from "@/lib/client";
-import { euro, LINE_LABEL, MESSAGE_MAX } from "@/lib/format";
+import { euro, lineLabel, MESSAGE_MAX } from "@/lib/format";
 import * as L from "@/lib/lmsr";
 import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
@@ -11,6 +11,9 @@ import { toast } from "./Toast";
 import { Avatar, Sheet } from "./ui";
 
 export type BetPick = { heat: HeatView; racerId: string; line: "WIN" | "PROGRESS" | "ELIMINATED" };
+
+const LANDS = { WIN: "wins", PROGRESS: "progresses", ELIMINATED: "is eliminated" };
+const FINAL_LANDS = { WIN: "comes 1st", PROGRESS: "comes 1st or 2nd", ELIMINATED: "comes 3rd or 4th" };
 
 export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: PublicState; me: MeData | undefined; onClose: () => void }) {
   // Always price from the live heat, not the one captured when the sheet opened.
@@ -39,7 +42,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
       const bet = await act<{ quotedPayoutCents: number }>("bet", {
         input: { heatId: heat.id, racerId: pick.racerId, line: pick.line, stake: chosen.allIn ? "ALL_IN" : chosen.cents, seenPayoutCents: seen, message },
       });
-      toast.ok(`Bet placed: ${euro(chosen.cents)} pays ${euro(bet.quotedPayoutCents)} if ${racer?.name} ${pick.line === "WIN" ? "wins" : pick.line === "PROGRESS" ? "progresses" : "is eliminated"}`);
+      toast.ok(`Bet placed: ${euro(chosen.cents)} pays ${euro(bet.quotedPayoutCents)} if ${racer?.name} ${(heat.label === "Final" ? FINAL_LANDS : LANDS)[pick.line]}`);
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.data.priceMoved) setMoved(e.data.payoutCents as number);
@@ -56,7 +59,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
     const shown = q ?? L.quote(heat.q, heat.b, idx, stakeCents, fee);
     return (
       <Sheet key="info" open onClose={() => setInfo(false)} title="How the odds work">
-        <OddsInfo odds={L.stakeOdds(shown.payoutCents, shown.netCents)} stakeCents={stakeCents} payoutCents={shown.payoutCents} racer={racer?.name ?? "this racer"} line={pick.line} feeBps={fee} />
+        <OddsInfo odds={L.stakeOdds(shown.payoutCents, shown.netCents)} stakeCents={stakeCents} payoutCents={shown.payoutCents} racer={racer?.name ?? "this racer"} line={pick.line} final={heat.label === "Final"} feeBps={fee} />
       </Sheet>
     );
   }
@@ -68,7 +71,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         <div className="flex-1">
           <div className="text-lg font-extrabold">{racer?.name}</div>
           <div className="text-sm text-muted">
-            {LINE_LABEL[pick.line]} · {heat.label}
+            {lineLabel(pick.line, heat.label)} · {heat.label}
           </div>
         </div>
         {/* The odds from the board, which are for €5. */}

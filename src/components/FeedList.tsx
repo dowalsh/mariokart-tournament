@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useFeed } from "@/lib/client";
 import type { Feed } from "@/lib/feed";
-import { euro, LINE_LABEL, timeIE } from "@/lib/format";
+import { euro, lineLabel, timeIE } from "@/lib/format";
 import { Btn } from "./Btn";
 import { quiet, run, StaffBox, useStaff } from "./Staff";
 import { AvatarLink, NameLink, FoldArrow } from "./ui";
@@ -35,7 +35,7 @@ function Post({ item, showHeat }: { item: FeedItem; showHeat?: boolean }) {
         {item.text && <p className="mt-1 w-fit max-w-full break-words rounded-xl rounded-tl-none bg-cardhi px-3 py-2 text-[15px]">{item.text}</p>}
         {bet && (
           <p className="mt-1 text-[13px]">
-            <b className="text-gold">{euro(bet.stakeCents, { whole: true })}</b> {LINE_LABEL[bet.line]} <NameLink user={{ id: bet.racerId, name: bet.racerName, userId: null }} className="font-bold" />{" "}
+            <b className="text-gold">{euro(bet.stakeCents, { whole: true })}</b> {lineLabel(bet.line, bet.heatLabel)} <NameLink user={{ id: bet.racerId, name: bet.racerName, userId: null }} className="font-bold" />{" "}
             <span className={colour}>· {word}{bet.status === "OPEN" || bet.status === "WON" ? ` ${euro(bet.payoutCents)}` : ""}</span>
           </p>
         )}
