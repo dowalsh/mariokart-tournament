@@ -299,7 +299,9 @@ async function main() {
   const s = await E.approveResult(marshal, A.id);
   check((await charity()) - before === s.house, `house result €${s.house / 100} reached the charity`);
   const won = await prisma.bet.findMany({ where: { heatId: A.id, status: "WON" } });
-  check(won.every((b) => b.payoutCents === Math.floor(b.shares * 100 + 1e-9)), `payouts = shares × €1 (${won.length} winners)`);
+  check(won.every((b) => { const g = Math.floor(b.shares * 100 + 1e-9); return b.payoutCents === g - Math.round((g - b.stakeCents) * 0.05) && b.payoutCents >= b.stakeCents; }), `payouts = shares × €1 less 5% of the winnings, never under the stake (${won.length} winners)`);
+  const lost = await prisma.bet.count({ where: { heatId: A.id, status: "LOST", feeCents: { not: 0 } } });
+  check(lost === 0 && (await prisma.ledgerEntry.count({ where: { type: "BET_FEE" } })) === 0, "losing bets pay no fee");
   await invariants("after approval");
   const aSlot = (await prisma.heat.findUniqueOrThrow({ where: { id: A.id } })).wiiSlot;
   check(aSlot === "WII1", "approved heat stays on its Wii");
@@ -339,7 +341,7 @@ async function main() {
   const someBet = await prisma.bet.findFirstOrThrow({ where: { heatId: B.id, status: "OPEN" } });
   const bal0 = (await u(someBet.userId)).balanceCents;
   await E.voidBet(admin, someBet.id);
-  check((await u(someBet.userId)).balanceCents === bal0 + someBet.stakeCents, "void refunds stake + fee");
+  check((await u(someBet.userId)).balanceCents === bal0 + someBet.stakeCents, "void refunds the whole stake");
   const D = open[3];
   await E.placeBet(bettors[0], { heatId: D.id, racerId: D.racerIds[0], line: "PROGRESS", stake: 200 }).catch(() => {});
   const swapIn = open[4].racerIds[0];
@@ -406,6 +408,30 @@ async function main() {
   }
   check(true, "custom races run through Start race → result → approval");
   await invariants("after custom races");
+
+  console.log("8c. Bets from before the fee moved to winnings");
+  const oldRace = await E.createCustomRace(admin, { label: "Old fee", racerIds: [trio[1], trio[2]], chances: [50, 50], place: "UP_NEXT" });
+  const oldBettor = await u(bettors[1].id);
+  await E.topUp(admin, oldBettor.id, 1500);
+  const pot = await charity();
+  const oldStart = (await u(oldBettor.id)).balanceCents;
+  // Rewrites a new bet as one placed under the old rule: 25c up front, €4.75 buying shares.
+  const oldBet = async () => {
+    const b = await E.placeBet(await u(oldBettor.id), { heatId: oldRace.id, racerId: trio[1], line: "WIN", stake: 500 });
+    await prisma.bet.update({ where: { id: b.id }, data: { feeCents: 25, netCents: 475, quotedPayoutCents: L.grossCents(b.shares) } });
+    await prisma.ledgerEntry.create({ data: { userId: null, type: "BET_FEE", amountCents: 25, betId: b.id, heatId: oldRace.id } });
+    return prisma.bet.findUniqueOrThrow({ where: { id: b.id } });
+  };
+  const voided = await oldBet();
+  await E.voidBet(admin, voided.id);
+  check((await u(oldBettor.id)).balanceCents === oldStart && (await charity()) === pot, "voiding an old bet gives back its stake and its fee");
+  const kept = await oldBet();
+  await invariants("with an old bet open");
+  await E.lockHeat(admin, oldRace.id);
+  await E.submitResult(admin, oldRace.id, [trio[1], trio[2]]);
+  await E.approveResult(admin, oldRace.id);
+  check((await u(oldBettor.id)).balanceCents === oldStart - 500 + kept.quotedPayoutCents, "a winning old bet pays exactly what it was quoted, with no second fee");
+  await invariants("after settling an old bet");
 
   console.log("9. Run every round to the final");
   await expectError(E.draftRound(admin), "next round blocked until every heat approved");

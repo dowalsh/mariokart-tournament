@@ -262,7 +262,7 @@ function Emergency({ data }: { data: Admin }) {
         </div>
       </Card>
       <Confirm open={freeze} title="Freeze all betting?" body="Locks every open heat at once." confirmLabel="Freeze" onClose={() => setFreeze(false)} onConfirm={() => quiet(run("freezeAll", {}, "All heats locked").then(() => setFreeze(false)))} />
-      <Confirm open={refund} title="Refund all open bets?" body={`Refunds ${data.openBetCount} unsettled bets in full, fee included.`} confirmLabel="Refund all" onClose={() => setRefund(false)} onConfirm={() => quiet(run("refundAll", {}, "Refunded").then(() => setRefund(false)))} />
+      <Confirm open={refund} title="Refund all open bets?" body={`Refunds ${data.openBetCount} unsettled bets in full.`} confirmLabel="Refund all" onClose={() => setRefund(false)} onConfirm={() => quiet(run("refundAll", {}, "Refunded").then(() => setRefund(false)))} />
     </>
   );
 }

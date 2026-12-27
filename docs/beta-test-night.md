@@ -59,8 +59,8 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 ## 5. Betting (racers and bettor)
 
-- [ ] 5.1 B taps a Win button on Wii 1. **Expect:** the sheet shows €2 / €5 / €10 / ALL IN with payouts, the 5% fee to charity, and balance after. €5 is preselected.
-- [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity goes up €0.25, the racer's "+€" goes up, the odds shorten, the bet appears in See bets → My bets, and the TV's live bets and ticker show it within 2 seconds.
+- [ ] 5.1 B taps a Win button on Wii 1. **Expect:** the sheet shows €2 / €5 / €10 / ALL IN with payouts, then the winnings, the 5% of them that goes to charity, and balance after. €5 is preselected.
+- [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity doesn't move yet, the racer's "+€" goes up, the odds shorten, the bet appears in See bets → My bets, and the TV's live bets and ticker show it within 2 seconds.
 - [ ] 5.2b Place a bet with a message. **Expect:** it shows with the bet on the TV ticker, under BETS & MESSAGES on the heat, and at the top of See bets. The box stops at 80 characters. Admin → Night → Messages → Delete takes the message down and leaves the bet.
 - [ ] 5.3 Place €2, €10 and ALL IN bets across Win, Progress and Eliminated. **Expect:** ALL IN takes the whole balance, and Eliminated adds to "−€".
 - [ ] 5.4 A racer in Heat A opens Heat A. **Expect:** only Win and Progress on themselves are allowed, the rest are greyed out, and "You're racing in this one" shows.
@@ -92,7 +92,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 ## 8. Admin fixes
 
-- [ ] 8.1 See bets → ADMIN under an open bet → Void (or Admin → Night → History). **Expect:** that person gets the stake and fee back, and the bet shows VOIDED.
+- [ ] 8.1 See bets → ADMIN under an open bet → Void (or Admin → Night → History). **Expect:** that person gets the whole stake back, and the bet shows VOIDED.
 - [ ] 8.2 On an open heat → Edit this heat → swap a racer → Save. **Expect:** every bet on that heat is refunded in full, and the odds reset.
 - [ ] 8.3 On someone's profile → Manage → Fix balance: −€1 with the note "test". **Expect:** it needs a note, and it shows in their balance history.
 - [ ] 8.4 Edit an approved result (the heat card's "Edit approved result", admin only) to a different order. **Expect:** payouts reverse and re-settle. If someone goes negative, they show in Money → Negative balances and can't bet.

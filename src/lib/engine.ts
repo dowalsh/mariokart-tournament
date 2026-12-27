@@ -1220,18 +1220,16 @@ export async function placeBet(
         line: input.line,
         outcomeIdx: idx,
         stakeCents,
-        feeCents: qt.feeCents,
-        netCents: qt.netCents,
+        // Nothing is taken up front: the fee on winnings is already off quotedPayoutCents.
+        feeCents: 0,
+        netCents: stakeCents,
         shares: qt.shares,
         quotedPayoutCents: qt.payoutCents,
         message,
       },
     });
     await tx.heat.update({ where: { id: heat.id }, data: { q: L.applyShares(heat.q, idx, qt.shares) } });
-    await post(tx, [
-      { userId: user.id, type: "BET_STAKE", amountCents: -stakeCents, betId: bet.id, heatId: heat.id },
-      { userId: null, type: "BET_FEE", amountCents: qt.feeCents, betId: bet.id, heatId: heat.id },
-    ]);
+    await post(tx, [{ userId: user.id, type: "BET_STAKE", amountCents: -stakeCents, betId: bet.id, heatId: heat.id }]);
     const racer = await tx.racerListEntry.findUnique({ where: { id: input.racerId } });
     await timeline(tx, "bet", user.id, heat.id, {
       betId: bet.id,
@@ -1240,13 +1238,13 @@ export async function placeBet(
       line: input.line,
       stakeCents,
       payoutCents: qt.payoutCents,
-      odds: L.stakeOdds(qt.payoutCents, qt.netCents),
+      odds: L.stakeOdds(qt.grossCents, stakeCents),
     });
     return bet;
   });
 }
 
-/** Refund stake and fee; take the bet's shares back out of the market. */
+/** Refund the stake (and the fee, on bets from before 26/12 that paid one up front); take the bet's shares back out of the market. */
 async function refundBet(tx: Tx, betId: string, actorId: string, status: "VOIDED" | "REFUNDED") {
   const bet = await tx.bet.findUnique({ where: { id: betId } });
   if (!bet) throw new ActionError("Bet not found", 404);
@@ -1377,7 +1375,8 @@ async function settle(tx: Tx, heatId: string, order: string[], actorId: string) 
   const now = new Date();
   for (const b of bets) {
     const won = lineWins(b.line, b.racerId, order, through);
-    const payout = won ? Math.floor(b.shares * 100 + 1e-9) : 0;
+    // The payout locked when the bet was placed, whichever fee applied then.
+    const payout = won ? b.quotedPayoutCents : 0;
     net += b.netCents;
     paid += payout;
     await tx.bet.update({
@@ -1386,7 +1385,7 @@ async function settle(tx: Tx, heatId: string, order: string[], actorId: string) 
     });
     if (payout > 0) await post(tx, [{ userId: b.userId, type: "PAYOUT", amountCents: payout, betId: b.id, heatId, actorId }]);
   }
-  // House result (can be negative) goes to the charity. Rounding remainders land here too.
+  // House result (can be negative) goes to the charity. The fee on winnings and rounding remainders land here too.
   await post(tx, [{ userId: null, type: "HOUSE_RESULT", amountCents: net - paid, heatId, actorId }]);
   return { net, paid, house: net - paid };
 }
@@ -1716,7 +1715,12 @@ export async function checkInvariants() {
   );
   const bets = await prisma.bet.findMany({ where: { status: { notIn: ["VOIDED", "REFUNDED"] } } });
   const ev = await getEvent();
-  const feeDrift = bets.reduce((s, b) => s + b.feeCents - (b.stakeCents * ev.feeBps) / 10000, 0);
+  // Fees are on winnings, except bets from before 26/12, which paid theirs up front out of the stake.
+  const feeDrift = bets.reduce((s, b) => {
+    if (b.feeCents > 0) return s + b.feeCents - (b.stakeCents * ev.feeBps) / 10000;
+    const gross = L.grossCents(b.shares);
+    return s + gross - b.quotedPayoutCents - ((gross - b.stakeCents) * ev.feeBps) / 10000;
+  }, 0);
   return {
     moneyIn,
     balances,

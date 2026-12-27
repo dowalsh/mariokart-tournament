@@ -59,7 +59,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
     const shown = q ?? L.quote(heat.q, heat.b, idx, stakeCents, fee);
     return (
       <Sheet key="info" open onClose={() => setInfo(false)} title="How the odds work">
-        <OddsInfo odds={L.stakeOdds(shown.payoutCents, shown.netCents)} stakeCents={stakeCents} payoutCents={shown.payoutCents} racer={racer?.name ?? "this racer"} line={pick.line} final={heat.label === "Final"} feeBps={fee} />
+        <OddsInfo odds={L.stakeOdds(shown.grossCents, stakeCents)} stakeCents={stakeCents} payoutCents={shown.payoutCents} racer={racer?.name ?? "this racer"} line={pick.line} final={heat.label === "Final"} feeBps={fee} />
       </Sheet>
     );
   }
@@ -106,7 +106,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
               }`}
             >
               <span className={`flex h-[30px] items-center whitespace-nowrap font-display ${o.allIn ? "text-lg" : "text-2xl"}`}>{o.label}</span>
-              <span className="font-display text-base leading-tight text-gold">{qq ? L.stakeOdds(qq.payoutCents, qq.netCents) : "—"}</span>
+              <span className="font-display text-base leading-tight text-gold">{qq ? L.stakeOdds(qq.grossCents, o.cents) : "—"}</span>
               <span className="whitespace-nowrap text-[11px] font-bold text-go">{qq ? `pays ${euro(qq.payoutCents)}` : ""}</span>
             </Btn>
           );
@@ -116,12 +116,15 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         <dl className="mb-4 grid grid-cols-2 gap-y-1 text-sm">
           <dt className="text-muted">Stake</dt>
           <dd className="text-right font-bold">{euro(chosen.cents)}</dd>
+          <dt className="text-muted">Winnings</dt>
+          <dd className="text-right font-bold">{euro(q.winningsCents)}</dd>
           <dt className="text-muted">To charity ({fee / 100}%)</dt>
-          <dd className="text-right font-bold text-pinksoft">{euro(q.feeCents)}</dd>
+          <dd className="text-right font-bold text-pinksoft">{euro(-q.feeCents)}</dd>
           <dt className="text-muted">Pays if it lands</dt>
           <dd className="text-right font-display text-lg text-go">{euro(q.payoutCents)}</dd>
           <dt className="text-muted">Balance after</dt>
           <dd className="text-right font-bold">{euro(balance - chosen.cents)}</dd>
+          <dd className="col-span-2 mt-1 text-xs text-muted">Win and {fee / 100}% of your winnings goes to charity. Lose and there&apos;s no fee.</dd>
         </dl>
       )}
       <div className="mb-4">

@@ -18,7 +18,7 @@ How to read this:
 - Euros and cents throughout. Irish conventions: €1,250.50, dates as DD/MM/YYYY, Irish/UK spelling, traditional fractional odds.
 - **Everything is viewable without signing in.** An account is only needed to bet, lock, submit or confirm results, or do admin work.
 - Money moves by cash or Revolut to one admin Revolut account. The app is only a ledger.
-- Money raised goes to the charity: €15 of every sign-up, a 5% fee on every bet, all house profit, and any donations at cash-out.
+- Money raised goes to the charity: €15 of every sign-up, a 5% fee on winnings, all house profit, and any donations at cash-out.
 
 ## 2. Roles and permissions
 
@@ -91,7 +91,7 @@ No other bet types in the MVP. No long-range bets.
 - The board shows the payout for a **€5** bet on every button.
 - Tapping a button opens the confirm sheet with **€2 / €5 / €10 / ALL IN**, each showing its exact payout. Admins can change the three amounts in settings.
 - ALL IN stakes the whole balance. No typed amounts and no separate cap.
-- The 5% fee comes out of the stake: €5 → €0.25 to the charity, €4.75 buys shares.
+- The whole stake buys shares. **If the bet wins, 5% of the winnings goes to the charity** (€5 that wins €7.79 → €0.39 to the charity, pays €12.40). Losing bets pay no fee, and a winning bet never pays less than its stake. The confirm sheet shows the winnings, the fee and the payout.
 - The payout is **locked at the moment of the bet**. Bigger stakes get a slightly lower multiple (price impact), and the sheet shows this honestly.
 - **Price moved:** the server re-quotes at execution. If the payout is within 5% of what the user saw, it's accepted automatically. If it dropped more, the user is asked to confirm the new payout.
 - No cash-out button. Bets stand until settled or voided.
@@ -108,24 +108,24 @@ No other bet types in the MVP. No long-range bets.
 ### 4.5 What users see
 
 - On each racer: the money riding on them, **"+€45 · −€10"** (+ = total staked on their Win and Progress, − = total staked on their Eliminated).
-- On each bet button: the fractional odds a **€5** bet actually gets (its payout against the stake less the fee, after its own price impact), e.g. **6/4**, plus "€5 pays €12.33". The confirm sheet shows the odds for the chosen stake, so €2 and €10 show different odds.
+- On each bet button: the fractional odds a **€5** bet actually gets (its winnings before the fee against the stake, after its own price impact), e.g. **6/4**, plus "€5 pays €12.40", which is after the fee. The confirm sheet shows the odds for the chosen stake, so €2 and €10 show different odds.
 - **No % chances anywhere in the UI.**
 
 ## 5. Lock, results and settlement
 
 - **Lock:** any approved user can tap Lock on an open heat, with a confirm step ("Lock betting on Heat E?"). Everyone sees "🔒 Locked by Tadhg". Marshals and admins can unlock.
-- There's no automatic refund window. A missed lock is just a miss. Every bet and event is timestamped, and admins can void any individual bet, which refunds the stake and fee.
+- There's no automatic refund window. A missed lock is just a miss. Every bet and event is timestamped, and admins can void any individual bet, which refunds the whole stake.
 - **Result:** any approved user submits the finishing order by tapping the racers 1st to 4th. The heat becomes Tentative and shows who submitted it.
 - Other approved users can **Confirm** or **Contest** it. A contest is just a flag.
 - A marshal or admin taps **Approve**, seeing who submitted, confirmed and contested. Only then do bets settle.
-- **Settlement:** each winning bet pays shares × €1 into the bettor's balance. Losing bets pay nothing. The heat's house result (net stakes − payouts) goes to the charity total. It can be negative, which lowers the total.
+- **Settlement:** each winning bet pays shares × €1, less 5% of the winnings, into the bettor's balance. Losing bets pay nothing. The heat's house result (net stakes − payouts) goes to the charity total. It can be negative, which lowers the total.
 - **Admin edits an approved result** (only before the next round is published): the old payouts and house sweep are reversed and recalculated. Balances may go negative. Negative balances are flagged on the admin panel, and those users can't bet until they're back above €0.
 
 ## 6. Money and ledger
 
 - **Sign-up:** €25 for everyone, racing or not. On approval, €10 goes into their balance and €15 to the charity, in one step. The admin is prompted "Have you received €25 from [name]? (Ref KART-NAME)" before approving.
 - **Top-up:** the person pays the admin's Revolut or cash, and an admin enters any amount, which is credited one-for-one. No fee on top-ups.
-- **Bet:** −stake from the balance. 5% of the stake goes to the charity.
+- **Bet:** −stake from the balance. The 5% fee comes out of the payout if it wins, and reaches the charity as part of the house result. Bets placed before 26/12 paid 5% of the stake up front, and keep the payout they were quoted.
 - **Charity total** = €15 per approved sign-up + bet fees + house results from approved heats + donations ± admin adjustments − fees on refunded bets. It's shown live everywhere, next to the fundraising target (e.g. "€1,240 of €2,000"). The target is editable in the admin panel.
 - **Shared admin queue:** both admins see the same queue of pending sign-ups and top-up requests, and each item can only be actioned once.
 - **Freeze and refund buttons (admin):** "Freeze all betting" locks every open heat at once. "Refund all open bets" refunds every unsettled bet.
@@ -178,7 +178,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 **J2. Return:** sessions stay signed in all night. A locked-out user gets help from an admin (via the skeleton's account recovery).
 
 **J3. Place a bet**
-1. On Now, tap e.g. "Win · 6/4 · €5 pays €12.33" on a racer in an Open heat.
+1. On Now, tap e.g. "Win · 6/4 · €5 pays €12.40" on a racer in an Open heat.
 2. The confirm sheet opens with €5 selected. Switch to €2 / €10 / ALL IN, each showing its payout.
 3. Confirm → the server re-prices. Within 5% → done. Otherwise → "Odds moved: €5 now pays €X. Confirm?"
 4. Success: the balance drops, the bet appears in My bets, the board and TV update the odds and +€/−€, and the ticker shows the bet.
@@ -260,9 +260,9 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 
 **Bundles:** Win(r) = pairs with r 1st. Progress(r) = pairs containing r. Eliminated(r) = pairs not containing r.
 
-**Buying a bundle B with stake S:** net = 0.95 S. With S_B = Σ_{o∈B} e^(q_o/b), S_N = the rest and Z = S_B + S_N, the shares are n = b · ln( (Z · e^(net/b) − S_N) / S_B ). Add n to q_o for every o in B. The payout if the bundle wins is n × €1 (rounded down to the cent).
+**Buying a bundle B with stake S:** net = S. With S_B = Σ_{o∈B} e^(q_o/b), S_N = the rest and Z = S_B + S_N, the shares are n = b · ln( (Z · e^(net/b) − S_N) / S_B ). Add n to q_o for every o in B. If the bundle wins, gross = n × €1 (rounded down to the cent), fee = 5% × (gross − S), and the payout = gross − fee.
 
-**Displayed odds (per stake, 23/12):** decimal = payout ÷ net stake (stake − fee), so the fee is not counted and the bet's own price impact is. Fractional odds = (decimal − 1), rounded **down** to the nearest standard bookmaker fraction (1/10, 1/8, 1/6, 1/5, 1/4, 2/7, 1/3, 2/5, 4/9, 1/2, 8/15, 4/7, 8/13, 4/6, 8/11, 4/5, 5/6, 10/11, Evens, 11/10, 6/5, 5/4, 11/8, 6/4, 13/8, 7/4, 15/8, 2/1, 9/4, 5/2, 11/4, 3/1, 10/3, 7/2, 4/1, 9/2, 5/1, 11/2, 6/1, 13/2, 7/1, 15/2, 8/1, 9/1, 10/1, 11/1, 12/1, 14/1, 16/1, 20/1, 25/1, 33/1, 40/1, 50/1, 66/1, 100/1).
+**Displayed odds (per stake, 26/12):** decimal = gross ÷ stake, so the fee is not counted and the bet's own price impact is. Fractional odds = (decimal − 1), rounded **down** to the nearest standard bookmaker fraction (1/100, 1/50, 1/33, 1/25, 1/20, 1/16, 1/14, 1/12, 1/10, 1/8, 1/6, 1/5, 1/4, 2/7, 1/3, 2/5, 4/9, 1/2, 8/15, 4/7, 8/13, 4/6, 8/11, 4/5, 5/6, 10/11, Evens, 11/10, 6/5, 5/4, 11/8, 6/4, 13/8, 7/4, 15/8, 2/1, 9/4, 5/2, 11/4, 3/1, 10/3, 7/2, 4/1, 9/2, 5/1, 11/2, 6/1, 13/2, 7/1, 15/2, 8/1, 9/1, 10/1, 11/1, 12/1, 14/1, 16/1, 20/1, 25/1, 33/1, 40/1, 50/1, 66/1, 100/1). Anything shorter than 1/100 shows as <1/100.
 
 **Opening odds from ratings** (Plackett–Luce, w = rating): P(i 1st, j 2nd) = (w_i / W) × (w_j / (W − w_i)), where W = the sum of the heat's ratings. Then the **2% minimum** (decided 24/12): any pair below 2% is lifted to exactly 2% and the rest are scaled down so they sum to 1 (repeated if that pushes another under 2%). Initial q_o = b · ln P(o), so the LMSR prices (softmax of q/b) open at exactly these values. Equal ratings give every pair 1/12, untouched. Opening prices only: bets can push any price lower, which doesn't raise the worst case. Racers with no rating default to 7.4.
 
@@ -279,7 +279,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - No balance goes below €0 from betting. Only re-settlement can make it negative.
 - In every heat: the Win prices sum to 100%, each racer's Progress + Eliminated = 100%, and the Progress prices sum to 200% (within rounding).
 - No heat's house loss exceeds its worst case formula.
-- Σ fees = 5% of Σ stakes of non-refunded, non-voided bets.
+- Each winning bet's fee = 5% of its winnings. Losing, refunded and voided bets pay none.
 
 **Scripted night**
 1. 32 racers and 8 bettors sign up, and 2 admins approve them all from the shared queue, each seeing the €25 prompt. Charity = €600, each balance = €10.
@@ -287,16 +287,16 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 3. Place 20 bets across two heats with €2, €5, €10 and ALL IN. Odds and +€/−€ update on phones and TV within 2 seconds. Own-GP rules are enforced.
 4. Two bets on the same line at the same instant: both execute, the second at a worse price. A >5% move triggers re-confirm.
 5. Assign heats to Wii 1 and Wii 2. Lock Heat A. Further bets are refused, and the TV shows who locked it. A marshal unlocks and re-locks.
-6. Submit a result. Someone contests and someone confirms. A marshal approves. Payouts equal shares × €1, the house result reaches the charity total, and winners progress.
+6. Submit a result. Someone contests and someone confirms. A marshal approves. Payouts equal shares × €1 less 5% of the winnings, the house result reaches the charity total, and winners progress.
 7. An admin edits Heat A's approved result. Re-settlement leaves one user negative. They're flagged and blocked from betting.
-8. An admin voids one bet and edits one published heat's racers. Those bets are refunded with fees.
+8. An admin voids one bet and edits one published heat's racers. Those bets are refunded in full.
 9. Run every round to the final (with Win, Progress and Eliminated). A round can't be published until the previous one is fully approved.
 10. Freeze all → Refund all open bets → Night over. Users cash out with donations. The charity total jumps. Paid sets each balance to €0.00, and the invariants still hold.
 11. Signed out: every screen and the TV are viewable, and bet buttons prompt sign-up.
 
 **Pricing unit tests**
-- A fresh equal-rated heat of 4 prices every Win at 25%, and a €5 Win shows 6/4 (pays €12.33).
-- A €5 Win bet at b = 10 on a 25% racer pays €12.33 and moves the price to about 53%.
+- A fresh equal-rated heat of 4 prices every Win at 25%, and a €5 Win shows 6/4 (pays €12.40).
+- A €5 Win bet at b = 10 on a 25% racer wins €7.79, pays €12.40 after the fee, and moves the price to about 55%.
 - Splitting a €10 bet into two €5 bets gives the same total shares.
 - Buying Progress then Eliminated with equal shares costs exactly those shares in net stake (no arbitrage).
 - The worst case matches the formula for equal and seeded openings.
