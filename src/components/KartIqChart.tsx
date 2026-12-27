@@ -1,9 +1,18 @@
+import { ordinal } from "@/lib/format";
 import type { IqPoint } from "@/lib/kartIq";
 
-const W = 330, H = 178, LEFT = 30, RIGHT = 18, TOP = 22, BOTTOM = 28;
+const W = 330, PLOT = 178, LEFT = 30, RIGHT = 18, BOTTOM = 28;
+/** Room above the line for where they finished each year. */
+const PLACES = 40;
 
-/** Kart IQ after each tournament, always on the same 0 to 100 scale so racers can be compared. */
-export function KartIqChart({ points }: { points: IqPoint[] }) {
+/**
+ * Kart IQ after each tournament, always on the same 0 to 100 scale so racers can be compared.
+ * With `results`, where they finished each year sits above its dot, on the same years.
+ */
+export function KartIqChart({ points, results }: { points: IqPoint[]; results?: { year: number; place: number | null; racers: number }[] }) {
+  const top = results ? PLACES : 0;
+  const H = PLOT + top, TOP = 22 + top;
+  const result = (p: IqPoint) => results?.find((r) => r.year === p.year);
   const last = points.length - 1;
   // Years sit where they fall in time. "Now" goes one step after the latest.
   const at = points.map((p, i) => p.year ?? (points[i - 1]?.year ?? 0) + 1);
@@ -14,7 +23,19 @@ export function KartIqChart({ points }: { points: IqPoint[] }) {
   const missed = points.some((p) => !p.raced && p.year !== null);
   return (
     <figure className="rounded-2xl border border-line bg-card px-2 py-3">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`Kart IQ over time: ${points.map((p) => `${name(p)} ${Math.round(p.kartIq)}${p.raced || p.year === null ? "" : " (didn't race)"}`).join(", ")}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`${results ? "Places and Kart IQ" : "Kart IQ"} over time: ${points.map((p) => `${name(p)} ${result(p)?.place ? `${ordinal(result(p)!.place!)} of ${result(p)!.racers}, Kart IQ ` : ""}${Math.round(p.kartIq)}${p.raced || p.year === null ? "" : " (didn't race)"}`).join(", ")}`}>
+        {points.map((p, i) => {
+          const r = result(p);
+          if (!r) return null;
+          return r.place ? (
+            <g key={i}>
+              <text x={x(i)} y="15" textAnchor="middle" className={`font-display text-[15px] ${r.place === 1 ? "fill-gold" : "fill-ink"}`}>{ordinal(r.place)}</text>
+              <text x={x(i)} y="28" textAnchor="middle" className="fill-muted text-[10px]">of {r.racers}</text>
+            </g>
+          ) : (
+            <text key={i} x={x(i)} y="15" textAnchor="middle" className="fill-muted text-[15px]">–</text>
+          );
+        })}
         {[0, 50, 100].map((v) => (
           <g key={v}>
             <line x1={LEFT} x2={W - 4} y1={y(v)} y2={y(v)} className="stroke-line" strokeWidth="1" />

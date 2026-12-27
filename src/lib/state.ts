@@ -1,4 +1,5 @@
 // Read side: builds the JSON that phones, the TV and the admin panel poll.
+import { openPastContests } from "./past";
 import { shownNames } from "./shownName";
 import { loadShownNames } from "./shownNameDb";
 import { trialView } from "./timeTrial";
@@ -400,7 +401,7 @@ function betView(b: {
 // ---------- admin ----------
 
 export async function getAdminState() {
-  const [ev, users, list, topUps, rounds, cashOuts, events, openBets, messageBets] = await Promise.all([
+  const [ev, users, list, topUps, rounds, cashOuts, events, openBets, messageBets, pastContests] = await Promise.all([
     getEvent(),
     prisma.user.findMany({ orderBy: { createdAt: "asc" }, include: { racerListEntry: true } }),
     prisma.racerListEntry.findMany({ orderBy: { name: "asc" }, include: DRAW_USER }),
@@ -415,6 +416,7 @@ export async function getAdminState() {
       take: 100,
       select: { id: true, userId: true, message: true, createdAt: true },
     }),
+    openPastContests(),
   ]);
   const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "—";
   const iqs = await loadKartIqs();
@@ -557,6 +559,7 @@ export async function getAdminState() {
       betOpen: e.type === "bet" && openBetIds.has(((e.payload ?? {}) as { betId?: string }).betId ?? ""),
     })),
     messages: messageBets.map((b) => ({ id: b.id, name: name(b.userId), text: b.message!, at: b.createdAt })),
+    pastContests,
     openBetCount: openBets.length,
   };
 }

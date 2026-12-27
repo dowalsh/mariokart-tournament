@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthEmail, getAuthIdentity, getAuthName, getViewer, isAdminEmail } from "@/lib/auth";
 import { isDylan } from "@/lib/comments";
 import * as E from "@/lib/engine";
+import { handlePastContest } from "@/lib/past";
 import { invalidatePublicState } from "@/lib/state";
 
 export const dynamic = "force-dynamic";
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
       case "deleteMessage": await E.deleteMessage(a, String(body.betId ?? "")); break;
       case "comment": await E.addComment(a, String(body.text ?? ""), body.private === true); break;
       case "deleteComment": await E.deleteComment(a, String(body.id ?? ""), await isDylan(a)); break;
+      case "handlePastContest": await handlePastContest(a, String(body.id ?? "")); break;
       default: return NextResponse.json({ error: "Unknown action" }, { status: 400 });
     }
     invalidatePublicState();

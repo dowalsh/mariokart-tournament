@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import type { Badge } from "@/lib/kartIq";
 import type { RacerRow } from "@/lib/racers";
@@ -81,34 +82,13 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
       )}
 
       <section>
-        <h2 className="label mb-2">PAST RESULTS</h2>
-        {racer.results.length === 0 ? (
-          <Empty>First tournament. No results yet.</Empty>
-        ) : (
-          <ul className="rounded-2xl border border-line bg-card px-3.5 py-1">
-            {racer.results.map((r) => (
-              <li key={r.year} className="flex gap-4 border-b border-line py-2.5 text-[15px] last:border-0">
-                <span className="w-11 text-muted">{r.year}</span>
-                {r.place ? (
-                  <span>
-                    <b className={r.place === 1 ? "text-gold" : ""}>{ordinal(r.place)}</b>
-                    <span className="ml-2.5 text-muted">of {r.racers}</span>
-                  </span>
-                ) : (
-                  <OffGrid />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        <h2 className="label mb-2">{racer.history.length ? "PLACES AND KART IQ" : "PAST RESULTS"}</h2>
+        {racer.history.length ? <KartIqChart points={racer.history} results={racer.results} /> : <Empty>First tournament. No results yet.</Empty>}
+        <p className="mt-2.5 text-xs text-muted">
+          Want to view previous brackets in full (and contest the results)?{" "}
+          <Link href="/past" className="font-bold text-cyan underline">View past tournaments here</Link>
+        </p>
       </section>
-
-      {racer.history.length > 0 && (
-        <section>
-          <h2 className="label mb-2">KART IQ OVER TIME</h2>
-          <KartIqChart points={racer.history} />
-        </section>
-      )}
 
       <Sheet open={!!info} onClose={() => setInfo(null)} title={info === "kartIq" ? "KART IQ" : info ? BADGE_NAME[info.kind].toUpperCase() : undefined} back={false}>
         {info && info !== "kartIq" && <BadgeIcon kind={info.kind} size={56} />}

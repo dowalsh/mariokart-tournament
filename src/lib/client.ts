@@ -2,6 +2,7 @@
 import useSWR, { mutate } from "swr";
 import type { Comments } from "./comments";
 import type { Feed } from "./feed";
+import type { Past } from "./past";
 import type { RacerRow } from "./racers";
 import type { PublicState } from "./state";
 
@@ -35,6 +36,11 @@ export function useComments(limit: number) {
 /** The same for the TV: never a private comment, whoever is signed in there. Only asked for once the night is over. */
 export function usePublicComments(on: boolean) {
   return useSWR<Comments>(on ? "/api/comments?public=1&limit=50" : null, { refreshInterval: 5000, keepPreviousData: true });
+}
+
+/** One past year's bracket, or the newest. Changes only when someone loads a new version. */
+export function usePast(year: number | null) {
+  return useSWR<Past | null>(year ? `/api/past?year=${year}` : "/api/past", { revalidateOnFocus: false, keepPreviousData: true });
 }
 
 export type MeData = { signedIn: boolean; accountName?: string | null; me: Awaited<ReturnType<typeof import("./state").getMe>> };

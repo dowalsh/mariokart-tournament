@@ -9,6 +9,7 @@ import { euro, lineLabel, timeIE } from "@/lib/format";
 import { similarRacers } from "@/lib/names";
 import type { PublicState } from "@/lib/state";
 import { Corrections } from "../Corrections";
+import { PastContests } from "../past/PastContests";
 import { Card } from "./Card";
 
 /** Time corrections stop mattering once Round 1 is out. */
@@ -16,7 +17,7 @@ const openCorrections = (board: PublicState) => (board.timeTrial.open ? board.ti
 
 /** How many things are waiting on an admin. Also the number on the ADMIN button. */
 export const todoCount = (data: Admin, board: PublicState) =>
-  data.queue.length + data.topUps.length + openCorrections(board).length + board.heats.filter((h) => h.state === "TENTATIVE").length +
+  data.queue.length + data.topUps.length + data.pastContests.length + openCorrections(board).length + board.heats.filter((h) => h.state === "TENTATIVE").length +
   data.cashOuts.filter((c) => !c.paidAt).length + data.users.filter((u) => u.balanceCents < 0).length;
 
 const askedAsNew = (q: Admin["queue"][number]) => q.isRacer && !q.claimedRacerId;
@@ -44,6 +45,7 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
       {todoCount(data, board) === 0 && <Empty>Nothing waiting on you.</Empty>}
       <Results board={board} />
       {openCorrections(board).length > 0 && <Card title={`Time corrections (${openCorrections(board).length})`}><Corrections board={board} canApprove /></Card>}
+      {data.pastContests.length > 0 && <Card title={`Contested past results (${data.pastContests.length})`}><PastContests items={data.pastContests} /></Card>}
       {data.queue.length > 0 && <Card title={`Sign-ups (${data.queue.length})`}>
         {data.queue.map((q) => (
           <div key={q.id} className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-bg p-3">
