@@ -478,6 +478,11 @@ async function main() {
   const second = await E.join("dev-siobhan2", null, { displayName: "siobhán", isRacer: true }, false);
   await E.approveSignup(admin, second.id, other.id);
   check((await prisma.racerListEntry.findUniqueOrThrow({ where: { id: other.id } })).name === "Shiv", "a rename never makes two racers with the same name");
+  // Marshal can be given in the same step as approval.
+  const newMarshal = await E.join("dev-helper", null, { displayName: "Helper Helen", isRacer: false }, false);
+  await E.approveSignup(admin, newMarshal.id, null, true);
+  check((await u(newMarshal.id)).role === "MARSHAL" && (await u(newMarshal.id)).status === "APPROVED", "approving someone as a marshal does both");
+  check((await u(late.id)).role === "USER", "approving without it leaves them a regular");
   // A chosen name shows for the account and its racer; the official names stay put.
   await E.setChosenName(await u(late.id), " Lightning  Larry ");
   const stateLib = await import("../src/lib/state");
