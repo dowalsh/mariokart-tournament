@@ -15,6 +15,7 @@ import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
 import { StaffBox, useAdminData } from "./Staff";
 import { raceKicker } from "@/lib/raceName";
+import { racerColor } from "@/lib/racerColors";
 import { openLines } from "@/lib/lmsr";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
@@ -141,7 +142,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                     <div className="flex min-w-0 flex-col">
                       <NameLink user={u} className={`truncate font-extrabold leading-[18px] ${(u?.name.length ?? 0) > 12 ? "text-xs" : "text-sm"} ${mine ? "text-pinksoft" : ""}`} />
                       <div className="mt-0.5 flex h-[30px] items-center gap-1.5">
-                        <AvatarLink user={u} size={30} />
+                        <AvatarLink user={u} size={30} color={racerColor(heat, r.id)} />
                         {profile && <KartIqDial value={profile.kartIq} size={32} />}
                       </div>
                     </div>

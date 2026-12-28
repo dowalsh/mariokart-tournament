@@ -1,22 +1,16 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { usePastFacts, useRacers } from "@/lib/client";
 import { ordinal } from "@/lib/format";
 import { iqLines, spread } from "@/lib/iqLines";
+import { racerColor } from "@/lib/racerColors";
 import type { PastFact } from "@/lib/pastFacts";
 import type { RacerRow } from "@/lib/racers";
 import type { PublicState } from "@/lib/state";
 import { Btn, Loading } from "./Btn";
-import { Empty, Sheet } from "./ui";
+import { Avatar, Empty, Sheet } from "./ui";
 
 type Heat = PublicState["heats"][number];
-
-/**
- * Racer colours: one for each racer in a race (4 at most), by their spot in it. Blue, lime, orchid and caramel keep
- * clear of the theme colours, which all mean something already. Colour-blind viewers can tell them apart too.
- */
-const RACER_COLORS = ["#4D7DFF", "#C6F135", "#F08AF0", "#B5835A"];
-const racerColor = (heat: Heat, id: string) => RACER_COLORS[heat.racers.findIndex((r) => r.id === id) % RACER_COLORS.length];
 
 /** Race names are yellow on pink. Anything that's analysis is luminous green. */
 const GREEN = "text-go [text-shadow:0_0_14px_rgb(61_255_160/0.55)]";
@@ -86,16 +80,26 @@ function Data({ heat, board }: { heat: Heat; board: PublicState }) {
 }
 
 function Matchup({ fact, heat, board }: { fact: PastFact; heat: Heat; board: PublicState }) {
+  const racer = (id: string) => board.racers.find((r) => r.id === id);
   return (
-    <li className="flex gap-3 rounded-xl bg-card px-3 py-2 text-sm font-bold leading-snug">
+    <li className="flex items-center gap-3 rounded-xl bg-card px-2.5 py-2 text-sm font-bold leading-snug">
+      <span aria-hidden className="flex shrink-0 items-center gap-1.5">
+        {fact.racerIds.map((id, k) => (
+          <Fragment key={id}>
+            {k > 0 && <span className="font-display text-xs text-muted">V</span>}
+            {/* The ring carries their racer colour when there's a photo. */}
+            <span className="rounded-[10px] border-2" style={{ borderColor: racerColor(heat, id) }}><Avatar user={racer(id)} size={32} color={racerColor(heat, id)} /></span>
+          </Fragment>
+        ))}
+      </span>
       <span className="min-w-0 flex-1">
         {fact.text.split(/(\{\d\})/).map((part, k) => {
           const id = fact.racerIds[Number(/^\{(\d)\}$/.exec(part)?.[1])];
-          return id ? <span key={k} style={{ color: racerColor(heat, id) }}>{board.racers.find((r) => r.id === id)?.name}</span> : part;
+          return id ? <span key={k} style={{ color: racerColor(heat, id) }}>{racer(id)?.name}</span> : part;
         })}
       </span>
       {/* Some facts already say when. */}
-      {!/\b20\d\d\b/.test(fact.text) && <span className="max-w-[72px] shrink-0 text-right text-xs leading-5 text-muted">{fact.when}</span>}
+      {!/\b20\d\d\b/.test(fact.text) && <span className="max-w-[72px] shrink-0 self-start text-right text-xs leading-5 text-muted">{fact.when}</span>}
     </li>
   );
 }

@@ -6,18 +6,22 @@ import type { PublicState } from "@/lib/state";
 
 import { Btn } from "./Btn";
 
+const SWATCH = ["#FF3D8B", "#FFD23D", "#3DE0FF", "#6C9BFF", "#3DFFA0", "#FF9A55"];
+
 export type BoardUser = PublicState["users"][number];
 
-export function Avatar({ user, size = 30 }: { user?: { id: string; name: string; photo: string | null } | null; size?: number }) {
+/** `color` is for the initial shown when there's no photo: a racer colour in a race, else one picked from their id. */
+export function Avatar({ user, size = 30, color }: { user?: { id: string; name: string; photo: string | null } | null; size?: number; color?: string }) {
   if (!user) return <div style={{ width: size, height: size }} className="rounded-lg bg-line" />;
+  const swatch = SWATCH[[...user.id].reduce((s, c) => s + c.charCodeAt(0), 0) % SWATCH.length];
   if (user.photo)
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={user.photo} alt="" width={size} height={size} className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />;
   return (
     <div
       aria-hidden
-      className="flex shrink-0 items-center justify-center rounded-lg bg-line2 font-display text-ink"
-      style={{ width: size, height: size, fontSize: size * 0.46 }}
+      className="flex shrink-0 items-center justify-center rounded-lg font-display text-bg"
+      style={{ width: size, height: size, background: color ?? swatch, fontSize: size * 0.46 }}
     >
       {user.name.replace(/^T: /, "").slice(0, 1).toUpperCase()}
     </div>
@@ -42,11 +46,11 @@ export function NameLink({ user, className = "" }: { user?: Person | null; class
 }
 
 /** Their photo, linked like NameLink. Hidden from screen readers and tabbing, since the name beside it is the same link. */
-export function AvatarLink({ user, size }: { user?: (Person & { photo: string | null }) | null; size?: number }) {
+export function AvatarLink({ user, size, color }: { user?: (Person & { photo: string | null }) | null; size?: number; color?: string }) {
   if (!user) return <Avatar user={user} size={size} />;
   return (
     <Link href={profileHref(user)} aria-hidden tabIndex={-1} className="shrink-0">
-      <Avatar user={user} size={size} />
+      <Avatar user={user} size={size} color={color} />
     </Link>
   );
 }

@@ -20,6 +20,7 @@ import { beforeNight, BETTING_OPENS, inFinal } from "@/lib/phase";
 import { tvScreens } from "@/lib/tvScreens";
 import { formatTime } from "@/lib/timeTrial";
 import { euro, lineLabel } from "@/lib/format";
+import { racerColor } from "@/lib/racerColors";
 import type { PublicState } from "@/lib/state";
 
 // TV board (spec 7.2): fixed URL, no sign-in, read-only, 16:9. How long each screen stays up is an admin setting.
@@ -268,7 +269,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
             </div>
           )}
           <div className={`grid max-h-40 min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${cols} items-center gap-3 rounded-2xl bg-card px-3 py-1.5`}>
-            <Avatar user={user(r.id)} size={64} />
+            <Avatar user={user(r.id)} size={64} color={racerColor(heat, r.id)} />
             <span className="flex min-w-0 flex-col">
               <span className={`truncate font-extrabold ${(user(r.id)?.name.length ?? 0) > 12 ? "text-2xl" : "text-3xl"}`}>{user(r.id)?.name}</span>
               <span className="whitespace-nowrap text-lg font-extrabold">
