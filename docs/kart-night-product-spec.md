@@ -15,7 +15,7 @@ How to read this:
 - An annual Mario Kart charity tournament night, with a betting web app for phones and a TV board.
 - About 30 racers and about 40 people in total (racers included). The app must cope with any number on the night.
 - Website / web app only, opened from a QR code. No native app. A separate read-only TV page.
-- Euros and cents throughout. Irish conventions: €1,250.50, dates as DD/MM/YYYY, Irish/UK spelling, traditional fractional odds.
+- Euros and cents throughout. Irish conventions: €1,250.50, dates as DD/MM/YYYY, Irish/UK spelling, traditional fractional odds. Summary totals (money on, money for/against, the charity total, house results, the risk meter) are rounded to one decimal place, as in €628.1; anyone's own money and the admin's money check stay exact (28/12).
 - **Everything is viewable without signing in.** An account is only needed to bet, lock, submit or confirm results, or do admin work.
 - Money moves by cash or Revolut to one admin Revolut account. The app is only a ledger.
 - Money raised goes to the charity: €15 of every sign-up, a 5% fee on winnings, all house profit, and any donations at cash-out.

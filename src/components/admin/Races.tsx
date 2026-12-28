@@ -270,11 +270,11 @@ export function CustomRace({ data, board, onDone }: { data: Admin; board: Public
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-muted">Max house loss on this race</span>
-              <b>{worstCents === null ? "Pick the racers" : euro(worstCents)}</b>
+              <b>{worstCents === null ? "Pick the racers" : euro(worstCents, { total: true })}</b>
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-muted">Risk meter with it added</span>
-              <b className={worstCents !== null && riskNow + worstCents > r.budgetCents ? "text-pink" : ""}>{euro(riskNow + (worstCents ?? 0))} / {euro(r.budgetCents)}</b>
+              <b className={worstCents !== null && riskNow + worstCents > r.budgetCents ? "text-pink" : ""}>{euro(riskNow + (worstCents ?? 0), { total: true })} / {euro(r.budgetCents, { total: true })}</b>
             </div>
           </div>
         </>

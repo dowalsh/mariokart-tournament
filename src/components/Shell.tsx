@@ -33,7 +33,7 @@ export function CharityPill({ compact }: { compact?: boolean }) {
   if (!data) return null;
   return (
     <div className="flex -skew-x-[10deg] items-center gap-2 rounded-[10px] bg-pink px-3 py-1 text-bg">
-      <span className={`skew-x-[10deg] font-display ${compact ? "text-base" : "text-lg"}`}>{euro(data.event.charityCents)}</span>
+      <span className={`skew-x-[10deg] font-display ${compact ? "text-base" : "text-lg"}`}>{euro(data.event.charityCents, { total: true })}</span>
       <span className="flex skew-x-[10deg] flex-col text-[10px] font-extrabold leading-tight">
         <span>RAISED</span>
         <span>OF {euro(data.event.targetCents, { whole: true })}</span>

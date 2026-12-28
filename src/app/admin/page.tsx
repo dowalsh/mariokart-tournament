@@ -48,7 +48,7 @@ export default function AdminPage() {
         {beforeNight(data.event.status) && (
           <Btn className="rounded-lg bg-cyan px-2 py-1 text-[11px] font-extrabold text-bg" onClick={() => setTab("Night")}>{PHASE[data.event.status].toUpperCase()}</Btn>
         )}
-        <span className="font-display text-pink">{euro(board.event.charityCents)}</span>
+        <span className="font-display text-pink">{euro(board.event.charityCents, { total: true })}</span>
       </header>
       {!data.invariants.balanced && (
         <p className="bg-pink p-2 text-center text-sm font-bold text-bg">Ledger check failed: money in ≠ balances + charity + paid out + held. Investigate.</p>

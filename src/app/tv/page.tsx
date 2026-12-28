@@ -85,7 +85,7 @@ export default function TvPage() {
           {/* The finale has its own, bigger total. */}
           <div className={`flex shrink-0 items-center gap-4 whitespace-nowrap ${ending && !beforeNight(board.event.status) ? "invisible" : ""}`}>
             <span className="rounded bg-bg px-2 py-1 font-display text-lg italic text-gold">FOR CHARITY</span>
-            <span className="font-display text-3xl">{euro(board.event.charityCents)}</span>
+            <span className="font-display text-3xl">{euro(board.event.charityCents, { total: true })}</span>
             <div className="h-4 w-40 rounded-full bg-bg p-[3px]" role="img" aria-label={`${Math.round(pct)}% of target`}>
               <div className="h-full rounded-full bg-pink" style={{ width: `${pct}%` }} />
             </div>
@@ -127,7 +127,7 @@ export default function TvPage() {
             <aside className="flex min-h-0 flex-col gap-4">
               <div className="shrink-0 rounded-2xl bg-pink px-4 py-3 text-center text-bg">
                 <div className="text-lg font-extrabold tracking-[0.1em]">RAISED FOR CHARITY</div>
-                <div className="font-display text-6xl leading-tight">{euro(board.event.charityCents)}</div>
+                <div className="font-display text-6xl leading-tight">{euro(board.event.charityCents, { total: true })}</div>
                 <div className="text-lg font-extrabold">of {euro(board.event.targetCents, { whole: true })}</div>
               </div>
               {board.champion ? <TvRankings board={board} /> : <TvLeaders board={board} count={7} big />}
@@ -241,7 +241,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
             </div>
           ))}
           {r.payouts.length === 0 && <p className="text-muted">No winning bets. The house keeps it for charity!</p>}
-          <p className="mt-auto text-sm text-muted">House result to charity: {euro(r.houseCents)}</p>
+          <p className="mt-auto text-sm text-muted">House result to charity: {euro(r.houseCents, { total: true })}</p>
         </div>}
       </div>
     );
@@ -284,8 +284,8 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
               {lines.map((l) => <span key={l} className={`${odds} ${tone[l]}`}>{r.lines[l].odds}</span>)}
               {!heat.noBets && (
                 <span className={`flex flex-col items-end gap-2 whitespace-nowrap font-extrabold leading-none ${live ? "text-[32px]" : "text-2xl"}`}>
-                  <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span>
-                  <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>
+                  <span className="text-go">{euro(r.plusCents, { sign: true, total: true })}</span>
+                  <span className="text-orange">−{euro(r.minusCents, { total: true })}</span>
                 </span>
               )}
             </div>

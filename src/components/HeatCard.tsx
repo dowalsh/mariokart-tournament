@@ -30,8 +30,8 @@ type Line = "WIN" | "PROGRESS" | "ELIMINATED";
 function MoneyOn({ plus, minus }: { plus: number; minus: number }) {
   return (
     <span className="flex flex-col items-end gap-1.5 whitespace-nowrap text-xs font-extrabold leading-none">
-      <span className="text-go">{euro(plus, { sign: true, whole: true })}</span>
-      <span className="text-orange">−{euro(minus, { whole: true })}</span>
+      <span className="text-go">{euro(plus, { sign: true, total: true })}</span>
+      <span className="text-orange">−{euro(minus, { total: true })}</span>
     </span>
   );
 }
@@ -305,7 +305,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
           </ul>
         )}
         <div className="mt-2 border-t border-line pt-2 text-xs text-muted">
-          House result to charity: <b className={r.houseCents >= 0 ? "text-go" : "text-orange"}>{euro(r.houseCents)}</b>
+          House result to charity: <b className={r.houseCents >= 0 ? "text-go" : "text-orange"}>{euro(r.houseCents, { total: true })}</b>
         </div>
       </div>
       )}

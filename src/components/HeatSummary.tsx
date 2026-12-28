@@ -15,7 +15,7 @@ export function MoneyTotal({ heat }: { heat: HeatView }) {
   const total = heat.racers.reduce((s, r) => s + r.plusCents + r.minusCents, 0);
   return (
     <span className="flex flex-col items-end gap-1">
-      <span className="font-display text-xl leading-none text-go">{euro(total, { whole: true })}</span>
+      <span className="font-display text-xl leading-none text-go">{euro(total, { total: true })}</span>
       <span className="text-[10px] font-bold tracking-[0.08em] text-muted">MONEY ON</span>
     </span>
   );

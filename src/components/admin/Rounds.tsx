@@ -175,12 +175,12 @@ export function Risk({ data }: { data: Admin }) {
   return (
     <FoldCard title="Advanced: risk meter">
       <dl className="grid grid-cols-2 gap-y-1 text-sm">
-        <dt className="text-muted">Drafts</dt><dd className="text-right font-bold">{euro(r.draftCents)}</dd>
-        <dt className="text-muted">Published heats still running</dt><dd className="text-right font-bold">{euro(r.unsettledCents)}</dd>
-        <dt className="text-muted">Sudden death and custom races still running</dt><dd className="text-right font-bold">{euro(r.customCents)}</dd>
-        <dt className="text-muted">Later rounds (default b, estimate)</dt><dd className="text-right font-bold">{euro(r.projectedLaterCents)}</dd>
-        <dt className="text-muted">House result so far</dt><dd className={`text-right font-bold ${r.houseSoFarCents < 0 ? "text-orange" : "text-go"}`}>{euro(r.houseSoFarCents)}</dd>
-        <dt className="font-bold">Total vs budget</dt><dd className="text-right font-display">{euro(total)} / {euro(r.budgetCents)}</dd>
+        <dt className="text-muted">Drafts</dt><dd className="text-right font-bold">{euro(r.draftCents, { total: true })}</dd>
+        <dt className="text-muted">Published heats still running</dt><dd className="text-right font-bold">{euro(r.unsettledCents, { total: true })}</dd>
+        <dt className="text-muted">Sudden death and custom races still running</dt><dd className="text-right font-bold">{euro(r.customCents, { total: true })}</dd>
+        <dt className="text-muted">Later rounds (default b, estimate)</dt><dd className="text-right font-bold">{euro(r.projectedLaterCents, { total: true })}</dd>
+        <dt className="text-muted">House result so far</dt><dd className={`text-right font-bold ${r.houseSoFarCents < 0 ? "text-orange" : "text-go"}`}>{euro(r.houseSoFarCents, { total: true })}</dd>
+        <dt className="font-bold">Total vs budget</dt><dd className="text-right font-display">{euro(total, { total: true })} / {euro(r.budgetCents, { total: true })}</dd>
       </dl>
       <div className="mt-2 h-3 rounded-full bg-bg p-0.5" role="img" aria-label={`${Math.round(pct)}% of risk budget`}>
         <div className={`h-full rounded-full ${total > r.budgetCents ? "bg-pink" : "bg-go"}`} style={{ width: `${pct}%` }} />
@@ -296,7 +296,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
             {later && rematches(h.racerIds, earlier).map(([a, b]) => (
               <p key={a + b} className="text-xs font-bold text-orange">Rematch: {name(a)} and {name(b)} have already raced</p>
             ))}
-            <div className="mt-1 text-xs text-dim">{h.racerIds.length} racers{advanced && ` · worst case ${euro(Math.round(wc(h)))}`}</div>
+            <div className="mt-1 text-xs text-dim">{h.racerIds.length} racers{advanced && ` · worst case ${euro(Math.round(wc(h)), { total: true })}`}</div>
           </div>
         ))}
       </div>
@@ -338,7 +338,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
           onChange={(e) => setRoundB(Number(e.target.value))}
           className="w-full accent-[#FFD23D]"
         />
-        <p className="text-sm text-muted">Worst case for this round: <b className="text-ink">{euro(Math.round(roundRisk))}</b> (budget {euro(data.risk.budgetCents)}{board && <>, charity balance {euro(board.event.charityCents)}</>})</p>
+        <p className="text-sm text-muted">Worst case for this round: <b className="text-ink">{euro(Math.round(roundRisk), { total: true })}</b> (budget {euro(data.risk.budgetCents, { total: true })}{board && <>, charity balance {euro(board.event.charityCents, { total: true })}</>})</p>
         <div className="mt-3 rounded-xl bg-bg p-3 text-sm">
           <p className="text-muted">Example: a racer with a 25% chance to win. The chance each bet really pays at, before the fee:</p>
           <div className="mt-2 grid grid-cols-3 gap-2 text-center">

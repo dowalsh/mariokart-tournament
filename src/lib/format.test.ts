@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { byPlace, lineLabel } from "./format";
+import { byPlace, euro, lineLabel } from "./format";
 
 it("byPlace: the final and custom races, not races people go through from", () => {
   for (const race of ["Final", "Tie-breaker", "Dads' Cup", "Heat of the night"]) expect(byPlace(race)).toBe(true);
   for (const race of ["Heat A", "Round 2 heat C", "QF A", "SF B", "Sudden death", "Sudden death B", undefined]) expect(byPlace(race)).toBe(false);
+});
+
+describe("euro", () => {
+  it("shows exact cents by default", () => expect([euro(62810), euro(-94), euro(500, { whole: true })]).toEqual(["€628.10", "−€0.94", "€5"]));
+  it("rounds totals to one decimal place", () => {
+    expect([62810, 62814, 62815, 62896, 125000, 0, 996].map((c) => euro(c, { total: true }))).toEqual(["€628.1", "€628.1", "€628.2", "€629", "€1,250", "€0", "€10"]);
+    expect([euro(1234, { total: true, sign: true }), euro(-1234, { total: true }), euro(-3, { total: true })]).toEqual(["+€12.3", "−€12.3", "€0"]);
+  });
 });
 
 describe("lineLabel", () => {

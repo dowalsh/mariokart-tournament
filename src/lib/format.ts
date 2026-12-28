@@ -1,13 +1,11 @@
 // Irish conventions: €1,250.50 and DD/MM/YYYY.
 
-export function euro(cents: number, opts: { whole?: boolean; sign?: boolean } = {}): string {
-  const neg = cents < 0;
-  const abs = Math.abs(cents);
-  const showCents = !opts.whole || abs % 100 !== 0;
-  const s = (abs / 100).toLocaleString("en-IE", {
-    minimumFractionDigits: showCents ? 2 : 0,
-    maximumFractionDigits: showCents ? 2 : 0,
-  });
+/** `whole` drops the cents when there are none. `total` is for summaries, not anyone's own money: at most one decimal place. */
+export function euro(cents: number, opts: { whole?: boolean; total?: boolean; sign?: boolean } = {}): string {
+  const abs = opts.total ? Math.round(Math.abs(cents) / 10) * 10 : Math.abs(cents);
+  const neg = cents < 0 && abs > 0;
+  const digits = abs % 100 === 0 && (opts.whole || opts.total) ? 0 : opts.total ? 1 : 2;
+  const s = (abs / 100).toLocaleString("en-IE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const sign = neg ? "−" : opts.sign ? "+" : "";
   return `${sign}€${s}`;
 }

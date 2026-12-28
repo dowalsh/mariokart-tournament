@@ -219,7 +219,7 @@ function Results({ board }: { board: PublicState }) {
             <p className="text-xs text-muted">Submitted by <b className="text-ink">{r.submittedBy}</b> at {timeIE(r.submittedAt)}</p>
             <p className="text-xs"><span className="text-go">✓ Looks right: {r.confirms.join(", ") || "nobody yet"}</span> · <span className="text-orange">⚑ Looks wrong: {r.contests.join(", ") || "nobody"}</span></p>
             <p className="mt-2 text-sm">
-              Payouts {euro(paid)} to {r.payouts.length} bets · house result <b className={r.houseCents >= 0 ? "text-go" : "text-orange"}>{euro(r.houseCents)}</b>
+              Payouts {euro(paid, { total: true })} to {r.payouts.length} bets · house result <b className={r.houseCents >= 0 ? "text-go" : "text-orange"}>{euro(r.houseCents, { total: true })}</b>
             </p>
             <ul className="mt-1 text-xs text-muted">
               {r.payouts.map((p) => <li key={p.betId}>{p.userName}: {lineLabel(p.line as "WIN", h.label)} {p.racerName} → {euro(p.payoutCents)}</li>)}
