@@ -3,15 +3,15 @@ import { euro } from "@/lib/format";
 const BETS = { WIN: "to win", PROGRESS: "to progress", ELIMINATED: "to be eliminated" };
 const FINAL_BETS = { WIN: "to come 1st", PROGRESS: "to come 1st or 2nd", ELIMINATED: "to come 3rd or 4th" };
 
-/** "How the odds work", opened from the bet page. Dylan's own copy: the first answer uses the bet being placed. */
-export function OddsInfo({ odds, stakeCents, payoutCents, racer, line, final, feeBps }: { odds: string; stakeCents: number; payoutCents: number; racer: string; line: keyof typeof BETS; final: boolean; feeBps: number }) {
+/** "How the odds work", opened from the bet page or a race. Dylan's own copy: the first answer uses the bet being placed, or an `example` when there isn't one. */
+export function OddsInfo({ odds, stakeCents, payoutCents, racer, line, final, feeBps, example }: { example?: boolean; odds: string; stakeCents: number; payoutCents: number; racer: string; line: keyof typeof BETS; final: boolean; feeBps: number }) {
   const [win, on] = odds === "Evens" ? ["1", "1"] : odds.replace("<", "").split("/");
   return (
     <div className="flex flex-col gap-4 [&_h3]:mb-0.5 [&_h3]:font-extrabold [&_h3]:text-gold [&_p+p]:mt-1.5 [&_p]:text-[15px]">
       <section>
         <h3>{odds === "Evens" ? "What does Evens mean?" : `What does ${odds} mean?`}</h3>
         <p>Win {odds.startsWith("<") ? "less than " : ""}€{win} for every €{on} you put on; you get your €{on} back too.</p>
-        <p>Your {euro(stakeCents)} on {racer} {(final ? FINAL_BETS : BETS)[line]} pays <b className="text-go">{euro(payoutCents)}</b>.</p>
+        <p>{example ? `A ${euro(stakeCents, { whole: true })} bet` : `Your ${euro(stakeCents)}`} on {racer} {(final ? FINAL_BETS : BETS)[line]} pays <b className="text-go">{euro(payoutCents)}</b>.</p>
       </section>
       <section>
         <h3>Why do they keep moving?</h3>

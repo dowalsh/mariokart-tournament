@@ -10,6 +10,7 @@ import { HeatThread } from "./FeedList";
 import { KartIqTip } from "./KartIqTip";
 import { MatchupAnalysis } from "./MatchupAnalysis";
 import { MoneyTotal, rankColor } from "./HeatSummary";
+import { OddsInfo } from "./OddsInfo";
 import { CallOff } from "./admin/Races";
 import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
@@ -48,6 +49,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   const { data: profiles } = useRacers();
   const [pick, setPick] = useState<BetPick | null>(null);
   const [askJoin, setAskJoin] = useState(false); // someone watching without an account tapped a bet
+  const [oddsInfo, setOddsInfo] = useState(false);
   const [confirmLock, setConfirmLock] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
   const onWii = isWii(heat.wiiSlot);
@@ -183,9 +185,18 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
             })}
           </div>
           <div className="flex items-center justify-between gap-3 pl-4 pr-2 pt-1">
-            <p className={`text-xs ${heat.noBets ? "font-bold text-cyan" : "text-muted"}`}>{heat.noBets ? "No betting on this race." : "Odds shown for a €5 bet"}</p>
+            <div className="text-xs">
+              <p className={heat.noBets ? "font-bold text-cyan" : "text-muted"}>{heat.noBets ? "No betting on this race." : "Odds shown for a €5 bet"}</p>
+              {/* The padding only makes it easier to tap: all 4 racers have to fit on screen. */}
+              {!heat.noBets && <Btn type="button" className="-mb-3 pb-3 pr-3 font-bold text-cyan underline" onClick={() => setOddsInfo(true)}>How the odds work</Btn>}
+            </div>
             <MatchupAnalysis heat={heat} board={board} />
           </div>
+          {oddsInfo && (
+            <Sheet open onClose={() => setOddsInfo(false)} title="How the odds work">
+              <OddsInfo example odds={sorted[0].lines.WIN.odds} stakeCents={500} payoutCents={sorted[0].lines.WIN.pays5Cents} racer={racer(sorted[0].id)?.name ?? "this racer"} line="WIN" final={placed} feeBps={board.event.feeBps} />
+            </Sheet>
+          )}
           {preRace && (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">{BETTING_OPENS}.</p>
           )}
