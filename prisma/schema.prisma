@@ -155,6 +155,9 @@ model RacerListEntry {
   name      String
   rating    Float    @default(5) // unused since Kart IQ took over; drop once the version that reads it is gone
   kartIqSet Float?   // an admin's own Kart IQ (0 to 100); null = worked out from past results
+  oddsRating Float?  // new racers only: stands in for Kart IQ in the odds, and only admins see it; null = 40
+  oddsBefore Float?  // oddsRating before it changed for their time trial (null = 40); a reset goes back to it
+  trialPoints Int?   // the change their time suggested when that was last dealt with; null = never (lib/oddsReview.ts)
   racing    Boolean  @default(true) // unused since the draw went by linked accounts; drop once the version that reads it is gone
   drawOverride Boolean? // an admin put them in (true) or took them out (false); null = in if an approved account is linked (lib/racing.ts)
   pretend   Boolean  @default(false) // in a test run: counts as signed up, and shows as "T: Name"
@@ -163,6 +166,7 @@ model RacerListEntry {
   past      PastResult[]
   timeTrial TimeTrial?
   timeCorrections TimeCorrection[]
+  pastRacers PastRacer[]
 }
 
 enum CorrectionStatus {
@@ -209,6 +213,90 @@ model PastResult {
   place   Int           // racers can share a place
 
   @@unique([racerId, year])
+}
+
+// ---------- Past brackets (/past) ----------
+// Everything known about past nights, loaded by scripts/load-past-brackets.ts. The layout for each year is in
+// lib/pastLayouts.ts. Separate from PastResult above, which is what Kart IQ and badges count.
+
+/// How sure we are of something from a past night.
+enum PastConfidence {
+  CONFIRMED // written down at the time, or remembered for certain
+  LIKELY // worked out from other things we know
+  GUESS // a stand-in, such as time trial order
+  UNKNOWN // nobody knows
+}
+
+model PastYear {
+  year    Int         @id
+  summary String      // how that year worked, in a line
+  racers  PastRacer[]
+  races   PastRace[]
+}
+
+/// One racer in one year: where they finished and their time trial.
+model PastRacer {
+  id              String          @id // stable across reloads, so a contested result still points at it
+  year            Int
+  pastYear        PastYear        @relation(fields: [year], references: [year], onDelete: Cascade)
+  name            String
+  racerId         String?         // the same person on this year's racers list, if they're on it
+  racer           RacerListEntry? @relation(fields: [racerId], references: [id], onDelete: SetNull)
+  place           Int             // racers can share a place
+  confidence      PastConfidence
+  source          String?         // where the place comes from
+  league          String?         // 2023 only: 150cc, 100cc or 50cc
+  trialMs         Int?            // missing digits count as 9s
+  trialText       String?         // as written down, with X for a missing digit
+  trialConfidence PastConfidence?
+  finishes        PastFinish[]
+
+  @@unique([year, name])
+}
+
+model PastRace {
+  id       String       @id
+  year     Int
+  pastYear PastYear     @relation(fields: [year], references: [year], onDelete: Cascade)
+  round    String       // QUALIFIER, GROUP, SUDDEN_DEATH, HEAT, ELIMINATION, QF, SF or FINAL
+  league   String?
+  order    Int          // within its round
+  label    String
+  finishes PastFinish[]
+}
+
+/// One racer in one race.
+model PastFinish {
+  id          String         @id
+  raceId      String
+  race        PastRace       @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  pastRacerId String
+  pastRacer   PastRacer      @relation(fields: [pastRacerId], references: [id], onDelete: Cascade)
+  order       Int            // the order to show them in
+  place       Int?           // null = nobody knows
+  through     Boolean?       // went on to the next round; null = nobody knows
+  confidence  PastConfidence // of the place
+  source      String?
+  character   String?
+  points      Int?
+
+  @@unique([raceId, pastRacerId])
+}
+
+/// Someone says a past result is wrong. Anyone can, signed in or not. `about` is kept as text so it still reads right after a reload.
+model PastContest {
+  id          String    @id @default(cuid())
+  year        Int
+  targetId    String    // a PastFinish, PastRace or PastRacer
+  about       String
+  text        String
+  byName      String
+  userId      String?   // set when they were signed in
+  createdAt   DateTime  @default(now())
+  handledAt   DateTime?
+  handledById String?
+
+  @@index([handledAt])
 }
 
 model Round {

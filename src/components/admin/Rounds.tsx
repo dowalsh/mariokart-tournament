@@ -6,12 +6,13 @@ import { toast } from "@/components/Toast";
 import { Confirm } from "@/components/ui";
 import { useBoard } from "@/lib/client";
 import { euro } from "@/lib/format";
-import { NEW_KART_IQ } from "@/lib/kartIq";
+import { NEW_KART_IQ, ratingFromKartIq } from "@/lib/kartIq";
 import * as L from "@/lib/lmsr";
 import { TRACK_MAX } from "@/lib/phase";
 import { raceName } from "@/lib/raceName";
 import { BRACKET } from "@/lib/timeTrial";
 import { Card, FoldCard, FoldList } from "./Card";
+import { OddsReview } from "./OddsRating";
 
 /** Draw the next round, then edit it and publish it. On Admin > Races and on the bracket. */
 export function NextRound({ data }: { data: Admin }) {
@@ -189,21 +190,27 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
   const raceAt = (id: string) => raceName({ number: draft.number, count: heats.length }, heats.findIndex((h) => h.id === id));
   const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, racerIds: h.racerIds, b: h.b, through: h.through, track: h.track })));
   const [roundB, setRoundB] = useState(draft.heats[0]?.b ?? 10);
-  const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number }[]>([]);
+  const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number; odds: null }[]>([]);
   const list = [...data.racerList, ...extra.filter((x) => !data.racerList.some((r) => r.id === x.id))];
   const name = (id: string) => list.find((r) => r.id === id)?.name ?? "?";
   const placed = new Set(heats.flatMap((h) => h.racerIds));
   const unplaced = list.filter((r) => !placed.has(r.id) && ("racing" in r ? r.racing : true));
   const fromRaces = heats.reduce((s, h) => s + (h.racerIds.length ? h.through : 0), 0);
   const places = unplaced.length + fromRaces;
-  const ratings = Object.fromEntries(list.map((r) => [r.id, r.rating]));
+  // As they'll be once published, suggestions included.
+  const ratings = Object.fromEntries(list.map((r) => [r.id, r.odds ? ratingFromKartIq(r.odds.suggested) : r.rating]));
+  const rated = (id: string) => {
+    const r = list.find((x) => x.id === id);
+    const past = data.racerList.find((x) => x.id === id)?.raced;
+    return past ? `IQ ${Math.round(r!.kartIq)}` : `New · ${Math.round(r?.odds?.suggested ?? r?.kartIq ?? NEW_KART_IQ)}`;
+  };
   const [advanced, setAdvanced] = useState(false);
   const [newName, setNewName] = useState("");
   const [newHeat, setNewHeat] = useState(heats[0]?.id ?? "");
   async function addNew() {
     const r = await run<{ id: string; name: string }>("addRacer", { name: newName }, `${newName.trim()} added to the racer list`);
     if (!r) return;
-    setExtra((x) => [...x, { id: r.id, name: r.name, rating: L.DEFAULT_RATING, kartIq: NEW_KART_IQ }]);
+    setExtra((x) => [...x, { id: r.id, name: r.name, rating: L.DEFAULT_RATING, kartIq: NEW_KART_IQ, odds: null }]);
     if (newHeat) move(r.id, newHeat);
     setNewName("");
   }
@@ -223,6 +230,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
 
   return (
     <Card id={sd ? "suddenDeath" : "nextRound"} title={sd ? "Draft: sudden death" : `Draft: ${draft.label}`}>
+      <OddsReview racers={data.racerList.filter((r) => placed.has(r.id))} />
       <div className="grid gap-2">
         {heats.map((h) => (
           <div key={h.id} className={`rounded-xl bg-bg p-3 ${h.racerIds.length > 4 ? "ring-2 ring-pink" : ""}`}>
@@ -261,7 +269,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
             )}
             {h.racerIds.map((id) => (
               <div key={id} className="mb-1 flex items-center gap-2 text-sm">
-                <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">IQ {Math.round(list.find((r) => r.id === id)?.kartIq ?? NEW_KART_IQ)}</span></span>
+                <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">{rated(id)}</span></span>
                 <select
                   aria-label={`Move ${name(id)}`}
                   className="rounded bg-panel px-1 py-1 text-xs"

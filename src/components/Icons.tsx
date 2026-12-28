@@ -81,13 +81,20 @@ export function BadgeIcon({ kind, size = 40 }: { kind: Badge["kind"]; size?: num
 const MEDAL: Partial<Record<Level, string>> = { Regular: "#D08A4E", Pro: "#CFD8E6", Veteran: "#FFC83D" };
 const RAINBOW = ["#FF5A4F", "#FFB02E", "#FFE94A", "#4FDC7C", "#3DA5FF", "#C06BFF"];
 
+/** A white plate with a red letter, like a learner driver's. */
+const plate = (letter: string) => (
+  <>
+    <rect x="3" y="3" width="58" height="58" rx="8" fill="#fff" />
+    <text x="32" y="49" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="800" fontSize="48" fill="#D4141C">{letter}</text>
+  </>
+);
+
 export function LevelIcon({ level, size = 24 }: { level: Level; size?: number }) {
   const id = useId();
   if (level === "Rookie" || level === "N-Plates")
     return (
       <svg width={size} height={size} viewBox="0 0 64 64" className="shrink-0" aria-hidden>
-        <rect x="3" y="3" width="58" height="58" rx="8" fill="#fff" />
-        <text x="32" y="49" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="800" fontSize="48" fill="#D4141C">{level[0] === "R" ? "L" : "N"}</text>
+        {plate(level[0] === "R" ? "L" : "N")}
       </svg>
     );
   if (level === "Legend")
@@ -101,4 +108,32 @@ export function LevelIcon({ level, size = 24 }: { level: Level; size?: number })
       </Glyph>
     );
   return <Glyph name="medal" fill={MEDAL[level]!} size={size} />;
+}
+
+/** Where a 0 to 100 value sits on the speedo. */
+const dial = (value: number) => {
+  const a = Math.PI * (0.85 + (1.3 * value) / 100);
+  return { x: +(16 + 13 * Math.cos(a)).toFixed(2), y: +(17 + 13 * Math.sin(a)).toFixed(2) };
+};
+const sweep = (to: number) => {
+  const [a, b] = [dial(0), dial(to)];
+  return `M${a.x} ${a.y}A13 13 0 ${to > 100 / 1.3 ? 1 : 0} 1 ${b.x} ${b.y}`;
+};
+
+/** The Kart IQ symbol, wherever Kart IQ shows: a speedo with the number inside. An L plate for someone who hasn't raced yet. */
+export function KartIqDial({ value, size = 44, className = "" }: { value: number | null; size?: number; className?: string }) {
+  // As wide as the speedo, so rows line up.
+  if (value === null)
+    return (
+      <svg role="img" aria-label="New racer, no Kart IQ yet" viewBox="0 0 80 64" width={size} height={size * 0.8} className={`inline-block shrink-0 ${className}`}>
+        <g transform="translate(8 0)">{plate("L")}</g>
+      </svg>
+    );
+  return (
+    <svg role="img" aria-label={`Kart IQ ${value}`} viewBox="1 2 30 24" width={size} height={size * 0.8} className={`inline-block shrink-0 fill-none ${className}`} strokeLinecap="round">
+      <path d={sweep(100)} className="stroke-line2" strokeWidth="3" />
+      {value > 0 && <path d={sweep(value)} className="stroke-cyan" strokeWidth="3" />}
+      <text x="16" y="21.5" textAnchor="middle" className="fill-cyan font-display" fontSize={value > 99 ? 9.5 : 13}>{value}</text>
+    </svg>
+  );
 }

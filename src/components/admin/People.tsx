@@ -8,25 +8,30 @@ import { Avatar, Confirm, Empty, Pill } from "@/components/ui";
 import { euro } from "@/lib/format";
 import { MAX_KART_IQ } from "@/lib/kartIq";
 import { Card } from "./Card";
+import { OddsStepper } from "./OddsRating";
 
 type Racer = Admin["racerList"][number];
 type Account = Admin["users"][number];
 /** Someone with an account, a racer, or both. */
 export type Someone = { racer?: Racer; user?: Account };
 
+type Repriced = { repriced: string[]; kept: string[] } | null | undefined;
+/** What a new number did to the odds. */
+const saidSo = (what: string, r: Repriced) =>
+  toast.ok(
+    [
+      `${what} saved.`,
+      r?.repriced.length && `New odds in ${r.repriced.join(", ")}.`,
+      r?.kept.length && `${r.kept.join(", ")} already ${r.kept.length === 1 ? "has" : "have"} bets, so the odds stay.`,
+    ].filter(Boolean).join(" "),
+  );
+
 /** Type a number to set it, and it saves when you leave the box. Gold means an admin set it. */
 function KartIqBox({ racer: e }: { racer: Racer }) {
   const saved = String(e.kartIq);
   const [iq, setIq] = useState<string | null>(null); // null = not being edited
   async function save(value: number | null) {
-    const r = await run<{ repriced: string[]; kept: string[] }>("setKartIq", { id: e.id, kartIq: value });
-    toast.ok(
-      [
-        `${e.name}'s Kart IQ saved.`,
-        r?.repriced.length && `New odds in ${r.repriced.join(", ")}.`,
-        r?.kept.length && `${r.kept.join(", ")} already ${r.kept.length === 1 ? "has" : "have"} bets, so the odds stay.`,
-      ].filter(Boolean).join(" "),
-    );
+    saidSo(`${e.name}'s Kart IQ`, await run<Repriced>("setKartIq", { id: e.id, kartIq: value }));
   }
   function done() {
     if (iq === null) return;
@@ -49,6 +54,17 @@ function KartIqBox({ racer: e }: { racer: Racer }) {
     />
   );
 }
+
+/** New racers have no Kart IQ. This sets their odds instead, and only admins see it. */
+const OddsRow = ({ racer: e }: { racer: Racer }) => (
+  <Row label="ODDS RATING">
+    <OddsStepper
+      name={e.name}
+      value={e.kartIq}
+      onChange={(oddsRating) => quiet(run<Repriced>("setOddsRating", { id: e.id, oddsRating }).then((r) => saidSo(`${e.name}'s odds rating`, r)))}
+    />
+  </Row>
+);
 
 const ROLES = [["USER", "Regular"], ["MARSHAL", "Marshal"], ["ADMIN", "Admin"]] as const;
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -81,7 +97,8 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
           </span>
         </Row>
       )}
-      {racer && showIq && (
+      {racer && !racer.raced && <OddsRow racer={racer} />}
+      {racer?.raced && showIq && (
         <Row label="KART IQ">
           <span className="flex items-center gap-3">
             {racer.kartIqSet && <UndoIq racer={racer} />}
@@ -89,7 +106,7 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
           </span>
         </Row>
       )}
-      {racer && !showIq && racer.kartIqSet && <Row label="KART IQ SET BY HAND"><UndoIq racer={racer} /></Row>}
+      {racer?.raced && !showIq && racer.kartIqSet && <Row label="KART IQ SET BY HAND"><UndoIq racer={racer} /></Row>}
       {racer && (
         <label className="flex min-h-10 items-center justify-between gap-3">
           <span className="label">IN THE DRAW FOR ROUND 1</span>
@@ -173,7 +190,7 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
 }
 
 const UndoIq = ({ racer }: { racer: Racer }) => (
-  <Btn className="text-xs text-muted underline" onClick={() => quiet(run("setKartIq", { id: racer.id, kartIq: null }, `${racer.name}'s Kart IQ is back to ${racer.raced ? "past results" : "new"}`))}>{racer.raced ? "Undo" : "Back to new"}</Btn>
+  <Btn className="text-xs text-muted underline" onClick={() => quiet(run("setKartIq", { id: racer.id, kartIq: null }, `${racer.name}'s Kart IQ is back to past results`))}>Undo</Btn>
 );
 
 /** Add someone who hasn't signed up. A past racer's name puts them back in the draw. */
@@ -236,7 +253,7 @@ export function People({ data }: { data: Admin }) {
                 </span>
               </button>
               <span className={`text-right text-sm ${p.user && p.user.balanceCents < 0 ? "text-pink" : "text-muted"}`}>{p.user ? euro(p.user.balanceCents) : ""}</span>
-              {p.racer ? <KartIqBox racer={p.racer} /> : <span />}
+              {p.racer?.raced ? <KartIqBox racer={p.racer} /> : p.racer ? <span className="text-center text-xs font-bold text-orange">NEW</span> : <span />}
             </div>
             {open.includes(p.id) && (
               <div className="my-2 rounded-xl border-2 border-violet p-3">

@@ -10,17 +10,18 @@ const SWATCH = ["#FF3D8B", "#FFD23D", "#3DE0FF", "#6C9BFF", "#3DFFA0", "#FF9A55"
 
 export type BoardUser = PublicState["users"][number];
 
-export function Avatar({ user, size = 30 }: { user?: { id: string; name: string; photo: string | null } | null; size?: number }) {
+/** `color` is their racer colour in a race: a border round their photo, or the square behind their initial. */
+export function Avatar({ user, size = 30, color }: { user?: { id: string; name: string; photo: string | null } | null; size?: number; color?: string }) {
   if (!user) return <div style={{ width: size, height: size }} className="rounded-lg bg-line" />;
-  const color = SWATCH[[...user.id].reduce((s, c) => s + c.charCodeAt(0), 0) % SWATCH.length];
+  const swatch = SWATCH[[...user.id].reduce((s, c) => s + c.charCodeAt(0), 0) % SWATCH.length];
   if (user.photo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={user.photo} alt="" width={size} height={size} className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />;
+    return <img src={user.photo} alt="" width={size} height={size} className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size, border: color && `${size >= 60 ? 4 : 3}px solid ${color}` }} />;
   return (
     <div
       aria-hidden
       className="flex shrink-0 items-center justify-center rounded-lg font-display text-bg"
-      style={{ width: size, height: size, background: color, fontSize: size * 0.46 }}
+      style={{ width: size, height: size, background: color ?? swatch, fontSize: size * 0.46 }}
     >
       {user.name.replace(/^T: /, "").slice(0, 1).toUpperCase()}
     </div>
@@ -45,11 +46,11 @@ export function NameLink({ user, className = "" }: { user?: Person | null; class
 }
 
 /** Their photo, linked like NameLink. Hidden from screen readers and tabbing, since the name beside it is the same link. */
-export function AvatarLink({ user, size }: { user?: (Person & { photo: string | null }) | null; size?: number }) {
+export function AvatarLink({ user, size, color }: { user?: (Person & { photo: string | null }) | null; size?: number; color?: string }) {
   if (!user) return <Avatar user={user} size={size} />;
   return (
     <Link href={profileHref(user)} aria-hidden tabIndex={-1} className="shrink-0">
-      <Avatar user={user} size={size} />
+      <Avatar user={user} size={size} color={color} />
     </Link>
   );
 }
@@ -105,8 +106,9 @@ export function Pill({ on, onClick, children }: { on: boolean; onClick: () => vo
   );
 }
 
-/** `back` shows a Back button that stays in view while scrolling. Turn it off only where another button plainly closes the sheet. */
-export function Sheet({ open, onClose, children, title, back = true }: { open: boolean; onClose: () => void; children: React.ReactNode; title?: string; back?: boolean }) {
+/** `back` shows a Back button that stays in view while scrolling. Turn it off only where another button plainly closes the sheet.
+ * `head` goes under the Back button in place of the title, and stays in view with it. */
+export function Sheet({ open, onClose, children, title, back = true, head }: { open: boolean; onClose: () => void; children: React.ReactNode; title?: string; back?: boolean; head?: React.ReactNode }) {
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -126,9 +128,10 @@ export function Sheet({ open, onClose, children, title, back = true }: { open: b
         {back && (
           <div className="sticky -top-5 z-10 -mx-5 -mt-5 mb-3 bg-panel px-5 pb-2 pt-4">
             <Btn type="button" className="btn-ghost" onClick={onClose}>← Back</Btn>
+            {head}
           </div>
         )}
-        {title && <h2 className="hud-title mb-4 text-2xl">{title}</h2>}
+        {title && !head && <h2 className="hud-title mb-4 text-2xl">{title}</h2>}
         {children}
       </div>
     </div>

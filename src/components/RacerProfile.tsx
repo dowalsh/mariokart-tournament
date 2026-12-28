@@ -1,10 +1,12 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import type { Badge } from "@/lib/kartIq";
 import type { RacerRow } from "@/lib/racers";
 import { ordinal } from "@/lib/format";
 import { Btn } from "./Btn";
-import { BadgeIcon, LevelIcon } from "./Icons";
+import { BadgeIcon, KartIqDial, LevelIcon } from "./Icons";
+import { KartIqPopup } from "./KartIqTip";
 import { KartIqChart } from "./KartIqChart";
 import { useBoard } from "@/lib/client";
 import { racedThisYear, RacerProgress } from "./RacerProgress";
@@ -50,7 +52,7 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
             KART IQ
             <span aria-hidden className="flex h-4 w-4 items-center justify-center rounded-full border-[1.5px] border-cyan font-serif text-[10px] italic leading-none tracking-normal text-cyan">i</span>
           </span>
-          <span className="mt-1 block font-display text-4xl text-cyan">{racer.kartIq ?? "New"}</span>
+          <KartIqDial value={racer.kartIq} size={62} className="mt-1.5" />
         </button>
         <div className="rounded-2xl border border-line bg-card p-3.5">
           <span className="label flex h-4 items-center">LAST YEAR</span>
@@ -81,42 +83,22 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
       )}
 
       <section>
-        <h2 className="label mb-2">PAST RESULTS</h2>
-        {racer.results.length === 0 ? (
-          <Empty>First tournament. No results yet.</Empty>
-        ) : (
-          <ul className="rounded-2xl border border-line bg-card px-3.5 py-1">
-            {racer.results.map((r) => (
-              <li key={r.year} className="flex gap-4 border-b border-line py-2.5 text-[15px] last:border-0">
-                <span className="w-11 text-muted">{r.year}</span>
-                {r.place ? (
-                  <span>
-                    <b className={r.place === 1 ? "text-gold" : ""}>{ordinal(r.place)}</b>
-                    <span className="ml-2.5 text-muted">of {r.racers}</span>
-                  </span>
-                ) : (
-                  <OffGrid />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        <h2 className="label mb-2">{racer.history.length ? "PLACES AND KART IQ" : "PAST RESULTS"}</h2>
+        {racer.history.length ? <KartIqChart points={racer.history} results={racer.results} /> : <Empty>First tournament. No results yet.</Empty>}
+        <p className="mt-2.5 text-xs text-muted">
+          Want to view previous brackets in full (and contest the results)?{" "}
+          <Link href="/past" className="font-bold text-cyan underline">View past tournaments here</Link>
+        </p>
       </section>
 
-      {racer.history.length > 0 && (
-        <section>
-          <h2 className="label mb-2">KART IQ OVER TIME</h2>
-          <KartIqChart points={racer.history} />
-        </section>
-      )}
-
-      <Sheet open={!!info} onClose={() => setInfo(null)} title={info === "kartIq" ? "KART IQ" : info ? BADGE_NAME[info.kind].toUpperCase() : undefined} back={false}>
-        {info && info !== "kartIq" && <BadgeIcon kind={info.kind} size={56} />}
-        <p className="my-4 text-[15px] leading-relaxed">
-          {info === "kartIq"
-            ? "A Karting Performance Indicator (KPI) tracked by our analyst team, based on past tournaments participated in. More recent years are weighted higher."
-            : info && badgeText(info)}
-        </p>
+      {info === "kartIq" && <KartIqPopup value={racer.kartIq} onClose={() => setInfo(null)} />}
+      <Sheet open={!!info && info !== "kartIq"} onClose={() => setInfo(null)} title={info && info !== "kartIq" ? BADGE_NAME[info.kind].toUpperCase() : undefined} back={false}>
+        {info && info !== "kartIq" && (
+          <>
+            <BadgeIcon kind={info.kind} size={56} />
+            <p className="my-4 text-[15px] leading-relaxed">{badgeText(info)}</p>
+          </>
+        )}
         <Btn className="btn-gold w-full" onClick={() => setInfo(null)}>Got it</Btn>
       </Sheet>
     </div>

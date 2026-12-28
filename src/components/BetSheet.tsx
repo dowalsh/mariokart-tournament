@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { act, ApiError, type MeData } from "@/lib/client";
 import { euro, lineLabel, MESSAGE_MAX } from "@/lib/format";
+import { racerColor } from "@/lib/racerColors";
 import * as L from "@/lib/lmsr";
 import type { PublicState } from "@/lib/state";
 import type { HeatView } from "./HeatCard";
@@ -67,7 +68,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
   return (
     <Sheet open onClose={onClose} title="Confirm bet">
       <div className="mb-4 flex items-center gap-3 rounded-xl bg-card p-3">
-        <Avatar user={racer} size={44} />
+        <Avatar user={racer} size={44} color={racer && racerColor(heat, racer.id)} />
         <div className="flex-1">
           <div className="text-lg font-extrabold">{racer?.name}</div>
           <div className="text-sm text-muted">

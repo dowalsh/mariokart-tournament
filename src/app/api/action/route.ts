@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthEmail, getAuthIdentity, getAuthName, getViewer, isAdminEmail } from "@/lib/auth";
 import { isDylan } from "@/lib/comments";
 import * as E from "@/lib/engine";
+import { handlePastContest } from "@/lib/past";
 import { invalidatePublicState } from "@/lib/state";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
       case "addRacer": result = await E.addRacer(a, String(body.name ?? "")); break;
       case "updateRacer": await E.updateRacer(a, body.id, { name: body.name, racing: body.racing }); break;
       case "setKartIq": result = await E.setKartIq(a, String(body.id ?? ""), body.kartIq ?? null); break;
+      case "setOddsRating": result = await E.setOddsRating(a, String(body.id ?? ""), body.oddsRating, body.inDraft === true); break;
       case "customRace": result = await E.createCustomRace(a, body.input); break;
       case "deleteRacerEntry": await E.deleteRacerEntry(a, body.id); break;
       case "requestTopUp": await E.requestTopUp(a, body.amountCents); break;
@@ -82,6 +84,7 @@ export async function POST(req: Request) {
       case "deleteMessage": await E.deleteMessage(a, String(body.betId ?? "")); break;
       case "comment": await E.addComment(a, String(body.text ?? ""), body.private === true); break;
       case "deleteComment": await E.deleteComment(a, String(body.id ?? ""), await isDylan(a)); break;
+      case "handlePastContest": await handlePastContest(a, String(body.id ?? "")); break;
       default: return NextResponse.json({ error: "Unknown action" }, { status: 400 });
     }
     invalidatePublicState();

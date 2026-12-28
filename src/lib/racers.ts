@@ -24,7 +24,8 @@ export async function getRacers() {
   return list.map((r) => {
     const u = r.user?.status === "APPROVED" ? r.user : null;
     const s = stats.get(r.id) ?? NEW_RACER;
-    const exact = r.kartIqSet ?? s.kartIqExact;
+    // New racers have no Kart IQ. The odds rating an admin gives them stays out of here: everyone can read this.
+    const exact = s.kartIqExact === null ? null : r.kartIqSet ?? s.kartIqExact;
     return {
       ...s,
       kartIq: exact === null ? null : Math.round(exact),

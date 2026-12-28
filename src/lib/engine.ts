@@ -7,6 +7,7 @@ import { prisma } from "./db";
 import type { LeaderboardBy } from "./leaderboard";
 import { MAX_KART_IQ, parsePastCsv } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
+import { suggestOdds, trialPoints } from "./oddsReview";
 import { raceName, raceNames, roundLabel } from "./raceName";
 import { loadRaceNamer } from "./raceNameDb";
 import * as L from "./lmsr";
@@ -427,38 +428,93 @@ export async function updateRacer(actor: User, id: string, data: { name?: string
   });
 }
 
+const isRating = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= MAX_KART_IQ;
+const hasRaced = async (tx: Tx, racerId: string) => (await tx.pastResult.count({ where: { racerId } })) > 0;
+
 /**
- * Set a racer's Kart IQ by hand, or null to go back to the one from their past
- * results. Open heats nobody has bet on get new odds straight away. Once there's
- * a bet the odds belong to the market, so that heat keeps them.
+ * After a racer's number changes: open heats nobody has bet on get new odds
+ * straight away. Once there's a bet the odds belong to the market, so that heat
+ * keeps them.
  */
+async function repriceHeats(tx: Tx, racerId: string) {
+  // Custom races are left alone: their odds may come from chances typed in by hand.
+  const heats = await tx.heat.findMany({
+    where: { state: "OPEN", round: { status: "PUBLISHED" }, racerIds: { has: racerId } },
+    include: { _count: { select: { bets: true } } },
+    orderBy: { number: "asc" },
+  });
+  const raceNameOf = await loadRaceNamer(tx);
+  const repriced: string[] = [];
+  const kept: string[] = [];
+  for (const h of heats) {
+    if (h._count.bets) { kept.push(raceNameOf(h)); continue; }
+    const q = L.openingQ(await ratingsFor(tx, h.racerIds), h.b);
+    await tx.heat.update({ where: { id: h.id }, data: { q, openingQ: q } });
+    repriced.push(raceNameOf(h));
+  }
+  return { repriced, kept };
+}
+
+/** Set a past racer's Kart IQ by hand, or null to go back to the one from their past results. */
 export async function setKartIq(actor: User, id: string, value: number | null) {
   requireAdmin(actor);
-  if (value !== null && !(typeof value === "number" && value >= 0 && value <= MAX_KART_IQ))
-    throw new ActionError(`Kart IQ goes from 0 to ${MAX_KART_IQ}.`);
+  if (value !== null && !isRating(value)) throw new ActionError(`Kart IQ goes from 0 to ${MAX_KART_IQ}.`);
   return run(async (tx) => {
     const racer = await tx.racerListEntry.findUnique({ where: { id } });
     if (!racer) throw new ActionError("Racer not found", 404);
+    if (!(await hasRaced(tx, id))) throw new ActionError(`${racer.name} is a new racer, so set their odds rating instead.`);
     await tx.racerListEntry.update({ where: { id }, data: { kartIqSet: value } });
-    // Custom races are left alone: their odds may come from chances typed in by hand.
-    const heats = await tx.heat.findMany({
-      where: { state: "OPEN", round: { status: "PUBLISHED" }, racerIds: { has: id } },
-      include: { _count: { select: { bets: true } } },
-      orderBy: { number: "asc" },
-    });
-    const raceNameOf = await loadRaceNamer(tx);
-    const repriced: string[] = [];
-    const kept: string[] = [];
-    for (const h of heats) {
-      if (h._count.bets) { kept.push(raceNameOf(h)); continue; }
-      const q = L.openingQ(await ratingsFor(tx, h.racerIds), h.b);
-      await tx.heat.update({ where: { id: h.id }, data: { q, openingQ: q } });
-      repriced.push(raceNameOf(h));
-    }
+    const heats = await repriceHeats(tx, id);
     await timeline(tx, "set_kart_iq", actor.id, null, { name: racer.name, kartIq: value });
-    return { repriced, kept };
+    return heats;
   });
 }
+
+/**
+ * A new racer's odds, on the Kart IQ scale. Only admins see the number; everyone else sees an L plate.
+ * `inDraft`: changed while drawing a round, so it replaces what their time trial suggested.
+ */
+export async function setOddsRating(actor: User, id: string, value: number, inDraft = false) {
+  requireAdmin(actor);
+  if (!isRating(value)) throw new ActionError(`An odds rating goes from 0 to ${MAX_KART_IQ}.`);
+  return run(async (tx) => {
+    const racer = await tx.racerListEntry.findUnique({ where: { id } });
+    if (!racer) throw new ActionError("Racer not found", 404);
+    if (await hasRaced(tx, id)) throw new ActionError(`${racer.name} has raced before, so their odds come from their Kart IQ.`);
+    const [s] = inDraft ? await oddsSuggestions(tx, [id]) : [];
+    await tx.racerListEntry.update({ where: { id }, data: { oddsRating: value, ...(s?.pending && dealtWith(s)) } });
+    const heats = await repriceHeats(tx, id);
+    await timeline(tx, "set_odds_rating", actor.id, null, { name: racer.name, oddsRating: value });
+    return heats;
+  });
+}
+
+/** What each new racer's time trial suggests. Racers who have raced before go by their Kart IQ, so they're left out. */
+async function oddsSuggestions(tx: Tx, racerIds: string[]) {
+  const [trials, racers] = await Promise.all([
+    tx.timeTrial.findMany(),
+    tx.racerListEntry.findMany({ where: { id: { in: racerIds }, past: { none: {} } } }),
+  ]);
+  const times = trials.map((t) => t.ms);
+  return racers.map((racer) => ({ racer, ...suggestOdds(racer, trialPoints(trials.find((t) => t.racerId === racer.id)?.ms, times)) }));
+}
+type Suggestion = Awaited<ReturnType<typeof oddsSuggestions>>[number];
+/** Remembered with a rating, so the same time never counts twice and a reset can undo it. */
+const dealtWith = (s: Suggestion) => ({ trialPoints: s.points, oddsBefore: s.racer.trialPoints === null ? s.racer.oddsRating : s.racer.oddsBefore });
+
+/** Publishing a round takes every suggestion an admin hasn't changed. */
+async function applySuggestedOdds(tx: Tx, actor: User, racerIds: string[]) {
+  const pending = (await oddsSuggestions(tx, racerIds)).filter((s) => s.pending);
+  for (const s of pending) await tx.racerListEntry.update({ where: { id: s.racer.id }, data: { oddsRating: s.suggested, ...dealtWith(s) } });
+  const changed = pending.filter((s) => s.suggested !== s.now).map((s) => `${s.racer.name} ${s.now} to ${s.suggested}`);
+  if (changed.length) await timeline(tx, "suggested_odds", actor.id, null, { changed });
+}
+
+/** With the times gone, ratings go back to what they were before them. */
+const undoTrialOdds = async (tx: Tx) => {
+  await tx.$executeRaw`UPDATE "RacerListEntry" SET "oddsRating" = "oddsBefore" WHERE "trialPoints" IS NOT NULL`;
+  await tx.racerListEntry.updateMany({ data: { oddsBefore: null, trialPoints: null } });
+};
 
 export async function deleteRacerEntry(actor: User, id: string) {
   requireAdmin(actor);
@@ -877,6 +933,7 @@ export async function publishRound(actor: User, roundId: string) {
       for (const [i, h] of heats.entries())
         await tx.heat.update({ where: { id: h.id }, data: { label: raceName({ number: SD_ROUND, count: heats.length }, i), wiiOrder: first + i } });
     }
+    await applySuggestedOdds(tx, actor, heats.flatMap((h) => h.racerIds));
     for (const h of heats) {
       const ratings = await ratingsFor(tx, h.racerIds);
       const q = L.openingQ(ratings, h.b);
@@ -1530,6 +1587,7 @@ export async function resetNight(actor: User, confirm: string) {
     await tx.ledgerEntry.deleteMany();
     await tx.timelineEvent.deleteMany();
     await tx.timeTrial.deleteMany();
+    await undoTrialOdds(tx);
     await tx.timeCorrection.deleteMany();
     // A racer's link becomes their claim again, so approving them offers the same racer.
     await tx.$executeRaw`
@@ -1550,7 +1608,7 @@ export async function resetNight(actor: User, confirm: string) {
 /** History that's about people and their money. It's real even in a test run, so it stays. */
 const REAL_HISTORY = [
   "signup", "approve_signup", "reject_signup", "match_racer", "set_racer", "set_role", "topup", "adjustment",
-  "add_racer", "set_kart_iq", "settings", "past_results",
+  "add_racer", "set_kart_iq", "set_odds_rating", "settings", "past_results",
 ];
 /** Ledger entries that can only come from betting or cashing out. */
 const TEST_MONEY: LedgerType[] = [
@@ -1606,6 +1664,7 @@ export async function endTest(actor: User) {
     await tx.comment.deleteMany();
     await tx.timeCorrection.deleteMany();
     await tx.timeTrial.deleteMany();
+    await undoTrialOdds(tx);
     await tx.ledgerEntry.deleteMany({ where: { type: { in: TEST_MONEY } } });
     await tx.$executeRaw`
       UPDATE "User" u
