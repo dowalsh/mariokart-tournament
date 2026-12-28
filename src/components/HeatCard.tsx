@@ -1,12 +1,11 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { act, ApiError, useRacers, type MeData } from "@/lib/client";
 import { BETTING_OPENS, canRace } from "@/lib/phase";
 import { byPlace, euro, lineLabel, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
-import { Btn } from "./Btn";
+import { Btn, LinkBtn } from "./Btn";
 import { HeatThread } from "./FeedList";
 import { KartIqTip } from "./KartIqTip";
 import { MatchupAnalysis } from "./MatchupAnalysis";
@@ -21,7 +20,7 @@ import { openLines } from "@/lib/lmsr";
 import { isWii } from "@/lib/wii";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
-import { AvatarLink, byOdds, Confirm, NameLink, StateBadge } from "./ui";
+import { AvatarLink, byOdds, Confirm, NameLink, Sheet, StateBadge } from "./ui";
 
 export type HeatView = PublicState["heats"][number];
 type Line = "WIN" | "PROGRESS" | "ELIMINATED";
@@ -38,7 +37,6 @@ function MoneyOn({ plus, minus }: { plus: number; minus: number }) {
 
 /** `bare` leaves out the heading, for the ALL tab, where HeatSummary sits above it. */
 export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: PublicState; me: MeData | undefined; bare?: boolean }) {
-  const router = useRouter();
   const viewer = me?.me?.user;
   const approved = viewer?.status === "APPROVED";
   const marshal = viewer?.role === "MARSHAL" || viewer?.role === "ADMIN";
@@ -48,6 +46,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   const racer = (id: string) => board.racers.find((r) => r.id === id);
   const { data: profiles } = useRacers();
   const [pick, setPick] = useState<BetPick | null>(null);
+  const [askJoin, setAskJoin] = useState(false); // someone watching without an account tapped a bet
   const [confirmLock, setConfirmLock] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
   const onWii = isWii(heat.wiiSlot);
@@ -71,7 +70,8 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   }
 
   function tapBet(racerId: string, line: Line) {
-    if (!me?.signedIn || !viewer) return router.push("/join");
+    if (!me) return; // still loading who this is
+    if (!viewer) return setAskJoin(true);
     if (viewer.status === "PENDING") return toast.info("Waiting for approval");
     if (!me.me?.canBet.ok) return toast.err(me.me?.canBet.reason ?? "You can't bet right now.");
     setPick({ heat, racerId, line });
@@ -239,6 +239,9 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
           setConfirmLock(false);
         }}
       />
+      <Sheet open={askJoin} onClose={() => setAskJoin(false)} title="You need to sign up to bet!">
+        <LinkBtn href="/join" className="btn-gold w-full">Join</LinkBtn>
+      </Sheet>
       {pick && <BetSheet pick={pick} board={board} me={me} onClose={() => setPick(null)} />}
       {swapOpen && <SwapInSheet heat={heat} board={board} onClose={() => setSwapOpen(false)} />}
       {resultOpen && (
