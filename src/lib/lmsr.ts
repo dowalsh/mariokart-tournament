@@ -86,7 +86,7 @@ export function bundlePrice(q: number[], b: number, idx: number[]): number {
   return idx.reduce((s, k) => s + p[k], 0);
 }
 
-/** Shares bought by spending `net` euros (after fee) on bundle idx. */
+/** Shares bought by spending `net` euros on bundle idx. */
 export function sharesFor(q: number[], b: number, idx: number[], net: number): number {
   if (net <= 0) return 0;
   const e = expWeights(q, b);
@@ -124,22 +124,32 @@ export function worstCaseFromRatings(b: number, ratings: number[]): number {
 
 // ---- Money helpers (integer cents) ----
 
-export function feeCents(stakeCents: number, feeBps: number): number {
-  return Math.round((stakeCents * feeBps) / 10000);
+/** What a winning bet pays before the fee, rounded down to the cent. */
+export function grossCents(shares: number): number {
+  return Math.floor(shares * 100 + 1e-9);
 }
 
-/** Quote a bet: shares and payout (rounded down to the cent). */
+/** The charity fee on a winning bet: a share of the winnings only, never of the stake. */
+export function feeCents(winningsCents: number, feeBps: number): number {
+  return Math.round((Math.max(0, winningsCents) * feeBps) / 10000);
+}
+
+/**
+ * Quote a bet. The whole stake buys shares. If the bet wins, the fee comes out of
+ * the winnings; if it loses, there's no fee. So a winner never gets back less than the stake.
+ */
 export function quote(q: number[], b: number, idx: number[], stakeCents: number, feeBps: number) {
-  const fee = feeCents(stakeCents, feeBps);
-  const net = stakeCents - fee;
-  const shares = sharesFor(q, b, idx, net / 100);
-  const payoutCents = Math.floor(shares * 100 + 1e-9);
-  return { feeCents: fee, netCents: net, shares, payoutCents };
+  const shares = sharesFor(q, b, idx, stakeCents / 100);
+  const gross = grossCents(shares);
+  const winningsCents = gross - stakeCents;
+  const fee = feeCents(winningsCents, feeBps);
+  return { shares, grossCents: gross, winningsCents, feeCents: fee, payoutCents: gross - fee };
 }
 
 // ---- Fractional odds (spec section 11) ----
 
 const FRACTIONS: [number, number][] = [
+  [1, 100], [1, 50], [1, 33], [1, 25], [1, 20], [1, 16], [1, 14], [1, 12],
   [1, 10], [1, 8], [1, 6], [1, 5], [1, 4], [2, 7], [1, 3], [2, 5], [4, 9], [1, 2], [8, 15], [4, 7],
   [8, 13], [4, 6], [8, 11], [4, 5], [5, 6], [10, 11], [1, 1], [11, 10], [6, 5], [5, 4], [11, 8],
   [6, 4], [13, 8], [7, 4], [15, 8], [2, 1], [9, 4], [5, 2], [11, 4], [3, 1], [10, 3], [7, 2], [4, 1],
@@ -147,28 +157,30 @@ const FRACTIONS: [number, number][] = [
   [12, 1], [14, 1], [16, 1], [20, 1], [25, 1], [33, 1], [40, 1], [50, 1], [66, 1], [100, 1],
 ];
 
+/** Shown for anything shorter than 1/100, so the odds never promise more than the bet pays. */
+export const SHORTEST = "<1/100";
+
 /** Round a profit multiple (decimal odds - 1) DOWN to the nearest standard fraction. */
 export function toFraction(profitPerEuro: number): string {
   const x = profitPerEuro + 1e-9;
   let best: [number, number] | null = null;
   for (const f of FRACTIONS) if (f[0] / f[1] <= x) best = f;
-  if (!best) return "1/10";
+  if (!best) return SHORTEST;
   if (best[0] === 1 && best[1] === 1) return "Evens";
   return `${best[0]}/${best[1]}`;
 }
 
-/** Fractional odds at a bundle price, after the fee, rounded DOWN to a standard fraction.
+/** Fractional odds at a bundle price, before the fee, rounded DOWN to a standard fraction.
  *  This is the price before a bet moves it; the board and bet sheet use stakeOdds instead. */
-export function fractionalOdds(price: number, feeBps = 500): string {
-  return toFraction((1 - feeBps / 10000) / price - 1);
+export function fractionalOdds(price: number): string {
+  return toFraction(1 / price - 1);
 }
 
 /**
- * The odds a bet actually gets: its payout against the stake that buys shares
- * (stake less the fee, so the fee isn't counted in the odds), after its own
- * price impact. So "€5 pays €12.33" shows as 6/4, and €2 or €10 show their own.
+ * The odds a bet actually gets, after its own price impact but before the fee on
+ * winnings. So €5 that wins €7.79 before the fee shows as 6/4, and €2 or €10 show their own.
  */
-export function stakeOdds(payoutCents: number, netCents: number): string {
-  if (netCents <= 0) return "—";
-  return toFraction(payoutCents / netCents - 1);
+export function stakeOdds(grossCents: number, stakeCents: number): string {
+  if (stakeCents <= 0) return "—";
+  return toFraction(grossCents / stakeCents - 1);
 }

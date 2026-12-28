@@ -7,6 +7,7 @@ import {
   cost,
   fractionalOdds,
   stakeOdds,
+  toFraction,
   openingProbs,
   openingQ,
   openLines,
@@ -26,32 +27,33 @@ describe("LMSR pricing (spec section 12)", () => {
     expect(pairs(3)).toHaveLength(6);
   });
 
-  it("prices every Win at 25% in a fresh equal heat and shows 11/4", () => {
+  it("prices every Win at 25% in a fresh equal heat and shows 3/1", () => {
     const q = eq4();
     for (let r = 0; r < 4; r++) {
       const p = bundlePrice(q, 10, bundle(4, r, "WIN"));
       expect(p).toBeCloseTo(0.25, 10);
-      expect(fractionalOdds(p)).toBe("11/4");
+      expect(fractionalOdds(p)).toBe("3/1");
     }
   });
 
-  it("€5 Win at b=10 on a 25% racer pays €12.33 and moves the price to about 53%", () => {
+  it("€5 Win at b=10 on a 25% racer wins €7.79, pays €12.40 after the 39c fee, and moves the price to about 55%", () => {
     const q = eq4();
     const idx = bundle(4, 0, "WIN");
     const qt = quote(q, 10, idx, 500, 500);
-    expect(qt.feeCents).toBe(25);
-    expect(qt.payoutCents).toBe(1233);
+    expect(qt.grossCents).toBe(1279);
+    expect(qt.feeCents).toBe(39);
+    expect(qt.payoutCents).toBe(1240);
     const after = applyShares(q, idx, qt.shares);
-    expect(bundlePrice(after, 10, idx)).toBeGreaterThan(0.52);
-    expect(bundlePrice(after, 10, idx)).toBeLessThan(0.54);
+    expect(bundlePrice(after, 10, idx)).toBeGreaterThan(0.54);
+    expect(bundlePrice(after, 10, idx)).toBeLessThan(0.55);
   });
 
   it("splitting a €10 bet into two €5 bets gives the same total shares", () => {
     const q = eq4();
     const idx = bundle(4, 1, "PROGRESS");
-    const one = sharesFor(q, 10, idx, 9.5);
-    const a = sharesFor(q, 10, idx, 4.75);
-    const b = sharesFor(applyShares(q, idx, a), 10, idx, 4.75);
+    const one = sharesFor(q, 10, idx, 10);
+    const a = sharesFor(q, 10, idx, 5);
+    const b = sharesFor(applyShares(q, idx, a), 10, idx, 5);
     expect(a + b).toBeCloseTo(one, 9);
   });
 
@@ -110,23 +112,41 @@ describe("LMSR pricing (spec section 12)", () => {
   });
 
   it("rounds odds down to standard fractions", () => {
-    expect(fractionalOdds(0.5)).toBe("5/6"); // 1.9 decimal -> 0.9 -> 5/6
-    expect(fractionalOdds(0.95 / 2)).toBe("Evens");
+    expect(fractionalOdds(0.5)).toBe("Evens");
+    expect(fractionalOdds(0.54)).toBe("5/6"); // 1.852 decimal -> 0.852 -> 5/6
     expect(fractionalOdds(0.01)).toBe("66/1");
   });
 
-  it("shows the odds a bet actually gets, fee not counted", () => {
+  it("never overstates very short odds", () => {
+    expect(toFraction(0.0999)).toBe("1/12");
+    expect(toFraction(0.02)).toBe("1/50");
+    expect(toFraction(0.009)).toBe("<1/100");
+  });
+
+  it("takes the fee from winnings only, so a winning bet never pays less than its stake", () => {
+    for (const price of [0.02, 0.25, 0.5, 0.9, 0.95, 0.99, 0.999]) {
+      const q = [10 * Math.log(price), 10 * Math.log(1 - price)];
+      for (const stake of [1, 7, 200, 500, 1000, 12345]) {
+        const t = quote(q, 10, [0], stake, 500);
+        expect(t.payoutCents).toBeGreaterThanOrEqual(stake);
+        expect(t.feeCents).toBe(Math.round(t.winningsCents * 0.05));
+        expect(t.payoutCents).toBe(stake + t.winningsCents - t.feeCents);
+      }
+    }
+  });
+
+  it("shows the odds a bet actually gets, before the fee", () => {
     const q = eq4();
     const idx = bundle(4, 0, "WIN");
-    const at = (c: number) => { const t = quote(q, 10, idx, c, 500); return stakeOdds(t.payoutCents, t.netCents); };
-    expect(at(500)).toBe("6/4"); // €4.75 buys €12.33 -> 1.596 -> 6/4
-    expect(at(200)).toBe("2/1"); // €1.90 buys €6.08 -> 2.2 -> 2/1
-    expect(at(1000)).toBe("Evens"); // €9.50 buys €19.94 -> 1.099 -> Evens
-    // A 2% long shot: the board used to say 40/1 while €5 paid €34.46.
+    const at = (c: number) => { const t = quote(q, 10, idx, c, 500); return stakeOdds(t.grossCents, c); };
+    expect(at(500)).toBe("6/4"); // €5 grosses €12.79 -> 1.559 -> 6/4
+    expect(at(200)).toBe("2/1"); // before the 5% fee on winnings
+    expect(at(1000)).toBe("Evens"); // a bigger bet moves its own price further
+    // A 2% long shot: its own €5 bet shortens it a lot.
     const ls = openingProbs([90, 5, 3, 2], 0).map((p) => 10 * Math.log(p)); // without the 2% minimum
     const t = quote(ls, 10, bundle(4, 3, "WIN"), 500, 500);
-    expect(t.payoutCents).toBe(3446);
-    expect(stakeOdds(t.payoutCents, t.netCents)).toBe("6/1"); // 34.46 / 4.75 = 7.25 -> 6.25 -> 6/1
+    expect(t.payoutCents).toBe(3359);
+    expect(stakeOdds(t.grossCents, 500)).toBe("6/1"); // 35.09 / 5 = 7.02 -> 6.02 -> 6/1
   });
 
   it("opens no finishing order below 2%, and leaves balanced heats alone", () => {

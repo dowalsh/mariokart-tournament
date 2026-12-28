@@ -60,7 +60,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
     const shown = q ?? L.quote(heat.q, heat.b, idx, stakeCents, fee);
     return (
       <Sheet key="info" open onClose={() => setInfo(false)} title="How the odds work">
-        <OddsInfo odds={L.stakeOdds(shown.payoutCents, shown.netCents)} stakeCents={stakeCents} payoutCents={shown.payoutCents} racer={racer?.name ?? "this racer"} line={pick.line} final={byPlace(heat.label)} feeBps={fee} />
+        <OddsInfo odds={L.stakeOdds(shown.grossCents, stakeCents)} stakeCents={stakeCents} payoutCents={shown.payoutCents} racer={racer?.name ?? "this racer"} line={pick.line} final={byPlace(heat.label)} feeBps={fee} />
       </Sheet>
     );
   }
@@ -107,22 +107,22 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
               }`}
             >
               <span className={`flex h-[30px] items-center whitespace-nowrap font-display ${o.allIn ? "text-lg" : "text-2xl"}`}>{o.label}</span>
-              <span className="font-display text-base leading-tight text-gold">{qq ? L.stakeOdds(qq.payoutCents, qq.netCents) : "—"}</span>
+              <span className="font-display text-base leading-tight text-gold">{qq ? L.stakeOdds(qq.grossCents, o.cents) : "—"}</span>
               <span className="whitespace-nowrap text-[11px] font-bold text-go">{qq ? `pays ${euro(qq.payoutCents)}` : ""}</span>
             </Btn>
           );
         })}
       </div>
       {q && (
-        <dl className="mb-4 grid grid-cols-2 gap-y-1 text-sm">
+        <dl className="mb-4 grid grid-cols-[1fr_auto] gap-y-1 text-sm">
           <dt className="text-muted">Stake</dt>
           <dd className="text-right font-bold">{euro(chosen.cents)}</dd>
-          <dt className="text-muted">To charity ({fee / 100}%)</dt>
-          <dd className="text-right font-bold text-pinksoft">{euro(q.feeCents)}</dd>
+          <dt className="text-muted">Winnings</dt>
+          <dd className="text-right font-bold">{euro(q.winningsCents)}</dd>
+          <dt className="text-muted">Charity fee ({fee / 100}%), only on winnings</dt>
+          <dd className="text-right font-bold text-pinksoft">{euro(-q.feeCents)}</dd>
           <dt className="text-muted">Pays if it lands</dt>
           <dd className="text-right font-display text-lg text-go">{euro(q.payoutCents)}</dd>
-          <dt className="text-muted">Balance after</dt>
-          <dd className="text-right font-bold">{euro(balance - chosen.cents)}</dd>
         </dl>
       )}
       <div className="mb-4">
@@ -141,6 +141,12 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         />
       </div>
       <p className="mb-4 text-xs text-muted">Your payout is locked when you confirm.</p>
+      {q && (
+        <dl className="mb-2 flex justify-between text-sm">
+          <dt className="text-muted">Balance after bet</dt>
+          <dd className="font-bold">{euro(balance - chosen.cents)}</dd>
+        </dl>
+      )}
       {moved != null ? (
         <div className="space-y-3">
           <p className="rounded-xl bg-gold p-3 text-center font-extrabold text-bg">

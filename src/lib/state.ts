@@ -135,9 +135,9 @@ async function buildPublicState() {
           LINES.map((line) => {
             const idx = L.bundle(n, r, line, h.through);
             const p = h.q.length ? L.bundlePrice(h.q, h.b, idx) : 1 / n;
-            // Odds are what a €5 bet actually gets (spec 4.5), fee not counted.
+            // Odds are what a €5 bet actually gets (spec 4.5), before the fee on winnings. The payout is after it.
             const qt = h.q.length ? L.quote(h.q, h.b, idx, DISPLAY_STAKE, ev.feeBps) : null;
-            const odds = qt ? L.stakeOdds(qt.payoutCents, qt.netCents) : L.fractionalOdds(p, ev.feeBps);
+            const odds = qt ? L.stakeOdds(qt.grossCents, DISPLAY_STAKE) : L.fractionalOdds(p);
             return [line, { odds, pays5Cents: qt?.payoutCents ?? 0 }];
           }),
         ) as Record<BetLine, { odds: string; pays5Cents: number }>;
@@ -156,7 +156,7 @@ async function buildPublicState() {
             racerName: racerName(b.racerId),
             line: b.line,
             stakeCents: b.stakeCents,
-            payoutCents: Math.floor(b.shares * 100 + 1e-9),
+            payoutCents: b.quotedPayoutCents,
           }))
           .sort((a, b) => b.payoutCents - a.payoutCents);
         const net = h.bets.reduce((s, b) => s + b.netCents, 0);

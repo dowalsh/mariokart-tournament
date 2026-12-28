@@ -50,7 +50,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 3.1 Racing → Bracket (or Admin → Races) → Draw Round 1. **Expect:** one of the 8 fastest in each heat, then a random draw of everyone else who's approved and linked to a racer, plus anyone an admin put in, in heats of 3 or 4, with Kart IQs and a worst case per heat.
 - [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
-- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heat A is on Wii 1 and Heat B on Wii 2 automatically. Betting is open straight away and the TV switches to the Wii 1 heat screen.
+- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heats A, B and C load onto the ticked Wiis automatically. Betting is open straight away and the TV switches to the Wii 1 heat screen.
 - [ ] 3.4 Admin → Races → Cancel Round 1, then publish it again. **Expect:** back to time trials, bets refunded, then the heats open again.
 
 ## 4. Next up hint (admin)
@@ -59,8 +59,8 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 ## 5. Betting (racers and bettor)
 
-- [ ] 5.1 B taps a Win button on Wii 1. **Expect:** the sheet shows €2 / €5 / €10 / ALL IN with payouts, the 5% fee to charity, and balance after. €5 is preselected.
-- [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity goes up €0.25, the racer's "+€" goes up, the odds shorten, the bet appears in See bets → My bets, and the TV's live bets and ticker show it within 2 seconds.
+- [ ] 5.1 B taps a Win button on Wii 1. **Expect:** the sheet shows €2 / €5 / €10 / ALL IN with payouts, then the winnings, the 5% of them that goes to charity, and balance after. €5 is preselected.
+- [ ] 5.2 Confirm €5. **Expect:** a toast, the balance drops €5, the charity doesn't move yet, the racer's "+€" goes up, the odds shorten, the bet appears in See bets → My bets, and the TV's live bets and ticker show it within 2 seconds.
 - [ ] 5.2b Place a bet with a message. **Expect:** it shows with the bet on the TV ticker, under BETS & MESSAGES on the heat, and at the top of See bets. The box stops at 80 characters. Admin → Night → Messages → Delete takes the message down and leaves the bet.
 - [ ] 5.3 Place €2, €10 and ALL IN bets across Win, Progress and Eliminated. **Expect:** ALL IN takes the whole balance, and Eliminated adds to "−€".
 - [ ] 5.4 A racer in Heat A opens Heat A. **Expect:** only Win and Progress on themselves are allowed, the rest are greyed out, and "You're racing in this one" shows.
@@ -86,13 +86,13 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 7.1 After approval, Heat A stays on Wii 1 showing results. **Expect:** phones and the TV still show it, with Up next below.
 - [ ] 7.2 Try Done while a heat is still tentative. **Expect:** refused.
 - [ ] 7.3 M taps "Done · load the next heat" on Wii 1. **Expect:** the first Up next heat drops onto Wii 1, open for betting, on phones and the TV.
-- [ ] 7.4 Race controls under the heat, or Admin → Races: move a heat up the Up next queue, then use "Swap Wii 1 ⇄ Wii 2". **Expect:** phones and the TV follow.
+- [ ] 7.4 Race controls under the heat, or Admin → Races: move a heat up the Up next queue, then use "Swap with Wii 2" on Wii 1. **Expect:** phones and the TV follow.
 - [ ] 7.6 TV side panel. **Expect:** while Wii 1 is the main screen, a small panel shows Wii 2's heat with a status (UP NEXT while betting is open, ● LIVE once started, COMPLETE with the finishing order once a result is in), and the other way round. On the bracket screen both Wiis show.
 - [ ] 7.5 Let the TV sit for a minute. **Expect:** it slides sideways from Wii 1 → Wii 2 → bracket and leaderboard about every 15 seconds.
 
 ## 8. Admin fixes
 
-- [ ] 8.1 See bets → ADMIN under an open bet → Void (or Admin → Night → History). **Expect:** that person gets the stake and fee back, and the bet shows VOIDED.
+- [ ] 8.1 See bets → ADMIN under an open bet → Void (or Admin → Night → History). **Expect:** that person gets the whole stake back, and the bet shows VOIDED.
 - [ ] 8.2 On an open heat → Edit this heat → swap a racer → Save. **Expect:** every bet on that heat is refunded in full, and the odds reset.
 - [ ] 8.3 On someone's profile → Manage → Fix balance: −€1 with the note "test". **Expect:** it needs a note, and it shows in their balance history.
 - [ ] 8.4 Edit an approved result (the heat card's "Edit approved result", admin only) to a different order. **Expect:** payouts reverse and re-settle. If someone goes negative, they show in Money → Negative balances and can't bet.
@@ -130,9 +130,11 @@ the qualifiers in heat order (Heat A's top 2 with Heat B's top 2, and so on).
 - [ ] 9c.1 Race controls under the heat (or Admin → Races) → Custom race. Label "Tie-breaker", pick 3 racers, win chances 60 / 30 / 10 → **Top of Up next**. **Expect:** it's first in Up next. When it loads, the favourite's Win odds are about 4/7.
 - [ ] 9c.2 Make one with chances that don't add to 100 (e.g. 2 / 1). **Expect:** the note says they'll be scaled. Odds price it as 67% / 33%.
 - [ ] 9c.3 Leave every chance blank. **Expect:** odds come from Kart IQ.
-- [ ] 9c.4 Tick **No bets** and put it **On Wii 1 now**. **Expect:** it replaces whatever was on Wii 1 (that heat goes back to the top of Up next). Bet buttons are greyed out with "No betting on this race", and the start button just says START RACE.
-- [ ] 9c.5 A 2-racer custom race. **Expect:** only Win bets are open, since both racers go through.
-- [ ] 9c.6 Use "Someone new?" in the custom race form. **Expect:** the name is added to the Racers list and to the race.
+- [ ] 9c.4 Tick **No bets** and put it **On Wii 1 now**. **Expect:** it replaces whatever was on Wii 1 (that heat goes back to the top of Up next). There are no bet buttons, just "No betting on this race", and the start button just says START RACE.
+- [ ] 9c.5 A 2-racer custom race. **Expect:** only 1st bets are open.
+- [ ] 9c.6 Use "Someone new?" in the custom race form. **Expect:** they start on 40 with − and +, the house risk moves as you change it, and they join the Racers list when the race is created.
+- [ ] 9c.7 With Wiis 1 and 2 running, put a custom race **On Wii 3 now**. **Expect:** a Wii 3 tab appears and the TV shows it in turn. After its result, tap Done or wait 2 minutes: Wii 3 disappears and nothing else has moved.
+- [ ] 9c.8 Tick Wii 3 under "Wiis for this round" in Race controls, then untick it. **Expect:** the next heat loads on it, then goes back to the top of Up next.
 - [ ] 9c.7 Run each one: Start race, submit, approve, Done. **Expect:** it settles like a heat, doesn't appear on the bracket page, and doesn't change the next round's draft.
 
 ## 10. End of night

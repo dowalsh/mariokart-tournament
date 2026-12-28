@@ -151,7 +151,7 @@ function CancelRound({ round, hasDraft }: { round: Admin["rounds"][number]; hasD
         title={`Cancel ${round.label}?`}
         body={
           <div className="grid gap-2">
-            <p>{bets === 0 ? "No bets on it yet." : <><b className="text-orange">{bets === 1 ? "1 bet is" : `${bets} bets are`} refunded in full</b>, fee included.</>} The heats come off the Wiis until you publish again.</p>
+            <p>{bets === 0 ? "No bets on it yet." : <><b className="text-orange">{bets === 1 ? "1 bet is" : `${bets} bets are`} refunded in full</b>.</>} The heats come off the Wiis until you publish again.</p>
             {round.number === 1 && <p>It goes back to time trials until then.</p>}
             {raced > 0 && <p><b className="text-pink">{count(raced)} already finished.</b> Results are thrown away and winnings are taken back, so someone who has spent theirs can go below €0.</p>}
             {running > 0 && <p><b className="text-pink">{count(running)} already started.</b></p>}
@@ -382,7 +382,7 @@ export function EditRacers({ heatId, racerIds, data }: { heatId: string; racerId
           {data.racerList.map((u) => <option key={u.id} value={u.id} disabled={ids.includes(u.id) && u.id !== id}>{u.name}</option>)}
         </select>
       ))}
-      <p className="text-xs text-orange">Saving refunds every bet on this race in full, fee included.</p>
+      <p className="text-xs text-orange">Saving refunds every bet on this race in full.</p>
       <div className="grid grid-cols-2 gap-2">
         <Btn className="btn-staff-ghost" disabled={ids.join() === racerIds.join()} onClick={() => setIds(racerIds)}>Undo</Btn>
         <Btn className="btn-staff" disabled={ids.join() === racerIds.join()} onClick={() => quiet(run("editHeat", { heatId, racerIds: ids }, "Heat edited, bets refunded"))}>Save</Btn>

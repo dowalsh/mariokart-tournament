@@ -139,7 +139,7 @@ export default function TvPage() {
             </aside>
           ) : (
           <aside className="flex min-h-0 flex-col gap-3">
-            {WIIS.filter((s) => s !== screen).map((s) => <WiiMini key={s} board={board} slot={s} />)}
+            {WIIS.filter((s) => s !== screen).filter((s) => board.heats.some((h) => h.wiiSlot === s)).map((s, _, all) => <WiiMini key={s} board={board} slot={s} small={all.length > 1} />)}
             <UpNext board={board} count={1} big />
             <TvBets board={board} />
             <TvScan qr={qr} shortUrl={shortUrl} text="SCAN TO JOIN" note="€25 Signup Fee - €15 to charity, €10 to bet with!" />
@@ -157,8 +157,8 @@ export default function TvPage() {
   );
 }
 
-/** Small panel for a Wii that isn't the main screen: who's on it, and Up next / Live / Complete. */
-function WiiMini({ board, slot }: { board: PublicState; slot: Wii }) {
+/** Small panel for a Wii that isn't the main screen: who's on it, and Up next / Live / Complete. `small`: two of them, so names go in pairs to leave room for bets. */
+function WiiMini({ board, slot, small }: { board: PublicState; slot: Wii; small?: boolean }) {
   const h = board.heats.find((x) => x.wiiSlot === slot);
   const racer = (id: string) => board.racers.find((r) => r.id === id);
   if (!h) return null;
@@ -175,15 +175,15 @@ function WiiMini({ board, slot }: { board: PublicState; slot: Wii }) {
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="truncate font-display text-lg italic text-gold">
           {board.event.wiiNames[slot].toUpperCase()}
- · {h.label.toUpperCase()}
+ {` · ${h.label.toUpperCase()}`}
         </span>
         <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wider ${status[1]}`}>{status[0]}</span>
       </div>
-        <div className="flex flex-col gap-0.5">
-          {h.track && <div className="truncate text-[15px] font-extrabold text-cyan">{h.track}</div>}
+        <div className={small ? "grid grid-cols-2 gap-x-2 gap-y-1" : "flex flex-col gap-0.5"}>
+          {h.track && <div className="col-span-full truncate text-[15px] font-extrabold text-cyan">{h.track}</div>}
           {ids.map((id, i) => (
-            <div key={id} className="flex items-center gap-2 text-[15px]">
-              {h.result && <span className={`w-5 text-center font-display ${rankColor[i] ?? "text-muted"}`}>{i + 1}</span>}
+            <div key={id} className={`flex min-w-0 items-center text-[15px] ${small ? "gap-1.5" : "gap-2"}`}>
+              {h.result && <span className={`${small ? "w-4" : "w-5"} shrink-0 text-center font-display ${rankColor[i] ?? "text-muted"}`}>{i + 1}</span>}
               <Avatar user={racer(id)} size={22} />
               <span className={`truncate font-bold ${h.result && i >= h.through ? "text-muted" : ""}`}>{racer(id)?.name}</span>
               {h.suddenDeath && !h.result && !h.noBets && <span className="ml-auto shrink-0 font-display text-gold">{h.racers.find((r) => r.id === id)?.lines.WIN.odds}</span>}
@@ -284,7 +284,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
           </Fragment>
         );
       })}
-      <p className="shrink-0 text-sm text-muted">{heat.noBets ? "No betting on this race." : <>Under each name: money on {name("WIN")}{lines.includes("PROGRESS") ? ` or ${name("PROGRESS")}` : ""} (+){lines.includes("ELIMINATED") ? <> and {name("ELIMINATED")} (−)</> : ""}. Odds for a €5 bet, after the 5% charity fee.</>}</p>
+      <p className="shrink-0 text-sm text-muted">{heat.noBets ? "No betting on this race." : <>Under each name: money on {name("WIN")}{lines.includes("PROGRESS") ? ` or ${name("PROGRESS")}` : ""} (+){lines.includes("ELIMINATED") ? <> and {name("ELIMINATED")} (−)</> : ""}. Odds for a €5 bet, before the {board.event.feeBps / 100}% charity fee on winnings.</>}</p>
     </div>
   );
 }

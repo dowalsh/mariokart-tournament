@@ -32,7 +32,7 @@ export function NowRacing({ board }: { board: PublicState }) {
               </div>
               {h && (
                 <div className="flex flex-wrap gap-1">
-                  {h.state === "APPROVED" && <Btn className="btn-staff h-9 px-3 text-xs" onClick={() => quiet(run("dismissWii", { slot: s }, loads ? "Next race loaded" : "Cleared"))}>{loads ? "Next race" : "Clear"}</Btn>}
+                  {h.state === "APPROVED" && <Btn className="btn-staff !h-9 !rounded-lg !px-3 text-xs" onClick={() => quiet(run("dismissWii", { slot: s }, loads ? "Next race loaded" : "Cleared"))}>{loads ? "Next race" : "Clear"}</Btn>}
                   {WIIS.filter((x) => x !== s).map((x) => (
                     <Btn key={x} className={small} onClick={() => quiet(run("setWii", { heatId: h.id, slot: x }, `${h.label} is on ${wiiNames[x]}`))}>{on(x) ? "Swap with" : "Move to"} {wiiNames[x]}</Btn>
                   ))}
@@ -79,7 +79,7 @@ export function QueueEditor({ board }: { board: PublicState }) {
   const queue = board.upNext.map((id) => board.heats.find((h) => h.id === id)!).filter(Boolean);
   const waiting = board.heats.filter((h) => h.forWii && !isWii(h.wiiSlot) && h.state !== "APPROVED").sort((a, b) => a.wiiOrder - b.wiiOrder);
   const putOn = (heatId: string) => WIIS.map((s) => (
-    <Btn key={s} className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId, slot: s }))}>Put on {board.event.wiiNames[s]}</Btn>
+    <Btn key={s} className="h-9 rounded-lg bg-panel px-2 text-xs font-extrabold text-muted" onClick={() => quiet(run("setWii", { heatId, slot: s }))}>On {board.event.wiiNames[s]}</Btn>
   ));
   return (
       <>
@@ -283,8 +283,8 @@ export function CustomRace({ data, board, onDone }: { data: Admin; board: Public
       <Btn className="btn-staff w-full" disabled={!ready || !bOk} onClick={() => quiet(create("WII3"))}>{place("WII3")}</Btn>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {(["WII1", "WII2", "UP_NEXT"] as const).map((p) => (
-          <Btn key={p} className="btn-staff-ghost h-10 px-1 text-xs" disabled={!ready || !bOk} onClick={() => quiet(create(p))}>
-            <span className="truncate">{p === "UP_NEXT" ? "Top of Up next" : place(p)}</span>
+          <Btn key={p} className="btn-staff-ghost h-11 !px-1 text-xs leading-tight" disabled={!ready || !bOk} onClick={() => quiet(create(p))}>
+            {p === "UP_NEXT" ? "Up next" : busy(p) ? place(p) : names[p]}
           </Btn>
         ))}
       </div>
