@@ -55,7 +55,7 @@ export function TopUpHost() {
       {allIn && <p className="-mt-2 mb-4 text-muted">That bet emptied your balance. Top up to keep betting.</p>}
       <Step n={1} title="Pay on Revolut">
         <a href={board.event.revolutUrl} target="_blank" rel="noreferrer" className="btn-gold w-full">Open Revolut</a>
-        <p className="mt-2 text-sm text-muted">Reference: <b className="text-ink">{me.user.paymentRef}</b>. Or pay an admin in cash.</p>
+        <p className="mt-2 text-sm text-muted">Reference: <b className="text-ink">{me.user.paymentRef}</b></p>
       </Step>
       <Step n={2} title="Tell us how much you paid">
         <form
