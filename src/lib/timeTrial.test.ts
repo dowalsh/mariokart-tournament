@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cut, plan, formatTime, parseTime, standings, trialView } from "./timeTrial";
+import { cut, drawSeeded, plan, formatTime, parseTime, standings, trialView } from "./timeTrial";
 
 const read = (s: string) => {
   const ms = parseTime(s);
@@ -65,4 +65,34 @@ it("follows the sudden death races once they're drawn", () => {
   expect(trialView(field, [{ ...race, racerIds: ["r33", "r34"] }]).cut).toEqual({ through: 33, races: 1, places: 1, suddenDeath: 2 });
   expect(trialView(field, [{ ...race, through: 2 }]).rows.map((r) => r.status).slice(31)).toEqual(["THROUGH", "OUT", "THROUGH", "OUT"]);
   expect(trialView(field.map((r) => (r.id === "r34" ? { ...r, ms: 1 } : r)), [race]).stale).toBe(true);
+});
+
+const ids = (n: number) => Array.from({ length: n }, (_, i) => i);
+const sizes = (n: number) => { const h = Math.max(1, Math.ceil(n / 4)); return ids(h).map((i) => Math.floor(n / h) + (i < n % h ? 1 : 0)); };
+const mix = <T,>(xs: T[]) => { const a = xs.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+it("puts one of the 8 fastest in each heat, and everyone else at random", () => {
+  let twoSlowest = 0;
+  for (let k = 0; k < 300; k++) {
+    const heats = drawSeeded(ids(32), 32, sizes(32), mix);
+    for (const h of heats) expect(h.filter((i) => i < 8)).toHaveLength(1);
+    if (heats.some((h) => h.filter((i) => i >= 24).length > 1)) twoSlowest++;
+  }
+  expect(twoSlowest).toBeGreaterThan(200); // the rest are one pot: no spreading out the slowest
+});
+it("draws everyone once at any size, with whatever times there are", () => {
+  for (let n = 2; n <= 32; n++)
+    for (const timed of [0, 1, Math.floor(n / 2), n]) {
+      const heats = drawSeeded(ids(n), timed, sizes(n), mix);
+      expect(heats.map((h) => h.length)).toEqual(sizes(n));
+      expect(heats.flat().sort((a, b) => a - b)).toEqual(ids(n));
+      if (heats.length > 1) for (const h of heats) expect(h.filter((i) => i < Math.min(timed, heats.length)).length).toBeLessThanOrEqual(1);
+    }
+});
+it("marks the same top seeds as the draw uses", () => {
+  const field = Array.from({ length: 35 }, (_, i) => racer(`r${i}`, 80000 + i));
+  const top = (v: ReturnType<typeof trialView>) => v.rows.filter((r) => r.top).map((r) => r.racerId);
+  expect(top(trialView(field, []))).toEqual(ids(8).map((i) => `r${i}`));
+  expect(top(trialView(field.slice(0, 20), []))).toEqual(ids(5).map((i) => `r${i}`)); // 5 heats
+  expect(top(trialView(field.slice(0, 4), []))).toEqual([]); // straight to the final
+  expect(top(trialView([racer("a", 1), ...ids(8).map((i) => racer(`x${i}`, null))], []))).toEqual(["a"]); // no time, no seed
 });

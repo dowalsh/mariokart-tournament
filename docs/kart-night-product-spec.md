@@ -47,8 +47,8 @@ Four levels. A racer is any user with a place in the bracket; racing doesn't cha
 - **Race names** (24/12): letters, not numbers. Heat A to H, QF A to D, SF A and B, Sudden death A and B; a stage with one race has no letter ("Final", "Sudden death"). Heat numbers still set the running order behind the scenes.
 - **Heat = one GP** (usually 4 races, not always). The app only records the final GP standings: the racers ranked 1 to 4 (or 1 to 3).
 - **Knockout:** heats of 4, or 3 where numbers don't divide evenly. The top 2 of every heat progress. When 4 or fewer racers remain, that heat is the final. With 32 racers: 32 → 16 → 8 → 4 → champion, 15 heats.
-- **Round 1 draw:** the app draws heats at random. An admin reviews it, can edit any heat (move or swap racers), and then publishes.
-- **Later rounds:** also a random draw (Dylan, 24/12). The top 2 from every heat are shuffled together, so racers who came through together aren't kept together, though chance can still pair them. Redraw shuffles again. Heats are of 3 or 4 and the admin can edit them. The admin reviews, sets b, and publishes as for Round 1.
+- **Round 1 draw (28/12):** each heat gets one top seed, the 8 fastest in the time trial (as many as there are heats). Everyone else is drawn at random from one pot. An admin reviews it, can edit any heat (move or swap racers), and then publishes. Top seeds are named on the Time Trial page and its TV screen only, with no marker anywhere else.
+- **Later rounds (28/12):** every race gets two 1sts and two 2nds from the round before, drawn at random so nobody can tell where they'll land. The draw picks the fewest rematches it can: none in the quarter-finals, and none in about 7 in 10 sets of semi-finals (the rest can't avoid one without breaking the two and two). With an odd number of races, two of the new ones have 3 racers. The admin's draft shows how each racer came through (A1 won race A, B2 was second in race B) and any rematch in orange; nobody else sees the codes. Redraw draws again, the admin can edit, and sets b and publishes as for Round 1.
 - **A round can only be published once every heat in the previous round is Approved.** Results of a round are frozen once the next round is published.
 - **Two Wiis:** two heats can run at once. The admin panel has a simple "Up next" control: each Wii has a "Now racing" slot, and the admin assigns any open heat to Wii 1 or Wii 2 and can swap or reorder at any time.
 - **No-show or withdrawal:** the heat goes ahead, the missing racer is ranked 4th (or last), and their bets stand.
@@ -200,7 +200,7 @@ Each journey: steps, then states, errors and the realtime updates it triggers.
 
 **J11. Admin: top-up:** pick a person, enter the amount, confirm → balance credited.
 
-**J12. Admin: publish a round:** the app drafts the heats (a random draw every round) → the admin edits → sets b with the slider and checks the risk meter → Publish → all its heats open.
+**J12. Admin: publish a round:** the app drafts the heats (Round 1 drawn with top seeds, later rounds two 1sts and two 2nds) → the admin edits → sets b with the slider and checks the risk meter → Publish → all its heats open.
 
 **J13. Admin: run the Wiis:** drag or assign open heats to "Wii 1", "Wii 2" or "Up next", and swap them at any time. Now and the TV follow.
 
@@ -353,7 +353,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **HOTSEAT! (24/12):** a red zone with the slowest times so far, as many as sudden death takes (38 racing = the slowest 8). They are in sudden death unless a slower time comes in; everyone faster is already sure to be through, unless more people join. Early on that can be everyone with a time. It updates as times come in, shows only when more than 32 are racing, and gives way to the real races once sudden death is drawn. On the TV it is a panel beside the ranking; on phones a red bar above the menu shows who is in it and jumps to it.
 - **Sudden death:** an admin drafts it once every racer has a time, in Admin → Races or on the Time Trial page. The draft is random and works like a round's: move racers between races or straight through, add a race, add someone new, set b, redraw, then publish. A box when drawing takes the race name (the track), which every race starts with; the draft can change each one. It shows on the race on phones and the TV. Until a race starts it can go back to a draft, which refunds its bets; one race can also be edited on its own, like a heat. Each race sends 1 or 2 through, and an admin can change which. With 2 through, bets are Win, Progress and Eliminated as in a heat; with 1, just Win and Eliminated (2nd is out). It runs, betting included, during the time trials phase.
 - **Sudden death on the TV (24/12):** once published, its races fill the TV. The ones on a Wii take turns, like heats; the other races are listed at the side, above the times around the cut-off. Results stay up until Round 1 is published.
-- **Round 1:** a random draw of everyone who's through. Times don't affect the draw or the odds.
+- **Round 1:** everyone who's through, with the fastest as top seeds, one per heat (section 3). Times don't affect the odds, except the hidden rating of new racers.
 - **RESET** deletes times and corrections.
 
 - **Past races (24/12):** the ALL tab in Betting lists finished races under the open ones, newest first, folded with the finishing order showing. "See result" on the bracket goes to that race there, opened.
@@ -410,7 +410,7 @@ The TV has no mouse or keyboard, so nothing on it scrolls or needs a click. Scre
 
 - **Pre-event:** "Starts soon" and "Racer spotlight!" take turns. The spotlight is one random racer's profile; nobody repeats until everyone has been shown.
 - **Time trials and sudden death:** unchanged.
-- **Heats to final:** each Wii's race, then the whole bracket on one screen, left to right: two columns of heats, then each round to the final. No lines join the races, because every round is a fresh random draw. Each round has its own coloured panel and heading. Finished races show places 1 to 4 beside the names, with whoever is out greyed out (no ticks). Rounds not drawn yet are greyed out. The top bettors sit at the side.
+- **Heats to final:** each Wii's race, then the whole bracket on one screen, left to right: two columns of heats, then each round to the final. No lines join the races, because every round is a new random draw. Each round has its own coloured panel and heading. Finished races show places 1 to 4 beside the names, with whoever is out greyed out (no ticks). Rounds not drawn yet are greyed out. The top bettors sit at the side.
 - **Bets beside a race (24/12):** the newest ones as speech bubbles, like the ones under each race on phones: photo, name, the stake (gold), the bet and what it pays, then their message. As many as fit whole, up to 5.
 - **The final (24/12):** once it's drawn, "Up next" and "Nothing queued" are gone from the TV and phones. Admins only see the queue if something is still waiting for a Wii.
 - **Chosen names (24/12):** Me → Change name sets a name or nickname (up to 16 letters, nobody else's name). It shows everywhere exactly as typed, for the account and its racer. The official racer name and the sign-up name never change: admin screens keep them and note "shows as X", and an admin can remove a chosen name in People.

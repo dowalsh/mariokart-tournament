@@ -47,7 +47,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 
 ## 3. Round 1 (admin, during time trials)
 
-- [ ] 3.1 Racing → Bracket (or Admin → Races) → Draw Round 1. **Expect:** a random draw of everyone who's approved and linked to a racer, plus anyone an admin put in, in heats of 3 or 4, with Kart IQs and a worst case per heat.
+- [ ] 3.1 Racing → Bracket (or Admin → Races) → Draw Round 1. **Expect:** one of the 8 fastest in each heat, then a random draw of everyone else who's approved and linked to a racer, plus anyone an admin put in, in heats of 3 or 4, with Kart IQs and a worst case per heat.
 - [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
 - [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heat A is on Wii 1 and Heat B on Wii 2 automatically. Betting is open straight away and the TV switches to the Wii 1 heat screen.
@@ -101,7 +101,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 ## 9. Later rounds and the final
 
 - [ ] 9.1 Try Draft next round before every Round 1 heat is approved. **Expect:** refused.
-- [ ] 9.2 Finish Round 1 (lock, submit, approve, Done for each heat). Draft the next round. **Expect:** the top 2 from each heat, shuffled at random (Redraw shuffles again), with b defaulting higher (12, 15, or 20 for the final).
+- [ ] 9.2 Finish Round 1 (lock, submit, approve, Done for each heat). Draw the next round. **Expect:** two 1sts and two 2nds in every race, no rematches in the QFs (Redraw draws again), codes such as A1 on the admin screen only, with b defaulting higher (12, 15, or 20 for the final).
 - [ ] 9.2b Edit that draft: remove a qualifier, add someone knocked out, and type a new name. **Expect:** all allowed, then Publish works.
 - [ ] 9.3 Publish it. **Expect:** idle Wiis fill. Editing a Round 1 result is now refused ("frozen").
 - [ ] 9.4 Run to the final. **Expect:** Win, Progress and Eliminated all on the final. After approval there's a champion banner on phones and the TV.

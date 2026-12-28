@@ -8,11 +8,12 @@ import type { LeaderboardBy } from "./leaderboard";
 import { MAX_KART_IQ, parsePastCsv } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
 import { suggestOdds, trialPoints } from "./oddsReview";
+import { drawNext } from "./progression";
 import { raceName, raceNames, roundLabel } from "./raceName";
 import { loadRaceNamer } from "./raceNameDb";
 import * as L from "./lmsr";
 import { sameName, similarRacers } from "./names";
-import { BRACKET, cut, plan, formatTime, parseTime, standings } from "./timeTrial";
+import { BRACKET, cut, drawSeeded, plan, formatTime, parseTime, standings } from "./timeTrial";
 import { beforeNight, canRace, TRACK_MAX } from "./phase";
 import { DRAW_USER, inDraw, racerLabel } from "./racing";
 import { CHOSEN_NAME_MAX, shownNames, tidyName } from "./shownName";
@@ -806,17 +807,18 @@ export async function discardSuddenDeath(actor: User) {
   });
 }
 
-/** Who goes into the Round 1 draw: the fastest, plus whoever got through sudden death. */
-async function qualifiers(tx: Tx): Promise<string[]> {
+/** Who goes into the Round 1 draw, fastest first: the fastest, plus whoever got through sudden death. */
+async function qualifiers(tx: Tx): Promise<{ id: string; ms: number | null }[]> {
   const { field, races } = await trialField(tx);
   if (field.length < 2) throw new ActionError("The draw needs at least 2 racers. Approve sign-ups and link them to their racer first, or start a test run in Admin > Night.");
-  if (field.length <= BRACKET) return field.map((r) => r.id);
+  if (field.length <= BRACKET) return field;
   // Someone an admin put straight into sudden death doesn't need a time.
   requireAllTimes(field.filter((r) => !races.some((h) => h.racerIds.includes(r.id))));
   if (!races.length) throw new ActionError(`${field.length} racers is more than ${BRACKET}. Draft and publish sudden death first.`);
   if (races.some((h) => h.state !== "APPROVED" || !h.results[0])) throw new ActionError("Every sudden death race needs an approved result first.");
   const inSuddenDeath = new Set(races.flatMap((h) => h.racerIds));
-  const ids = [...field.filter((r) => !inSuddenDeath.has(r.id)).map((r) => r.id), ...races.flatMap((h) => h.results[0].order.slice(0, h.through))];
+  const won = new Set(races.flatMap((h) => h.results[0].order.slice(0, h.through)));
+  const ids = field.filter((r) => !inSuddenDeath.has(r.id) || won.has(r.id));
   if (ids.length > BRACKET)
     throw new ActionError(`That's ${ids.length} racers for ${BRACKET} places. Untick In the draw on someone's profile if they're not racing.`);
   return ids;
@@ -832,22 +834,26 @@ async function previousRoundState(tx: Tx) {
   return { rounds, last, draft };
 }
 
-/** Drafts the next round. Every draw is random, so racers who came through together aren't kept together. */
+/**
+ * Drafts the next round. Round 1 puts one top seed (the fastest in the time trial) in each heat and draws everyone
+ * else at random. After that each race gets two winners and two seconds, avoiding rematches (lib/progression.ts).
+ */
 export async function draftRound(actor: User) {
   requireAdmin(actor);
   return run(async (tx) => {
     const { last, draft } = await previousRoundState(tx);
-    let racerIds: string[];
+    let groups: string[][];
     let number: number;
     if (!last) {
       number = 1;
-      racerIds = await qualifiers(tx);
+      const field = await qualifiers(tx);
+      groups = drawSeeded(field.map((r) => r.id), field.filter((r) => r.ms !== null).length, heatSizes(field.length), shuffle);
     } else {
       if (last.heats.length === 1) throw new ActionError("The final has been published. No more rounds.");
       if (last.heats.some((h) => h.state !== "APPROVED"))
         throw new ActionError("Every heat in the previous round must be Approved first.");
       number = last.number + 1;
-      racerIds = [];
+      const orders: string[][] = [];
       const heats = last.heats.slice().sort((a, b) => a.number - b.number);
       for (const h of heats) {
         const res = await tx.result.findFirst({
@@ -855,11 +861,12 @@ export async function draftRound(actor: User) {
           orderBy: { version: "desc" },
         });
         if (!res) throw new ActionError(`${raceNames(last).get(h.id)} has no approved result.`);
-        racerIds.push(...res.order.slice(0, 2));
+        orders.push(res.order);
       }
+      const raced = await tx.heat.findMany({ where: { round: { status: "PUBLISHED" } }, select: { racerIds: true } });
+      groups = drawNext(orders, raced.map((h) => h.racerIds), shuffle);
     }
     if (draft) await tx.round.delete({ where: { id: draft.id } });
-    const groups = chunk(shuffle(racerIds), heatSizes(racerIds.length));
     const maxHeat = await tx.heat.aggregate({ _max: { number: true }, where: { round: { status: "PUBLISHED", number: { gt: SD_ROUND } } } });
     // Note: custom and sudden death races don't take a heat number.
     const start = (maxHeat._max.number ?? 0) + 1;

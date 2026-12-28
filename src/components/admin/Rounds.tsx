@@ -9,28 +9,33 @@ import { euro } from "@/lib/format";
 import { NEW_KART_IQ, ratingFromKartIq } from "@/lib/kartIq";
 import * as L from "@/lib/lmsr";
 import { TRACK_MAX } from "@/lib/phase";
-import { raceName } from "@/lib/raceName";
+import { cameFrom, rematches } from "@/lib/progression";
+import { raceName, roundLabel } from "@/lib/raceName";
 import { BRACKET } from "@/lib/timeTrial";
 import { Card, FoldCard, FoldList } from "./Card";
 import { OddsReview } from "./OddsRating";
 
 /** Draw the next round, then edit it and publish it. On Admin > Races and on the bracket. */
 export function NextRound({ data }: { data: Admin }) {
+  const { data: board } = useBoard();
+  const noTime = board?.timeTrial.missing ?? 0;
   const draft = data.rounds.find((r) => r.status === "DRAFT");
   const published = data.rounds.filter((r) => r.status === "PUBLISHED");
   const last = published[published.length - 1];
+  const next = last && last.heats.length > 1 ? roundLabel(Math.ceil(last.heats.length / 2), last.number + 1) : null;
   return (
     <>
       {draft ? (
         <DraftEditor key={draft.id + draft.heats.map((h) => h.id + h.racerIds.join()).join()} draft={draft} data={data} />
-      ) : (
-        <Card id="nextRound" title="Next round">
+      ) : last && !next ? null : (
+        <Card id="nextRound" title={next ? `Next: ${next}` : "Next round"}>
           <p className="mb-3 text-sm text-muted">
             {published.length === 0
-              ? "Round 1 is a random draw of everyone ticked In the draw. If that's more than 32, it's the 32 who get through the time trials and sudden death. Edit it freely before publishing, which opens betting on every heat."
-              : "A random draw of the top 2 from each heat. Add, remove or move anyone before publishing. Every heat in the last round must be Approved."}
+              ? "Each heat gets one top seed, the fastest in the time trial, and everyone else ticked In the draw goes in at random. If that's more than 32, it's the 32 who get through the time trials and sudden death. Edit it freely before publishing, which opens betting on every heat."
+              : "Each race gets two 1sts and two 2nds from the last round, drawn at random with as few rematches as possible. Move anyone before publishing. Every race in the last round must be Approved."}
           </p>
-          <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draw {published.length === 0 ? "Round 1" : "next round"}</Btn>
+          {published.length === 0 && noTime > 0 && <p className="mb-3 text-sm font-bold text-orange">{noTime === 1 ? "1 racer has" : `${noTime} racers have`} no time yet, so the top seeds could still change.</p>}
+          <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draw {next ?? "Round 1"}</Btn>
         </Card>
       )}
       {last && data.event.status !== "NIGHT_OVER" && (
@@ -185,7 +190,11 @@ export function Risk({ data }: { data: Admin }) {
 
 /** `sd`: a sudden death draft. Whoever isn't in a race goes straight through. */
 export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number]; data: Admin; sd?: boolean }) {
+  const { data: board } = useBoard();
   const unit = sd ? "Race" : "Heat";
+  const from = board ? cameFrom(board, draft.number) : new Map<string, string>();
+  const earlier = (board?.heats ?? []).filter((h) => h.suddenDeath || board!.rounds.some((r) => r.number < draft.number && r.heatIds.includes(h.id))).map((h) => h.racers.map((r) => r.id));
+  const later = draft.number > 1;
   // Letters follow the order, so they stay right as races come and go.
   const raceAt = (id: string) => raceName({ number: draft.number, count: heats.length }, heats.findIndex((h) => h.id === id));
   const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, racerIds: h.racerIds, b: h.b, through: h.through, track: h.track })));
@@ -231,6 +240,13 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
   return (
     <Card id={sd ? "suddenDeath" : "nextRound"} title={sd ? "Draft: sudden death" : `Draft: ${draft.label}`}>
       <OddsReview racers={data.racerList.filter((r) => placed.has(r.id))} />
+      {!sd && (
+        <p className="mb-3 text-sm text-muted">
+          {later
+            ? "Two 1sts and two 2nds in each race, drawn at random. A1 won race A in the last round, B2 was second in race B. Only admins see these codes."
+            : "Each heat gets one top seed, one of the fastest in the time trial. Everyone else is drawn at random."}
+        </p>
+      )}
       <div className="grid gap-2">
         {heats.map((h) => (
           <div key={h.id} className={`rounded-xl bg-bg p-3 ${h.racerIds.length > 4 ? "ring-2 ring-pink" : ""}`}>
@@ -269,6 +285,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
             )}
             {h.racerIds.map((id) => (
               <div key={id} className="mb-1 flex items-center gap-2 text-sm">
+                {later && <span className="w-6 shrink-0 text-center font-display text-sm text-violet">{from.get(id) ?? "–"}</span>}
                 <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">{rated(id)}</span></span>
                 <select
                   aria-label={`Move ${name(id)}`}
@@ -280,6 +297,9 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
                   <option value="_out">{sd ? "Straight through" : "Remove"}</option>
                 </select>
               </div>
+            ))}
+            {later && rematches(h.racerIds, earlier).map(([a, b]) => (
+              <p key={a + b} className="text-xs font-bold text-orange">Rematch: {name(a)} and {name(b)} have already raced</p>
             ))}
             <div className="mt-1 text-xs text-dim">{h.racerIds.length} racers{advanced && ` · worst case ${euro(Math.round(wc(h)))}`}</div>
           </div>
