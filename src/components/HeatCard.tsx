@@ -1,13 +1,14 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { act, ApiError, type MeData } from "@/lib/client";
+import { act, ApiError, useRacers, type MeData } from "@/lib/client";
 import { BETTING_OPENS, canRace } from "@/lib/phase";
 import { euro, lineLabel, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
 import { HeatThread } from "./FeedList";
+import { KartIqSheet, KartIqTag } from "./KartIqSheet";
 import { MoneyTotal, rankColor } from "./HeatSummary";
 import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
@@ -40,6 +41,9 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   const myRacer = viewer?.racerId ?? null;
   const racingHere = !!myRacer && heat.racers.some((r) => r.id === myRacer);
   const racer = (id: string) => board.racers.find((r) => r.id === id);
+  const { data: profiles } = useRacers();
+  const [iqFor, setIqFor] = useState<string | null>(null);
+  const iqRacer = profiles?.find((p) => p.id === iqFor);
   const [pick, setPick] = useState<BetPick | null>(null);
   const [confirmLock, setConfirmLock] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
@@ -125,6 +129,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
             {sorted.map((r, i) => {
               const u = racer(r.id);
               const mine = !!myRacer && r.id === myRacer;
+              const profile = profiles?.find((p) => p.id === r.id);
               return (
                 <div key={r.id}>
                   {i === through && heat.label !== "Final" && (
@@ -139,7 +144,11 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                       <AvatarLink user={u} size={38} />
                       <div className="flex min-w-0 flex-col">
                         <NameLink user={u} className="truncate text-[15px] font-extrabold" />
-                        {mine && <span className="text-[10px] font-extrabold text-pinksoft">THAT&apos;S YOU</span>}
+                        {/* Keeps its height while loading, so the odds don't jump. */}
+                        <span className="flex h-6 items-center gap-2.5">
+                          {profile && <KartIqTag racer={profile} onClick={() => setIqFor(r.id)} />}
+                          {mine && <span className="truncate text-[10px] font-extrabold text-pinksoft">THAT&apos;S YOU</span>}
+                        </span>
                       </div>
                       <MoneyOn plus={r.plusCents} minus={r.minusCents} />
                     </div>
@@ -228,6 +237,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
           setConfirmLock(false);
         }}
       />
+      {iqRacer && <KartIqSheet racer={iqRacer} onClose={() => setIqFor(null)} />}
       {pick && <BetSheet pick={pick} board={board} me={me} onClose={() => setPick(null)} />}
       {swapOpen && <SwapInSheet heat={heat} board={board} onClose={() => setSwapOpen(false)} />}
       {resultOpen && (

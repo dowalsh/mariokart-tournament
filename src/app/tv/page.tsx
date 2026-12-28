@@ -8,6 +8,7 @@ import { TvBracket } from "@/components/tv/TvBracket";
 import { TvComments } from "@/components/tv/TvComments";
 import { TvFinale } from "@/components/tv/TvFinale";
 import { TvRankings } from "@/components/tv/TvRankings";
+import { iqColor, TvKartIq } from "@/components/tv/TvKartIq";
 import { TvLeaders } from "@/components/tv/TvLeaders";
 import { TvSpotlight } from "@/components/tv/TvSpotlight";
 import { TvTicker } from "@/components/tv/TvTicker";
@@ -19,6 +20,7 @@ import { beforeNight, BETTING_OPENS, inFinal } from "@/lib/phase";
 import { tvScreens } from "@/lib/tvScreens";
 import { formatTime } from "@/lib/timeTrial";
 import { euro, lineLabel } from "@/lib/format";
+import type { RacerRow } from "@/lib/racers";
 import type { PublicState } from "@/lib/state";
 
 // TV board (spec 7.2): fixed URL, no sign-in, read-only, 16:9. How long each screen stays up is an admin setting.
@@ -96,7 +98,7 @@ export default function TvPage() {
           <TvPreRace board={board} tick={i} qr={qr} shortUrl={shortUrl} />
         ) : (
         <main
-          className="grid min-h-0 flex-1 gap-5 px-9 py-3 transition-[grid-template-columns] duration-700 ease-in-out"
+          className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-5 px-9 py-3 transition-[grid-template-columns] duration-700 ease-in-out"
           style={{ gridTemplateColumns: `minmax(0, 1fr) ${heat ? 300 : ending ? 330 : 236}px` }}
         >
           {/* All screens sit side by side; the track slides to the current one. */}
@@ -212,7 +214,18 @@ function TvState({ state, lockedBy }: { state: string; lockedBy: string | null }
   );
 }
 
+/** A racer's Kart IQ, with the dot that matches their line on the chart below. */
+function TvIq({ racer, color }: { racer?: RacerRow; color: string }) {
+  return (
+    <span className="flex items-center justify-center gap-2 font-display text-2xl">
+      {!!racer?.history.length && <span aria-hidden className="h-3.5 w-3.5 rounded-full" style={{ background: color }} />}
+      {racer && (racer.kartIq ?? "New")}
+    </span>
+  );
+}
+
 function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
+  const { data: profiles } = useRacers();
   const user = (id: string) => board.racers.find((u) => u.id === id);
   if (heat.result) {
     const r = heat.result;
@@ -244,15 +257,16 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
     );
   }
   const sorted = byOdds(heat.racers);
+  const ids = heat.racers.map((r) => r.id);
   const one = heat.through === 1; // only the winner goes through
   const final = heat.label === "Final";
   const name = (line: "WIN" | "PROGRESS" | "ELIMINATED") => lineLabel(line, heat.label);
-  const cols = one ? "grid-cols-[60px_minmax(0,1fr)_150px_90px_90px]" : "grid-cols-[60px_minmax(0,1fr)_150px_90px_90px_90px]";
+  const cols = one ? "grid-cols-[48px_minmax(0,1fr)_84px_132px_84px_84px]" : "grid-cols-[48px_minmax(0,1fr)_84px_132px_84px_84px_84px]";
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex h-full flex-col gap-2">
       {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{heat.track && <span className="text-cyan">{heat.track.toUpperCase()} · </span>}{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
       <div className={`grid ${cols} gap-3 px-3 text-xs font-extrabold tracking-wider text-muted`}>
-        <span /><span className="text-cyan">THE FIELD</span><span className="text-right">MONEY ON</span>
+        <span /><span className="text-cyan">THE FIELD</span><span className="text-center">KART IQ</span><span className="text-right">MONEY ON</span>
         <span className="text-center">{final ? name("WIN") : "WIN"}</span>{!one && <span className="text-center">{final ? name("PROGRESS") : "PROGRESS"}</span>}<span className="text-center">{final ? name("ELIMINATED") : "ELIM."}</span>
       </div>
       {sorted.map((r, i) => (
@@ -264,9 +278,10 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
               <div className="flex-1 border-t-4 border-dashed border-gold" />
             </div>
           )}
-          <div className={`grid ${cols} items-center gap-3 rounded-2xl bg-card px-3 py-2`}>
-            <Avatar user={user(r.id)} size={60} />
+          <div className={`grid ${cols} items-center gap-3 rounded-2xl bg-card px-3 py-1.5`}>
+            <Avatar user={user(r.id)} size={48} />
             <span className="truncate text-3xl font-extrabold">{user(r.id)?.name}</span>
+            <TvIq racer={profiles?.find((p) => p.id === r.id)} color={iqColor(ids, r.id)} />
             <span className="text-right text-xl font-extrabold">
               <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span> <span className="text-dim">·</span>{" "}
               <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>
@@ -277,7 +292,8 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
           </div>
         </div>
       ))}
-      <p className="text-sm text-muted">Money on: staked to {name("WIN")}{one ? "" : ` or ${name("PROGRESS")}`} (+) and to {name("ELIMINATED")} (−). Odds for a €5 bet, after the 5% charity fee.</p>
+      <TvKartIq racerIds={ids} racers={profiles ?? []} />
+      <p className="shrink-0 text-sm text-muted">Money on: staked to {name("WIN")}{one ? "" : ` or ${name("PROGRESS")}`} (+) and to {name("ELIMINATED")} (−). Odds for a €5 bet, after the 5% charity fee.</p>
     </div>
   );
 }
@@ -319,7 +335,7 @@ function TvSuddenDeath({ board, tick, qr, shortUrl }: { board: PublicState; tick
   const shown = [...safe, ...inIt];
   const color = { THROUGH: "text-go", SUDDEN_DEATH: "text-orange", OUT: "text-dim line-through" };
   return (
-    <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_270px] gap-6 px-9 py-4">
+    <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] grid-cols-[minmax(0,1fr)_270px] gap-6 px-9 py-4">
       <section className="flex min-w-0 flex-col gap-3">
         <div className="flex items-end justify-between gap-6">
           <h1 className="pb-1 pr-2 font-display text-5xl italic leading-none text-gold [text-shadow:4px_4px_0_#FF3D8B]">SUDDEN DEATH</h1>
@@ -372,6 +388,8 @@ function TvSuddenDeath({ board, tick, qr, shortUrl }: { board: PublicState; tick
 }
 
 function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
+  const { data: profiles } = useRacers();
+  const ids = h.racers.map((r) => r.id);
   const racer = (id: string) => board.racers.find((r) => r.id === id);
   const wii = h.wiiSlot === "WII1" || h.wiiSlot === "WII2" ? board.event.wiiNames[h.wiiSlot] : null;
   const live = h.state === "LOCKED";
@@ -383,7 +401,7 @@ function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; boar
   const tone = { WIN: "text-gold", PROGRESS: "text-go", ELIMINATED: "" };
   const order = h.result ? h.result.order : h.racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents).map((r) => r.id);
   return (
-    <div className={`flex h-full flex-col overflow-hidden rounded-2xl border-4 bg-panel p-5 ${live ? "border-pink" : "border-orange"}`}>
+    <div className={`flex h-full flex-col overflow-hidden rounded-2xl border-4 bg-panel ${h.result ? "p-5" : "px-5 py-3"} ${live ? "border-pink" : "border-orange"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate pr-1 font-display text-3xl italic leading-tight text-gold">{(h.track || h.label).toUpperCase()}</h2>
@@ -393,23 +411,25 @@ function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; boar
         </div>
         <span className={`shrink-0 rounded-md px-2 py-0.5 font-extrabold tracking-wider text-lg ${cls}`}>{status}</span>
       </div>
-      {!h.result && lines.length > 0 && (
+      {!h.result && (
         <div className="flex justify-end gap-2 text-[11px] font-extrabold tracking-wider text-muted">
+          <span className="w-24 text-center">KART IQ</span>
           {lines.map((l) => <span key={l} className="w-28 text-center">{l === "ELIMINATED" ? "ELIM." : l === "PROGRESS" ? "TOP 2" : "WIN"}</span>)}
         </div>
       )}
-      <div className="flex min-h-0 flex-1 flex-col justify-around">
+      <div className={`flex flex-col justify-around ${h.result ? "min-h-0 flex-1" : "mb-2 shrink-0 gap-1"}`}>
         {order.map((id, i) => {
           const through = i < h.through;
           return (
             <div key={id} className="flex min-w-0 items-center gap-3">
               {h.result && <span className={`w-8 shrink-0 text-center font-display text-4xl italic ${rankColor[i]}`}>{i + 1}</span>}
-              <Avatar user={racer(id)} size={60} />
-              <span className={`min-w-0 flex-1 truncate text-4xl font-extrabold ${h.result && !through ? "text-muted" : ""}`}>{racer(id)?.name}</span>
+              <Avatar user={racer(id)} size={h.result ? 60 : 38} />
+              <span className={`min-w-0 flex-1 truncate ${h.result ? "text-4xl" : "text-3xl"} font-extrabold ${h.result && !through ? "text-muted" : ""}`}>{racer(id)?.name}</span>
               {h.result ? (
                 <span className={`shrink-0 font-display text-3xl ${through ? "text-go" : "text-muted"}`}>{through ? "THROUGH" : "OUT"}</span>
               ) : (
-                <span className="flex shrink-0 gap-2">
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="w-24"><TvIq racer={profiles?.find((p) => p.id === id)} color={iqColor(ids, id)} /></span>
                   {lines.map((l) => <span key={l} className={`w-28 text-center font-display text-3xl ${tone[l]}`}>{h.racers.find((r) => r.id === id)?.lines[l].odds}</span>)}
                 </span>
               )}
@@ -417,6 +437,7 @@ function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; boar
           );
         })}
       </div>
+      {!h.result && <TvKartIq racerIds={ids} racers={profiles ?? []} />}
     </div>
   );
 }
