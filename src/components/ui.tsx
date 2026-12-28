@@ -6,21 +6,18 @@ import type { PublicState } from "@/lib/state";
 
 import { Btn } from "./Btn";
 
-const SWATCH = ["#FF3D8B", "#FFD23D", "#3DE0FF", "#6C9BFF", "#3DFFA0", "#FF9A55"];
-
 export type BoardUser = PublicState["users"][number];
 
 export function Avatar({ user, size = 30 }: { user?: { id: string; name: string; photo: string | null } | null; size?: number }) {
   if (!user) return <div style={{ width: size, height: size }} className="rounded-lg bg-line" />;
-  const color = SWATCH[[...user.id].reduce((s, c) => s + c.charCodeAt(0), 0) % SWATCH.length];
   if (user.photo)
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={user.photo} alt="" width={size} height={size} className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />;
   return (
     <div
       aria-hidden
-      className="flex shrink-0 items-center justify-center rounded-lg font-display text-bg"
-      style={{ width: size, height: size, background: color, fontSize: size * 0.46 }}
+      className="flex shrink-0 items-center justify-center rounded-lg bg-line2 font-display text-ink"
+      style={{ width: size, height: size, fontSize: size * 0.46 }}
     >
       {user.name.replace(/^T: /, "").slice(0, 1).toUpperCase()}
     </div>
@@ -105,8 +102,9 @@ export function Pill({ on, onClick, children }: { on: boolean; onClick: () => vo
   );
 }
 
-/** `back` shows a Back button that stays in view while scrolling. Turn it off only where another button plainly closes the sheet. */
-export function Sheet({ open, onClose, children, title, back = true }: { open: boolean; onClose: () => void; children: React.ReactNode; title?: string; back?: boolean }) {
+/** `back` shows a Back button that stays in view while scrolling. Turn it off only where another button plainly closes the sheet.
+ * `head` goes under the Back button in place of the title, and stays in view with it. */
+export function Sheet({ open, onClose, children, title, back = true, head }: { open: boolean; onClose: () => void; children: React.ReactNode; title?: string; back?: boolean; head?: React.ReactNode }) {
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -126,9 +124,10 @@ export function Sheet({ open, onClose, children, title, back = true }: { open: b
         {back && (
           <div className="sticky -top-5 z-10 -mx-5 -mt-5 mb-3 bg-panel px-5 pb-2 pt-4">
             <Btn type="button" className="btn-ghost" onClick={onClose}>← Back</Btn>
+            {head}
           </div>
         )}
-        {title && <h2 className="hud-title mb-4 text-2xl">{title}</h2>}
+        {title && !head && <h2 className="hud-title mb-4 text-2xl">{title}</h2>}
         {children}
       </div>
     </div>
