@@ -350,12 +350,12 @@ export async function getMe(userId: string) {
     loadShownNames(),
   ]);
   if (!user) return null;
-  let canBet: { ok: boolean; reason?: string } = { ok: true };
+  let canBet: { ok: boolean; reason?: string; /** Only an empty balance stops them. */ broke?: boolean } = { ok: true };
   if (user.status === "PENDING") canBet = { ok: false, reason: "Waiting for approval" };
   else if (user.status === "REJECTED") canBet = { ok: false, reason: "Not approved, talk to an admin" };
   else if (ev.status === "NIGHT_OVER") canBet = { ok: false, reason: "Betting is over" };
   else if (ev.status === "PRE_EVENT") canBet = { ok: false, reason: "Betting opens when the heats are drawn" };
-  else if (user.balanceCents <= 0) canBet = { ok: false, reason: "Balance is €0.00, top up with an admin" };
+  else if (user.balanceCents <= 0) canBet = { ok: false, broke: true, reason: "Top up to keep betting" };
   return {
     user: {
       id: user.id,

@@ -21,6 +21,7 @@ import { openLines } from "@/lib/lmsr";
 import { isWii } from "@/lib/wii";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
+import { openTopUp } from "./TopUp";
 import { AvatarLink, byOdds, Confirm, NameLink, StateBadge } from "./ui";
 
 export type HeatView = PublicState["heats"][number];
@@ -73,6 +74,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   function tapBet(racerId: string, line: Line) {
     if (!me?.signedIn || !viewer) return router.push("/join");
     if (viewer.status === "PENDING") return toast.info("Waiting for approval");
+    if (me.me?.canBet.broke) return openTopUp();
     if (!me.me?.canBet.ok) return toast.err(me.me?.canBet.reason ?? "You can't bet right now.");
     setPick({ heat, racerId, line });
   }

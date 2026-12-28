@@ -12,6 +12,7 @@ import { TestBanner } from "./TestBanner";
 import { TimeTrialBanner } from "./TimeTrialBanner";
 import { SettleNotifier } from "./SettleNotifier";
 import { useAdminData } from "./Staff";
+import { canTopUp, openTopUp, TopUpHost } from "./TopUp";
 import { todoCount } from "./admin/ToDo";
 import { Switch } from "./ui";
 
@@ -62,10 +63,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <TestBanner />
         <header className="flex items-center justify-between bg-panel px-4 py-2.5">
           {user ? (
-            <Link href="/me" className="flex flex-col">
-              <span className="label">BALANCE</span>
-              <span className={`font-display text-xl ${user.balanceCents < 0 ? "text-pink" : ""}`}>{euro(user.balanceCents)}</span>
-            </Link>
+            <div className="flex items-center gap-1">
+              <Link href="/me" className="flex flex-col">
+                <span className="label">BALANCE</span>
+                <span className={`font-display text-xl ${user.balanceCents < 0 ? "text-pink" : ""}`}>{euro(user.balanceCents)}</span>
+              </Link>
+              {canTopUp(board, me) && (
+                <button type="button" aria-label="Top up" onClick={() => openTopUp()} className="-my-1 flex h-11 w-9 items-center justify-center transition-transform active:scale-95">
+                  <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-gold text-bg">
+                    <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M7 1.5v11M1.5 7h11" /></svg>
+                  </span>
+                </button>
+              )}
+            </div>
           ) : (
             <LinkBtn href="/join" className="btn-gold h-9 px-3 text-sm">Join!</LinkBtn>
           )}
@@ -75,7 +85,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 ADMIN{todo > 0 && <span className="rounded bg-pink px-1">{todo}</span>}
               </Link>
             )}
-            <CharityPill />
+            {/* An admin's header also has the ADMIN button to fit. */}
+            <CharityPill compact={user?.role === "ADMIN"} />
           </div>
         </header>
         <RaceBanner />
@@ -110,6 +121,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
       {user && <SettleNotifier />}
+      <TopUpHost />
     </div>
   );
 }

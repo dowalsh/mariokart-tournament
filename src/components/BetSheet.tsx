@@ -9,6 +9,7 @@ import type { HeatView } from "./HeatCard";
 import { Btn } from "./Btn";
 import { OddsInfo } from "./OddsInfo";
 import { toast } from "./Toast";
+import { openTopUp } from "./TopUp";
 import { Avatar, Sheet } from "./ui";
 
 export type BetPick = { heat: HeatView; racerId: string; line: "WIN" | "PROGRESS" | "ELIMINATED" };
@@ -45,6 +46,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
       });
       toast.ok(`Bet placed: ${euro(chosen.cents)} pays ${euro(bet.quotedPayoutCents)} if ${racer?.name} ${(byPlace(heat.label) ? FINAL_LANDS : LANDS)[pick.line]}`);
       onClose();
+      if (chosen.cents >= balance) openTopUp({ allIn: true });
     } catch (e) {
       if (e instanceof ApiError && e.data.priceMoved) setMoved(e.data.payoutCents as number);
       else toast.err(e instanceof ApiError ? e.message : "Something went wrong.");

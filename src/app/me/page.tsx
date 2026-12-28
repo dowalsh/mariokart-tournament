@@ -8,6 +8,7 @@ import { Experience, RacerStats } from "@/components/RacerProfile";
 import { Shell } from "@/components/Shell";
 import { SignOut } from "@/components/SignOut";
 import { toast } from "@/components/Toast";
+import { canTopUp, openTopUp, PendingTopUps } from "@/components/TopUp";
 import { Avatar, Sheet, FoldArrow } from "@/components/ui";
 import { act, ApiError, useBoard, useMe, useRacers } from "@/lib/client";
 import { euro, timeIE } from "@/lib/format";
@@ -25,8 +26,6 @@ export default function MePage() {
   const { data: board } = useBoard();
   const { data: racers } = useRacers();
   const [history, setHistory] = useState(false);
-  const [topUp, setTopUp] = useState("");
-  const [sendingTopUp, sendTopUp] = usePending();
   const [photoOpen, setPhotoOpen] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [nameOpen, setNameOpen] = useState(false);
@@ -74,37 +73,17 @@ export default function MePage() {
         <div className="label">BALANCE</div>
         <div className={`font-display text-4xl ${u.balanceCents < 0 ? "text-pink" : ""}`}>{euro(u.balanceCents)}</div>
         {!me.canBet.ok && <p className="mt-1 text-sm font-bold text-orange">{me.canBet.reason}</p>}
+        {canTopUp(board, data) && (
+          <>
+            <Btn className="btn-gold mt-3 w-full" onClick={() => openTopUp()}>Top up</Btn>
+            <PendingTopUps me={me} />
+          </>
+        )}
         {me.cashOut && <CashOutStatus cashOut={me.cashOut} />}
         {nightOver && (canCashOut(board, data)
           ? <LinkBtn href="/comments" className="btn-gold mt-3 flex w-full items-center justify-center">Cash out</LinkBtn>
           : <LinkBtn href="/comments" className="btn-ghost mt-3 flex w-full items-center justify-center">How was MK26? Leave a comment</LinkBtn>)}
       </div>
-
-      {u.status === "APPROVED" && !nightOver && (
-        <div className="mx-4 mb-4 rounded-2xl bg-card p-4">
-          <div className="label mb-2">TOP UP</div>
-          <p className="mb-2 text-sm text-muted">
-            Pay the admin by cash or <a className="text-cyan underline" href={board?.event.revolutUrl} target="_blank" rel="noreferrer">Revolut</a> (ref {u.paymentRef}), then tell them here.
-          </p>
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const cents = Math.round(parseFloat(topUp) * 100);
-              sendTopUp(async () => {
-                try { await act("requestTopUp", { amountCents: cents }); setTopUp(""); toast.ok("Sent to the admins"); } catch (x) { err(x); }
-              });
-            }}
-          >
-            <label className="sr-only" htmlFor="topup">Amount in euro</label>
-            <input id="topup" className="input" inputMode="decimal" placeholder="€ amount" value={topUp} onChange={(e) => setTopUp(e.target.value)} />
-            <Btn className="btn-gold shrink-0" busy={sendingTopUp} disabled={!(parseFloat(topUp) > 0)}>I&apos;ve paid</Btn>
-          </form>
-          {me.pendingTopUps.map((t) => (
-            <p key={t.id} className="mt-2 text-xs text-muted">Waiting: {euro(t.amountCents)} at {timeIE(t.at)}</p>
-          ))}
-        </div>
-      )}
 
       <section className="mx-4 mb-5 rounded-2xl bg-card px-4 text-sm">
         <Link href="/feed?show=mine" className="flex justify-between border-b border-line py-3 font-bold text-cyan">My bets <span aria-hidden>›</span></Link>
