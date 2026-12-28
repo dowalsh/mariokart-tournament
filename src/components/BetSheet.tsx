@@ -113,18 +113,15 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         })}
       </div>
       {q && (
-        <dl className="mb-4 grid grid-cols-2 gap-y-1 text-sm">
+        <dl className="mb-4 grid grid-cols-[1fr_auto] gap-y-1 text-sm">
           <dt className="text-muted">Stake</dt>
           <dd className="text-right font-bold">{euro(chosen.cents)}</dd>
           <dt className="text-muted">Winnings</dt>
           <dd className="text-right font-bold">{euro(q.winningsCents)}</dd>
-          <dt className="text-muted">To charity ({fee / 100}%)</dt>
+          <dt className="text-muted">Charity fee ({fee / 100}%), only on winnings</dt>
           <dd className="text-right font-bold text-pinksoft">{euro(-q.feeCents)}</dd>
           <dt className="text-muted">Pays if it lands</dt>
           <dd className="text-right font-display text-lg text-go">{euro(q.payoutCents)}</dd>
-          <dt className="text-muted">Balance after</dt>
-          <dd className="text-right font-bold">{euro(balance - chosen.cents)}</dd>
-          <dd className="col-span-2 mt-1 text-xs text-muted">Win and {fee / 100}% of your winnings goes to charity. Lose and there&apos;s no fee.</dd>
         </dl>
       )}
       <div className="mb-4">
@@ -143,6 +140,12 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         />
       </div>
       <p className="mb-4 text-xs text-muted">Your payout is locked when you confirm.</p>
+      {q && (
+        <dl className="mb-2 flex justify-between text-sm">
+          <dt className="text-muted">Balance after bet</dt>
+          <dd className="font-bold">{euro(balance - chosen.cents)}</dd>
+        </dl>
+      )}
       {moved != null ? (
         <div className="space-y-3">
           <p className="rounded-xl bg-gold p-3 text-center font-extrabold text-bg">
