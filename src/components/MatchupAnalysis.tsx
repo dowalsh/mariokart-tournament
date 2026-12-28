@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { usePastFacts, useRacers } from "@/lib/client";
+import { ordinal } from "@/lib/format";
 import { iqLines, spread } from "@/lib/iqLines";
 import type { PastFact } from "@/lib/pastFacts";
 import type { RacerRow } from "@/lib/racers";
@@ -10,6 +11,7 @@ import { Avatar, Empty, Sheet } from "./ui";
 
 /** One colour per racer in a race (4 at most), told apart by colour-blind viewers too. */
 const COLORS = ["#3DE0FF", "#FF3D8B", "#A98BFF", "#FF9A55"];
+const colorOf = (racers: RacerRow[], id: string) => COLORS[racers.findIndex((r) => r.id === id) % COLORS.length];
 const W = 335, H = 200, LEFT = 28, RIGHT = 146, TOP = 12, BOTTOM = 24;
 
 /** Under a heat's racers: everyone's Kart IQ over time, and how they've got on against each other before. */
@@ -31,11 +33,18 @@ function Data({ heat, board }: { heat: PublicState["heats"][number]; board: Publ
   const ids = heat.racers.map((r) => r.id);
   const { data: profiles } = useRacers();
   const { data: facts, error } = usePastFacts(ids);
+  const racers = ids.flatMap((id) => profiles?.find((p) => p.id === id) ?? []);
   const matchups = facts?.filter((f) => f.racerIds.length === 2);
   return (
     <>
-      <h3 className="label mb-2">KART IQ OVER TIME</h3>
-      {profiles ? <IqGraph racers={ids.flatMap((id) => profiles.find((p) => p.id === id) ?? [])} /> : <Loading />}
+      {racers.some((r) => r.history.length) && (
+        <>
+          <h3 className="label mb-2">FINISHING PLACES</h3>
+          <Places racers={racers} />
+        </>
+      )}
+      <h3 className="label mb-2 mt-6">KART IQ OVER TIME</h3>
+      {profiles ? <IqGraph racers={racers} /> : <Loading />}
       <h3 className="label mb-2 mt-6">MATCHUP HISTORY</h3>
       {matchups?.length ? (
         <ul className="flex flex-col gap-2">{matchups.map((f) => <Matchup key={f.id} fact={f} board={board} />)}</ul>
@@ -66,13 +75,48 @@ function Matchup({ fact, board }: { fact: PastFact; board: PublicState }) {
   );
 }
 
+/** "Aisling K." is just "Aisling" where there's little room, unless someone else in the race is too. Nicknames stay whole. */
+function firstName(racer: RacerRow, racers: RacerRow[]) {
+  const first = (r: RacerRow) => /^(?:T: )?(\S+) \S{1,4}\.$/.exec(r.name)?.[1] ?? r.name;
+  return racers.some((r) => r.id !== racer.id && first(r) === first(racer)) ? racer.name : first(racer);
+}
+
+/** A column for each year, listing who raced in the order they finished. Same colours as the graph below. */
+function Places({ racers }: { racers: RacerRow[] }) {
+  const years = (racers.find((r) => r.results.length)?.results ?? []).slice(0, 5).reverse(); // everyone with a past has every year
+  return (
+    <ol className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl border border-line bg-card px-1.5 py-2">
+      {years.map(({ year, racers: total }) => {
+        const placed = racers
+          .flatMap((r) => { const place = r.results.find((x) => x.year === year)?.place; return place ? [{ r, place }] : []; })
+          .sort((a, b) => a.place - b.place);
+        return (
+          <li key={year} className="flex min-w-0 flex-col gap-1">
+            <span className="pb-0.5 text-center leading-tight">
+              <span className="block text-sm font-extrabold">’{String(year).slice(2)}</span>
+              <span className="block text-[10px] text-muted">of {total}</span>
+            </span>
+            {placed.map(({ r, place }) => (
+              <span key={r.id} className="min-w-0 rounded-md border-l-[3px] bg-panel py-1 pl-1 leading-tight" style={{ borderColor: colorOf(racers, r.id) }}>
+                <span className={`block font-display text-[15px] ${place === 1 ? "text-gold" : ""}`}>{ordinal(place)}</span>
+                <span className="block truncate text-[10px] font-bold tracking-tight">{firstName(r, racers)}</span>
+              </span>
+            ))}
+            {!placed.length && <span className="text-center text-muted">–</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /** SVG text can't shorten itself. */
 const fit = (name: string) => (name.length > 16 ? `${name.slice(0, 15).trimEnd()}…` : name);
 
 /** The whole race on one 0 to 100 scale, with the names down the right, highest Kart IQ first. */
 function IqGraph({ racers }: { racers: RacerRow[] }) {
   const { axis, lines } = iqLines(racers);
-  const color = (id: string) => COLORS[racers.findIndex((r) => r.id === id) % COLORS.length];
+  const color = (id: string) => colorOf(racers, id);
   // Years sit where they fall in time. "Now" goes one step after the latest.
   const first = axis[0] ?? 0;
   const at = (year: number | null) => year ?? (axis[axis.length - 2] ?? 0) + 1;
