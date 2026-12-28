@@ -194,21 +194,24 @@ function WiiMini({ board, slot, small }: { board: PublicState; slot: Wii; small?
   );
 }
 
+const LIVE_PILL = "animate-pulse rounded-md bg-pink px-3 py-1 text-2xl leading-none text-bg";
+
 function TvState({ state, lockedBy, noBets }: { state: string; lockedBy: string | null; noBets?: boolean }) {
   const m: Record<string, [string, string]> = {
     OPEN: noBets ? ["UP NEXT", "text-cyan"] : ["BETS OPEN", "text-go"],
-    LOCKED: noBets ? ["● LIVE", "text-pink"] : ["🔒 LOCKED", "text-orange"],
     TENTATIVE: ["TENTATIVE RESULT", "text-gold"],
     APPROVED: ["FINAL RESULT", "text-cyan"],
   };
+  if (state === "LOCKED")
+    return (
+      <span className="-my-2 flex shrink-0 flex-col items-center gap-1 whitespace-nowrap font-extrabold leading-none tracking-wider">
+        <span className={LIVE_PILL}>● LIVE</span>
+        {/* Under it, so a long name never pushes the heading onto a second line. */}
+        {!noBets && <span className="text-xs leading-none text-orange">🔒 LOCKED{lockedBy ? ` BY ${lockedBy.toUpperCase()}` : ""}</span>}
+      </span>
+    );
   const [l, c] = m[state] ?? [state, "text-muted"];
-  return (
-    <span className={`shrink-0 whitespace-nowrap text-xl font-extrabold leading-none tracking-wider ${c}`}>
-      {l}
-      {/* Under it, so a long name never pushes the heading onto a second line. */}
-      {state === "LOCKED" && lockedBy && <span className="mt-1 block text-xs leading-none">BY {lockedBy.toUpperCase()}</span>}
-    </span>
-  );
+  return <span className={`shrink-0 whitespace-nowrap text-xl font-extrabold leading-none tracking-wider ${c}`}>{l}</span>;
 }
 
 function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
@@ -248,9 +251,12 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
   const placed = byPlace(heat.label); // the final or a custom race: nobody goes through
   const lines = heat.noBets ? [] : openLines(heat.racers.length, heat.through);
   const name = (line: "WIN" | "PROGRESS" | "ELIMINATED") => lineLabel(line, heat.label, heat.racers.length);
-  const cols = ["grid-cols-[88px_minmax(0,1fr)]", "grid-cols-[88px_minmax(0,1fr)_160px]", "grid-cols-[88px_minmax(0,1fr)_160px_160px]", "grid-cols-[88px_minmax(0,1fr)_140px_140px_140px]"][lines.length];
+  const live = heat.state === "LOCKED"; // betting is over: the odds step back and the money on each racer comes forward
+  const cols = live
+    ? ["grid-cols-[88px_minmax(0,1fr)]", "grid-cols-[88px_minmax(0,1fr)_120px]", "grid-cols-[88px_minmax(0,1fr)_120px_120px]", "grid-cols-[88px_minmax(0,1fr)_120px_120px_120px]"][lines.length]
+    : ["grid-cols-[88px_minmax(0,1fr)]", "grid-cols-[88px_minmax(0,1fr)_160px]", "grid-cols-[88px_minmax(0,1fr)_160px_160px]", "grid-cols-[88px_minmax(0,1fr)_140px_140px_140px]"][lines.length];
   const tone = { WIN: "text-gold", PROGRESS: "text-go", ELIMINATED: "text-hot" };
-  const odds = "text-center font-display text-[42px] leading-none";
+  const odds = `text-center font-display leading-none ${live ? "text-[28px] opacity-70" : "text-[42px]"}`;
   return (
     <div className="flex h-full flex-col gap-2">
       {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{heat.track && <span className="text-cyan">{heat.track.toUpperCase()} · </span>}{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
@@ -273,7 +279,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
               <Avatar user={user(r.id)} size={88} color={racerColor(heat, r.id)} />
               <span className="flex min-w-0 flex-col gap-1">
                 <span className={`truncate font-extrabold leading-tight ${(user(r.id)?.name.length ?? 0) > 12 ? "text-3xl" : "text-4xl"}`}>{user(r.id)?.name}</span>
-                <span className="flex h-9 items-center gap-3 whitespace-nowrap text-xl font-extrabold">
+                <span className={`flex h-9 items-center gap-3 whitespace-nowrap font-extrabold leading-none ${live ? "text-[32px]" : "text-xl"}`}>
                   {profile && <KartIqDial value={profile.kartIq} size={44} />}
                   {!heat.noBets && <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span>}
                   {!heat.noBets && <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>}
@@ -420,7 +426,7 @@ function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; boar
               ) : (
                 <span className="flex shrink-0 items-center gap-2">
                   {profile && <KartIqDial value={profile.kartIq} size={44} />}
-                  {lines.map((l) => <span key={l} className={`w-28 text-center font-display text-3xl ${tone[l]}`}>{h.racers.find((r) => r.id === id)?.lines[l].odds}</span>)}
+                  {lines.map((l) => <span key={l} className={`w-28 text-center font-display text-3xl ${tone[l]} ${live ? "opacity-70" : ""}`}>{h.racers.find((r) => r.id === id)?.lines[l].odds}</span>)}
                 </span>
               )}
             </div>

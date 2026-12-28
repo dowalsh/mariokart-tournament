@@ -113,7 +113,7 @@ No other bet types in the MVP. No long-range bets.
 
 ## 5. Lock, results and settlement
 
-- **Lock:** any approved user can tap Lock on an open heat, with a confirm step ("Lock betting on Heat E?"). Everyone sees "🔒 Locked by Tadhg". Marshals and admins can unlock.
+- **Lock:** any approved user can tap Lock on an open heat, with a confirm step ("Lock betting on Heat E?"). Everyone sees "🔒 Locked by Tadhg". On the TV the race gets the pulsing "● LIVE" label, its odds shrink and fade a little, and the money on each racer grows. Marshals and admins can unlock.
 - There's no automatic refund window. A missed lock is just a miss. Every bet and event is timestamped, and admins can void any individual bet, which refunds the whole stake.
 - **Result:** any approved user submits the finishing order by tapping the racers 1st to 4th. The heat becomes Tentative and shows who submitted it.
 - Other approved users can **Confirm** or **Contest** it. A contest is just a flag.
