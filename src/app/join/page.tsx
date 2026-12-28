@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import useSWR from "swr";
 import { Btn, LinkBtn, Loading } from "@/components/Btn";
 import { PhotoCapture } from "@/components/PhotoCapture";
@@ -11,13 +12,31 @@ import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import { euro } from "@/lib/format";
 import { plain, similarRacers } from "@/lib/names";
 
+/** Once Round 1 is drawn nobody new can race, so signing up is for betting only. */
+const LateNote = () => <p className="rounded-xl bg-card p-3 text-sm font-bold text-cyan">If you&apos;re late and want to race, talk to Dylan.</p>;
+
 type Entry = { id: string; name: string; claimed: boolean; years: number[] };
 
 export default function JoinPage() {
+  return (
+    <Suspense fallback={<Shell><Loading /></Shell>}>
+      <Join />
+    </Suspense>
+  );
+}
+
+/** /join?racer=<id> comes from "Claim this profile": that racer is already picked, before and after signing in. */
+function Join() {
+  const claim = useSearchParams().get("racer");
   const { data: me, isLoading } = useMe();
   const { data: board } = useBoard();
   const { clerk, fakeAuth } = useAuthMode();
-  if (isLoading || !me) return <Shell><Loading /></Shell>;
+  const drawn = !!board?.rounds.length;
+  if (isLoading || !me || !board) return <Shell><Loading /></Shell>;
+
+  const claiming = board?.racers.find((r) => r.id === claim);
+  const back = encodeURIComponent(claim ? `/join?racer=${encodeURIComponent(claim)}` : "/join");
+  const preEvent = board?.event.status === "PRE_EVENT";
 
   // Step 0: sign in (Clerk, or the local dev picker).
   if (!me.signedIn)
@@ -25,13 +44,15 @@ export default function JoinPage() {
       <Shell>
         <div className="flex flex-col gap-4 p-6">
           <h1 className="hud-title text-4xl">JOIN MK26</h1>
+          {claiming && !drawn && <p className="text-lg font-bold">You&apos;re joining as <span className="text-gold">{claiming.name}</span>.</p>}
           <p className="text-muted">
             Part of your entry goes to charity and the rest is yours to bet with.
           </p>
+          {drawn && <LateNote />}
           {clerk ? (
             <>
-              <LinkBtn href="/sign-up?redirect_url=/join" className="btn-gold">Create an account</LinkBtn>
-              <LinkBtn href="/sign-in?redirect_url=/join" className="btn-ghost">I already have one</LinkBtn>
+              <LinkBtn href={`/sign-up?redirect_url=${back}`} className="btn-gold">Create an account</LinkBtn>
+              <LinkBtn href={`/sign-in?redirect_url=${back}`} className="btn-ghost">I already have one</LinkBtn>
             </>
           ) : fakeAuth ? (
             <LinkBtn href="/dev" className="btn-gold">Dev sign-in</LinkBtn>
@@ -42,7 +63,7 @@ export default function JoinPage() {
       </Shell>
     );
 
-  if (!me.me) return <Shell><JoinForm accountName={me.accountName ?? null} /></Shell>;
+  if (!me.me) return <Shell><JoinForm accountName={me.accountName ?? null} drawn={drawn} claim={drawn ? null : claim} /></Shell>;
 
   const u = me.me.user;
   return (
@@ -52,7 +73,7 @@ export default function JoinPage() {
           <>
             <h1 className="hud-title text-4xl">YOU&apos;RE IN!</h1>
             <p className="text-muted">Your balance is {euro(u.balanceCents)}. Good luck.</p>
-            <LinkBtn href="/" className="btn-gold">Go racing</LinkBtn>
+            {preEvent ? <LinkBtn href="/racers" className="btn-gold">See the racers</LinkBtn> : <LinkBtn href="/" className="btn-gold">Go racing</LinkBtn>}
           </>
         ) : u.status === "REJECTED" ? (
           <>
@@ -73,7 +94,7 @@ export default function JoinPage() {
               <div className="font-display text-lg text-gold">WAITING FOR APPROVAL</div>
               <p className="text-sm text-muted">Once an admin sees your payment you&apos;ll get {euro(board?.event.signupBalanceCents ?? 1000)} to bet with. Browse away meanwhile.</p>
             </div>
-            <LinkBtn href="/" className="btn-ghost">Browse the races</LinkBtn>
+            {preEvent ? <LinkBtn href="/racers" className="btn-ghost">See the racers</LinkBtn> : <LinkBtn href="/" className="btn-ghost">Browse the races</LinkBtn>}
           </>
         )}
       </div>
@@ -81,9 +102,10 @@ export default function JoinPage() {
   );
 }
 
-function JoinForm({ accountName }: { accountName: string | null }) {
+function JoinForm({ accountName, drawn, claim }: { accountName: string | null; drawn: boolean; claim: string | null }) {
   const { data: list } = useSWR<Entry[]>("/api/racer-list");
-  const [racing, setRacing] = useState<boolean | null>(null);
+  const [choice, setRacing] = useState<boolean | null>(null);
+  const racing = drawn ? false : choice; // the draw can come out while they're filling this in
   const [entry, setEntry] = useState<Entry | null>(null);
   const [createNew, setCreateNew] = useState(false);
   const [name, setName] = useState(accountName ?? "");
@@ -91,6 +113,15 @@ function JoinForm({ accountName }: { accountName: string | null }) {
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState(false);
+  const claimed = list?.find((e) => e.id === claim);
+  useEffect(() => {
+    if (!claimed) return;
+    setRacing(true);
+    setEntry(claimed);
+    setSearch(claimed.name);
+    // Once, when the list is in: a later refresh of it must not undo what they've picked since.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claimed?.id]);
   const ready = racing === false ? !!name.trim() : racing && (entry || (createNew && name.trim()));
   // With a name on the Clerk account there's nothing to type: it's used as is.
   const askName = !accountName;
@@ -118,7 +149,7 @@ function JoinForm({ accountName }: { accountName: string | null }) {
     setBusy(true);
     try {
       await act("join", {
-        input: { displayName: entry?.name ?? name, isRacer: !!racing, racerListEntryId: entry?.id ?? null, photoData: photo },
+        input: { displayName: (racing && entry?.name) || name, isRacer: !!racing, racerListEntryId: racing ? entry?.id ?? null : null, photoData: photo },
       });
       // The payment step replaces this form as soon as /api/me returns the new account.
       setJoined(true);
@@ -140,11 +171,20 @@ function JoinForm({ accountName }: { accountName: string | null }) {
   return (
     <div className="flex flex-col gap-5 p-6">
       {accountName && <p className="text-muted">Hi <b className="text-ink">{accountName}</b>!</p>}
-      <h1 className="hud-title text-4xl">RACING TONIGHT?</h1>
-      <div className="grid grid-cols-2 gap-3">
-        <Btn className={racing === true ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => setRacing(true)}>Yes, I&apos;m racing</Btn>
-        <Btn className={racing === false ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => { setRacing(false); setEntry(null); setCreateNew(false); }}>No, just betting</Btn>
-      </div>
+      {drawn ? (
+        <>
+          <h1 className="hud-title text-4xl">JOIN THE BETTING</h1>
+          <LateNote />
+        </>
+      ) : (
+        <>
+          <h1 className="hud-title text-4xl">RACING TONIGHT?</h1>
+          <div className="grid grid-cols-2 gap-3">
+            <Btn className={racing === true ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => setRacing(true)}>Yes, I&apos;m racing</Btn>
+            <Btn className={racing === false ? "btn-gold h-14" : "btn-ghost h-14"} onClick={() => { setRacing(false); setEntry(null); setCreateNew(false); }}>No, just betting</Btn>
+          </div>
+        </>
+      )}
 
       {racing === true && !createNew && (
         <div className="flex flex-col gap-2">
