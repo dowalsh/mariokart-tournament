@@ -20,3 +20,13 @@ export function iqLines(racers: { id: string; history: IqPoint[] }[]): { axis: (
     }),
   };
 }
+
+/** Moves label heights apart so none overlap, keeping their order and staying between top and bottom. */
+export function spread(ys: number[], gap: number, top: number, bottom: number): number[] {
+  const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]);
+  const out = ys.slice();
+  order.forEach((i, k) => { out[i] = Math.max(ys[i], k ? out[order[k - 1]] + gap : top); });
+  // Anything pushed past the bottom goes back up, taking the ones above it along.
+  order.slice().reverse().forEach((i, k, rev) => { out[i] = Math.min(out[i], k ? out[rev[k - 1]] - gap : bottom); });
+  return out;
+}
