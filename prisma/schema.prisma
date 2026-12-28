@@ -47,6 +47,7 @@ enum WiiSlot {
   UP_NEXT
   WII1
   WII2
+  WII3
   DONE
 }
 
@@ -112,6 +113,7 @@ model Event {
   trialTrack        String      @default("") // the track everyone does their time trial on; blank = not set
   wii1Name          String      @default("") // what people see WII1 called, e.g. "Big TV"; blank = "Wii 1"
   wii2Name          String      @default("")
+  wii3Name          String      @default("") // the "fun Wii": custom races, and early heats if the round uses it
   leaderboardBy     LeaderboardBy @default(BALANCE) // what the leaderboard and TV rank by
   tvSeconds         Int         @default(15) // how long each TV screen stays up
   testFrom          EventStatus? // set while a test run is on: the phase to go back to when it ends
@@ -304,6 +306,7 @@ model Round {
   number      Int         @unique
   status      RoundStatus @default(DRAFT)
   publishedAt DateTime?
+  wiis        WiiSlot[]   @default([WII1, WII2]) // the Wiis its heats load onto by themselves
   heats       Heat[]
 }
 
@@ -324,6 +327,7 @@ model Heat {
   openingQ   Float[]
   wiiSlot    WiiSlot   @default(NONE)
   wiiOrder   Int       @default(0)
+  forWii     WiiSlot?  // custom race waiting for this Wii only; null = the shared Up next queue
   lockedById String?
   lockedAt   DateTime?
   createdAt  DateTime  @default(now())

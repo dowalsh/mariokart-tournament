@@ -9,7 +9,7 @@ import { MAX_KART_IQ, parsePastCsv } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
 import { suggestOdds, trialPoints } from "./oddsReview";
 import { drawNext } from "./progression";
-import { raceName, raceNames, roundLabel } from "./raceName";
+import { raceName, raceNames, roundLabel, savedName } from "./raceName";
 import { loadRaceNamer } from "./raceNameDb";
 import * as L from "./lmsr";
 import { sameName, similarRacers } from "./names";
@@ -17,9 +17,9 @@ import { BRACKET, cut, drawSeeded, plan, formatTime, parseTime, standings } from
 import { beforeNight, canRace, TRACK_MAX } from "./phase";
 import { DRAW_USER, inDraw, racerLabel } from "./racing";
 import { CHOSEN_NAME_MAX, shownNames, tidyName } from "./shownName";
-import { WII_NAME_MAX, wiiNames } from "./wii";
+import { defaultWiis, isStale, isWii, pickWiis, WII_NAME_MAX, wiiNames, WIIS, type Wii } from "./wii";
 import { TV_SECONDS_MAX, TV_SECONDS_MIN } from "./tvScreens";
-import { COMMENT_MAX, MESSAGE_MAX } from "./format";
+import { byPlace, COMMENT_MAX, MESSAGE_MAX } from "./format";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -152,8 +152,10 @@ async function ratingsFor(tx: Tx, racerIds: string[]) {
   return racerIds.map((id) => iqs.get(id)?.rating ?? DEFAULT_RATING);
 }
 
+/** Custom races, except any that were called off (those keep their refunded bets, as drafts). */
+export const CUSTOM_RACE = { roundId: null, state: { not: "DRAFT" as const } };
 /** Heats in a round, or custom races, that count as live on the night. */
-export const LIVE_HEAT = { OR: [{ round: { status: "PUBLISHED" as const } }, { roundId: null }] };
+export const LIVE_HEAT = { OR: [{ round: { status: "PUBLISHED" as const } }, CUSTOM_RACE] };
 
 export function lineWins(line: BetLine, racerId: string, order: string[], through: number) {
   if (line === "WIN") return order[0] === racerId;
@@ -599,6 +601,7 @@ export async function updateSettings(
     stakeButtonsCents?: number[];
     wii1Name?: string;
     wii2Name?: string;
+    wii3Name?: string;
     leaderboardBy?: LeaderboardBy;
     trialTrack?: string;
     tvSeconds?: number;
@@ -612,7 +615,7 @@ export async function updateSettings(
   if (s.tvSeconds !== undefined && !(Number.isInteger(s.tvSeconds) && s.tvSeconds >= TV_SECONDS_MIN && s.tvSeconds <= TV_SECONDS_MAX))
     throw new ActionError(`Each TV screen can stay up for ${TV_SECONDS_MIN} to ${TV_SECONDS_MAX} seconds, in whole seconds.`);
   const data = { ...s };
-  for (const k of ["wii1Name", "wii2Name"] as const) {
+  for (const k of ["wii1Name", "wii2Name", "wii3Name"] as const) {
     if (data[k] === undefined) continue;
     data[k] = String(data[k]).trim();
     if (data[k].length > WII_NAME_MAX) throw new ActionError(`Wii names can be up to ${WII_NAME_MAX} characters.`);
@@ -622,7 +625,7 @@ export async function updateSettings(
   }
   return run(async (tx) => {
     const names = wiiNames(await tx.event.update({ where: { id: "default" }, data }));
-    if (names.WII1.toLowerCase() === names.WII2.toLowerCase()) throw new ActionError("Give the two Wiis different names.");
+    if (new Set(WIIS.map((s) => names[s].toLowerCase())).size < WIIS.length) throw new ActionError("Give each Wii a different name.");
     await timeline(tx, "settings", actor.id, null, s);
   });
 }
@@ -766,6 +769,7 @@ export async function setUpSuddenDeath(actor: User, name = "") {
     requireAllTimes(field);
     requireNotStarted(races);
     await refundRaces(tx, races, actor.id);
+    const before = await tx.round.findUnique({ where: { number: SD_ROUND } });
     await tx.heat.deleteMany({ where: { id: { in: races.map((h) => h.id) } } });
     await tx.round.deleteMany({ where: { number: SD_ROUND } });
     const drawn = plan(field.length);
@@ -773,6 +777,7 @@ export async function setUpSuddenDeath(actor: User, name = "") {
     await tx.round.create({
       data: {
         number: SD_ROUND,
+        wiis: before?.wiis ?? defaultWiis(SD_ROUND),
         heats: { create: groups.map((racerIds, k) => ({ number: k + 1, suddenDeath: true, through: drawn[k].through, track, racerIds, b: 10, state: "DRAFT" as const })) },
       },
     });
@@ -790,7 +795,7 @@ export async function reopenSuddenDeath(actor: User) {
     if (!round || round.status !== "PUBLISHED") throw new ActionError("Sudden death isn't published.", 409);
     requireNotStarted(round.heats);
     const refunded = await refundRaces(tx, round.heats, actor.id);
-    await tx.heat.updateMany({ where: { roundId: round.id }, data: { state: "DRAFT", wiiSlot: "NONE" } });
+    await tx.heat.updateMany({ where: { roundId: round.id }, data: { state: "DRAFT", wiiSlot: "NONE", forWii: null } });
     await tx.round.update({ where: { id: round.id }, data: { status: "DRAFT", publishedAt: null } });
     await fillWiis(tx);
     await timeline(tx, "reopen_sudden_death", actor.id, null, { refunded });
@@ -874,6 +879,7 @@ export async function draftRound(actor: User) {
     const round = await tx.round.create({
       data: {
         number,
+        wiis: draft?.wiis ?? defaultWiis(number), // a redraw keeps what was ticked
         heats: {
           create: groups.map((g, i) => ({ number: start + i, racerIds: g, b, state: "DRAFT" as const })),
         },
@@ -884,7 +890,7 @@ export async function draftRound(actor: User) {
   });
 }
 
-export async function saveDraft(actor: User, roundId: string, heats: { id: string; racerIds: string[]; b: number; through?: number; track?: string }[]) {
+export async function saveDraft(actor: User, roundId: string, heats: { id: string; racerIds: string[]; b: number; through?: number; track?: string }[], wiis?: string[]) {
   requireAdmin(actor);
   return run(async (tx) => {
     const round = await tx.round.findUnique({ where: { id: roundId }, include: { heats: true } });
@@ -902,6 +908,7 @@ export async function saveDraft(actor: User, roundId: string, heats: { id: strin
     for (const h of heats) {
       await tx.heat.update({ where: { id: h.id }, data: { racerIds: h.racerIds, b: h.b, ...(round.number === SD_ROUND ? { through: h.through, track: h.track === undefined ? undefined : trackName(h.track, "race") } : {}) } });
     }
+    if (wiis) await tx.round.update({ where: { id: roundId }, data: { wiis: chosenWiis(wiis) } });
     // Drop empty heats.
     await tx.heat.deleteMany({ where: { roundId, racerIds: { isEmpty: true } } });
   });
@@ -979,7 +986,7 @@ export async function cancelRound(actor: User, roundId: string) {
     await tx.result.deleteMany({ where: { heatId: { in: heatIds } } }); // the order stays in the timeline
     // A draft of the next round came from these results.
     await tx.round.deleteMany({ where: { number: { gt: round.number }, status: "DRAFT" } });
-    await tx.heat.updateMany({ where: { roundId }, data: { state: "DRAFT", wiiSlot: "NONE", wiiOrder: 0, lockedById: null, lockedAt: null } });
+    await tx.heat.updateMany({ where: { roundId }, data: { state: "DRAFT", wiiSlot: "NONE", forWii: null, wiiOrder: 0, lockedById: null, lockedAt: null } });
     await tx.round.update({ where: { id: roundId }, data: { status: "DRAFT", publishedAt: null } });
     // Nothing in the bracket any more, so it's time trials again until Round 1 is republished.
     if (round.number === 1) await tx.event.update({ where: { id: "default" }, data: { status: "SETUP" } });
@@ -1056,37 +1063,72 @@ export async function editPublishedHeat(actor: User, heatId: string, racerIds: s
 }
 
 // ---------- wiis ----------
-// Each Wii shows one heat. An approved heat stays on its Wii (results linger)
+// Each Wii shows one race. An approved race stays on its Wii (results linger)
 // until a marshal or admin taps Done. Then the next heat in the shared Up next
-// queue drops onto that Wii automatically. The queue is every published,
-// unapproved heat that isn't on a Wii, ordered by wiiOrder then heat number.
+// queue drops onto that Wii automatically, if the round uses that Wii. The queue
+// is every published, unapproved race that isn't on a Wii, by wiiOrder then heat number.
+//
+// A round uses the Wiis ticked for it (Round.wiis). A custom race can go on any
+// other Wii too, or wait for one (Heat.forWii). When it's done nothing else loads
+// there, so that Wii drops off the TV and the tabs, by itself after 2 minutes.
 
-const WIIS = ["WII1", "WII2"] as const;
+const QUEUED = { ...LIVE_HEAT, wiiSlot: { in: ["NONE" as const, "UP_NEXT" as const] }, NOT: { state: "APPROVED" as const } };
+const inOrder = <T extends { wiiOrder: number; number: number }>(heats: T[]) => heats.sort((a, b) => a.wiiOrder - b.wiiOrder || a.number - b.number);
 
+/** The shared queue. Races waiting for one particular Wii aren't in it. */
 export async function upNextQueue(tx: Tx | typeof prisma = prisma) {
-  const heats = await tx.heat.findMany({
-    where: { ...LIVE_HEAT, wiiSlot: { in: ["NONE", "UP_NEXT"] }, state: { not: "APPROVED" } },
-  });
-  return heats.sort((a, b) => a.wiiOrder - b.wiiOrder || a.number - b.number);
+  return inOrder(await tx.heat.findMany({ where: { ...QUEUED, forWii: null } }));
 }
 
-/** Put the next queued heat onto any Wii that has nothing on it. */
-async function fillWiis(tx: Tx) {
+/** The latest published round decides which Wiis load heats by themselves. */
+const currentRound = (tx: Tx | typeof prisma) => tx.round.findFirst({ where: { status: "PUBLISHED" }, orderBy: { number: "desc" } });
+export const wiisFor = (round: { wiis: string[] } | null | undefined): Wii[] => (round ? pickWiis(round.wiis) : defaultWiis(SD_ROUND));
+
+function chosenWiis(slots: string[]): Wii[] {
+  const wiis = pickWiis(Array.isArray(slots) ? slots : []);
+  if (!wiis.length) throw new ActionError("Tick at least one Wii.");
+  return wiis;
+}
+
+const onWii = (tx: Tx, slot: Wii) => tx.heat.findFirst({ where: { wiiSlot: slot } });
+const underWay = (h: { state: string } | null) => h?.state === "LOCKED" || h?.state === "TENTATIVE";
+const frontOfQueue = async (tx: Tx) => ((await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0) - 1;
+
+/** Load every empty Wii: a race waiting for that one first, then the shared queue if the round uses it. `skip`: just taken off, so not that one. */
+async function fillWiis(tx: Tx, skip?: string) {
+  const inUse = wiisFor(await currentRound(tx));
   for (const slot of WIIS) {
-    const busy = await tx.heat.findFirst({ where: { wiiSlot: slot } });
-    if (busy) continue;
-    const [next] = await upNextQueue(tx);
-    if (!next) return;
-    await tx.heat.update({ where: { id: next.id }, data: { wiiSlot: slot } });
+    if (await onWii(tx, slot)) continue;
+    const [waiting] = inOrder(await tx.heat.findMany({ where: { ...QUEUED, forWii: slot } }));
+    const next = waiting ?? (inUse.includes(slot) ? (await upNextQueue(tx)).find((h) => h.id !== skip) : undefined);
+    if (!next) continue;
+    await tx.heat.update({ where: { id: next.id }, data: { wiiSlot: slot, forWii: null } });
     await timeline(tx, "wii", null, next.id, { slot, auto: true });
   }
 }
 
-/** Marshal or admin clears a finished heat off a Wii; the next one loads. */
-export async function dismissWii(actor: User, slot: "WII1" | "WII2") {
-  requireMarshal(actor);
+/** Change which Wiis the current round uses. Heats that haven't started come off an unticked one; a race under way finishes there. */
+export async function setRoundWiis(actor: User, slots: string[]) {
+  requireAdmin(actor);
+  const wiis = chosenWiis(slots);
   return run(async (tx) => {
-    const heat = await tx.heat.findFirst({ where: { wiiSlot: slot } });
+    const round = await currentRound(tx);
+    if (!round) throw new ActionError("Publish a round first. You pick its Wiis when you do.", 409);
+    await tx.round.update({ where: { id: round.id }, data: { wiis } });
+    const off = await tx.heat.findMany({ where: { wiiSlot: { in: WIIS.filter((s) => !wiis.includes(s)) }, state: "OPEN", roundId: { not: null } } });
+    // Last one first, so they keep their order at the front.
+    for (const h of inOrder(off).reverse()) await tx.heat.update({ where: { id: h.id }, data: { wiiSlot: "NONE", wiiOrder: await frontOfQueue(tx) } });
+    await timeline(tx, "round_wiis", actor.id, null, { wiis });
+    await fillWiis(tx);
+  });
+}
+
+/** Marshal or admin clears a finished race off a Wii; the next one loads. */
+export async function dismissWii(actor: User, slot: Wii) {
+  requireMarshal(actor);
+  if (!isWii(slot)) throw new ActionError("Pick a Wii.");
+  return run(async (tx) => {
+    const heat = await onWii(tx, slot);
     if (!heat) throw new ActionError("Nothing on that Wii.");
     if (heat.state !== "APPROVED") throw new ActionError("Approve the result before clearing this Wii.");
     await tx.heat.update({ where: { id: heat.id }, data: { wiiSlot: "DONE" } });
@@ -1095,33 +1137,66 @@ export async function dismissWii(actor: User, slot: "WII1" | "WII2") {
   });
 }
 
-/** Put a heat on a Wii. Whatever was there goes back to the front of the queue (or Done if finished). */
-async function placeOnWii(tx: Tx, heatId: string, slot: "WII1" | "WII2") {
-  const prev = await tx.heat.findFirst({ where: { wiiSlot: slot, id: { not: heatId } } });
-  if (prev) {
-    const minOrder = (await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0;
-    await tx.heat.update({
-      where: { id: prev.id },
-      data: prev.state === "APPROVED" ? { wiiSlot: "DONE" } : { wiiSlot: "NONE", wiiOrder: minOrder - 1 },
-    });
-  }
-  await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot } });
+/** Results nobody cleared come off any Wii the round isn't using. Called when the board is read, as nothing else runs on a timer. */
+export async function clearStaleWiis() {
+  return run(async (tx) => {
+    const inUse = wiisFor(await currentRound(tx));
+    const done = await tx.heat.findMany({ where: { wiiSlot: { in: [...WIIS] }, state: "APPROVED" }, include: { results: { where: { superseded: false } } } });
+    const stale = done.filter((h) => isStale({ ...h, approvedAt: h.results[0]?.approvedAt ?? null }, inUse));
+    for (const h of stale) {
+      await tx.heat.update({ where: { id: h.id }, data: { wiiSlot: "DONE" } });
+      await timeline(tx, "wii_done", null, h.id, { slot: h.wiiSlot, auto: true });
+    }
+    if (stale.length) await fillWiis(tx);
+  });
 }
 
-/** Admin override: put a heat on a Wii, or back in the queue. */
+/**
+ * Put a queued race on a Wii. A race there that hasn't started goes back to the front of the queue
+ * (a custom race waits for the same Wii instead), and a finished one is done. One under way stays put.
+ */
+async function placeOnWii(tx: Tx, heatId: string, slot: Wii) {
+  const prev = await onWii(tx, slot);
+  if (prev?.state === "LOCKED") throw new ActionError("Race marked started. Unlock it first to swap it out.", 409);
+  if (prev?.state === "TENTATIVE") throw new ActionError("Race result is in. Approve it first to swap it out.", 409);
+  if (prev)
+    await tx.heat.update({
+      where: { id: prev.id },
+      data: prev.state === "APPROVED" ? { wiiSlot: "DONE" } : { wiiSlot: "NONE", wiiOrder: await frontOfQueue(tx), forWii: prev.roundId ? null : slot },
+    });
+  await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot, forWii: null } });
+}
+
+/**
+ * Admin override: put a race on any Wii, or back in the queue. A race that's already on a Wii
+ * trades places with whatever is on the other one, whatever state they're in, so a mix-up
+ * can always be put right.
+ */
 export async function setWii(actor: User, heatId: string, slot: WiiSlot) {
   requireAdmin(actor);
   return run(async (tx) => {
-    if (slot === "WII1" || slot === "WII2") {
-      await placeOnWii(tx, heatId, slot);
+    const heat = await tx.heat.findFirst({ where: { ...LIVE_HEAT, id: heatId } });
+    if (!heat) throw new ActionError("That race isn't on any more.", 409);
+    const from = isWii(heat.wiiSlot) ? heat.wiiSlot : null;
+    if (from === slot) return;
+    let skip: string | undefined;
+    if (isWii(slot)) {
+      if (from) {
+        const other = await onWii(tx, slot);
+        if (other) await tx.heat.update({ where: { id: other.id }, data: { wiiSlot: from } });
+        await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot } });
+      } else {
+        if (heat.state === "APPROVED") throw new ActionError("That race is finished.", 409);
+        await placeOnWii(tx, heatId, slot);
+      }
     } else if (slot === "UP_NEXT") {
-      const minOrder = (await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0;
-      await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: "NONE", wiiOrder: minOrder - 1 } });
-    } else {
-      await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: slot } });
-    }
+      if (underWay(heat)) throw new ActionError("That race has started. Unlock it first.", 409);
+      if (heat.state === "APPROVED") throw new ActionError("That race is finished.", 409);
+      await tx.heat.update({ where: { id: heatId }, data: { wiiSlot: "NONE", forWii: null, wiiOrder: await frontOfQueue(tx) } });
+      if (from) skip = heatId;
+    } else throw new ActionError("Pick a Wii or Up next.");
     await timeline(tx, "wii", actor.id, heatId, { slot });
-    await fillWiis(tx);
+    await fillWiis(tx, skip);
   });
 }
 
@@ -1130,19 +1205,16 @@ export async function setWii(actor: User, heatId: string, slot: WiiSlot) {
  * saw on that Wii (null if empty), so a stale screen can't push off another one.
  * A heat that is racing or waiting on its result can't be swapped out.
  */
-export async function swapHeatIn(actor: User, heatId: string, slot: "WII1" | "WII2", outHeatId: string | null) {
+export async function swapHeatIn(actor: User, heatId: string, slot: Wii, outHeatId: string | null) {
   requireMarshal(actor);
-  if (!WIIS.includes(slot)) throw new ActionError("Pick Wii 1 or Wii 2.");
+  if (!isWii(slot)) throw new ActionError("Pick a Wii.");
   return run(async (tx) => {
     const { status } = await getEvent(tx);
     const heat = await tx.heat.findFirst({ where: { ...LIVE_HEAT, id: heatId } });
     if (status === "NIGHT_OVER" || (heat && !canRace(status, heat))) throw new ActionError("Heats can only be swapped in while the night is on.");
     if (!heat || heat.state !== "OPEN") throw new ActionError("This heat isn't open.", 409);
-    if (heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2") throw new ActionError("This heat is already on a Wii.", 409);
-    const out = await tx.heat.findFirst({ where: { wiiSlot: slot } });
-    if ((out?.id ?? null) !== outHeatId) throw new ActionError("That Wii has just changed. Check it and try again.", 409);
-    if (out?.state === "LOCKED") throw new ActionError("Race marked started. Unlock it first to swap it out.", 409);
-    if (out?.state === "TENTATIVE") throw new ActionError("Race result is in. Approve it first to swap it out.", 409);
+    if (isWii(heat.wiiSlot)) throw new ActionError("This heat is already on a Wii.", 409);
+    if (((await onWii(tx, slot))?.id ?? null) !== outHeatId) throw new ActionError("That Wii has just changed. Check it and try again.", 409);
     await placeOnWii(tx, heatId, slot);
     await timeline(tx, "wii", actor.id, heatId, { slot, swappedOut: outHeatId });
   });
@@ -1161,37 +1233,52 @@ export async function moveInQueue(actor: User, heatId: string, dir: -1 | 1) {
   });
 }
 
-export async function swapWiis(actor: User) {
-  requireAdmin(actor);
-  return run(async (tx) => {
-    const w1 = await tx.heat.findFirst({ where: { wiiSlot: "WII1" } });
-    const w2 = await tx.heat.findFirst({ where: { wiiSlot: "WII2" } });
-    if (w1) await tx.heat.update({ where: { id: w1.id }, data: { wiiSlot: "WII2" } });
-    if (w2) await tx.heat.update({ where: { id: w2.id }, data: { wiiSlot: "WII1" } });
-    await timeline(tx, "wii_swap", actor.id, null, {});
-  });
-}
-
 // ---------- custom races ----------
 
+export type CustomRaceInput = {
+  label: string;
+  /** Racers on the list, or "new:0", "new:1"... for the ones in `newRacers`. */
+  racerIds: string[];
+  newRacers?: { name: string; oddsRating: number }[];
+  chances?: (number | null)[] | null;
+  noBets?: boolean;
+  b?: number;
+  place: Wii | "UP_NEXT";
+};
+
 /**
- * A race outside the bracket (tie-breaker, knockout, anything). It works like a
+ * A race outside the bracket (tie-breaker, knockout, anything), once Round 1 is out. It works like a
  * heat, but its result doesn't feed the bracket. `chances` are % chance of
- * winning per racer (any scale; blank = use ratings). `place` puts it on a Wii
- * now or at the front of Up next.
+ * winning per racer (any scale; blank = use ratings). `place` puts it on a Wii now, or next on it
+ * if a race there has started, or at the front of Up next.
  */
-export async function createCustomRace(
-  actor: User,
-  input: { label: string; racerIds: string[]; chances?: (number | null)[] | null; noBets?: boolean; b?: number; place: "WII1" | "WII2" | "UP_NEXT" },
-) {
+export async function createCustomRace(actor: User, input: CustomRaceInput) {
   requireAdmin(actor);
   const label = input.label.trim().slice(0, 40) || "Custom race";
-  const ids = input.racerIds;
-  if (ids.length < 2 || ids.length > 4 || new Set(ids).size !== ids.length)
+  if (input.racerIds.length < 2 || input.racerIds.length > 4 || new Set(input.racerIds).size !== input.racerIds.length)
     throw new ActionError("A race needs 2 to 4 different racers.");
+  const { place } = input;
+  if (!isWii(place) && place !== "UP_NEXT") throw new ActionError("Pick a Wii or Up next.");
   const b = input.b ?? 10;
   if (!(b >= 1 && b <= 200)) throw new ActionError("b must be between 1 and 200.");
   return run(async (tx) => {
+    const ev = await getEvent(tx);
+    if (beforeNight(ev.status)) throw new ActionError("Custom races open once Round 1 is published.", 409);
+    // One-off racers join the list for the odds and results, but not this year's draw.
+    const added = new Map<string, string>();
+    for (const [i, r] of (input.newRacers ?? []).entries()) {
+      const key = `new:${i}`;
+      if (!input.racerIds.includes(key)) continue;
+      const name = String(r.name ?? "").trim().slice(0, 40);
+      if (!name) throw new ActionError("Enter a name for the new racer.");
+      if (!isRating(r.oddsRating)) throw new ActionError(`An odds rating goes from 0 to ${MAX_KART_IQ}.`);
+      if (await tx.racerListEntry.findFirst({ where: { name: { equals: name, mode: "insensitive" } } }))
+        throw new ActionError(`${name} is on the racer list already. Pick them from the list, or use a fuller name.`, 409);
+      const e = await tx.racerListEntry.create({ data: { name, oddsRating: r.oddsRating } });
+      await timeline(tx, "add_racer", actor.id, null, { name });
+      added.set(key, e.id);
+    }
+    const ids = input.racerIds.map((id) => added.get(id) ?? id);
     if ((await tx.racerListEntry.count({ where: { id: { in: ids } } })) !== ids.length)
       throw new ActionError("Every racer must be on the racer list.");
     let weights = await ratingsFor(tx, ids);
@@ -1202,8 +1289,8 @@ export async function createCustomRace(
       weights = ch as number[]; // Plackett-Luce: win chance is proportional to weight
     }
     const q = L.openingQ(weights, b);
-    const ev = await getEvent(tx);
-    const minOrder = (await tx.heat.aggregate({ _min: { wiiOrder: true } }))._min.wiiOrder ?? 0;
+    const waits = isWii(place) && underWay(await onWii(tx, place));
+    const last = (await tx.heat.aggregate({ _max: { wiiOrder: true } }))._max.wiiOrder ?? 0;
     const heat = await tx.heat.create({
       data: {
         roundId: null,
@@ -1216,21 +1303,30 @@ export async function createCustomRace(
         openingQ: q,
         state: ev.status === "NIGHT_OVER" ? "LOCKED" : "OPEN",
         wiiSlot: "NONE",
-        wiiOrder: minOrder - 1,
+        wiiOrder: waits ? last + 1 : await frontOfQueue(tx),
+        forWii: waits ? place : null,
       },
     });
     await timeline(tx, "custom_race", actor.id, heat.id, { label, noBets: !!input.noBets });
-    if (input.place === "WII1" || input.place === "WII2") {
-      const prev = await tx.heat.findFirst({ where: { wiiSlot: input.place } });
-      if (prev)
-        await tx.heat.update({
-          where: { id: prev.id },
-          data: prev.state === "APPROVED" ? { wiiSlot: "DONE" } : { wiiSlot: "NONE", wiiOrder: minOrder - 2 },
-        });
-      await tx.heat.update({ where: { id: heat.id }, data: { wiiSlot: input.place } });
-    }
+    if (isWii(place) && !waits) await placeOnWii(tx, heat.id, place);
     await fillWiis(tx);
-    return heat;
+    return { ...heat, waits };
+  });
+}
+
+/** A custom race that isn't happening: every bet is refunded in full and it comes off its Wii. */
+export async function callOffRace(actor: User, heatId: string) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    const heat = await tx.heat.findFirst({ where: { ...CUSTOM_RACE, id: heatId } });
+    if (!heat) throw new ActionError("Only custom races can be called off.", 409);
+    if (heat.state === "APPROVED") throw new ActionError("That race is finished. Edit its result instead.", 409);
+    const refunded = await refundRaces(tx, [heat], actor.id);
+    await tx.result.deleteMany({ where: { heatId } });
+    await tx.heat.update({ where: { id: heatId }, data: { state: "DRAFT", wiiSlot: "NONE", forWii: null, lockedById: null, lockedAt: null } });
+    await timeline(tx, "call_off", actor.id, null, { label: savedName(heat.label), refunded, heatIds: [heatId] });
+    await fillWiis(tx);
+    return { refunded };
   });
 }
 
@@ -1269,7 +1365,7 @@ export async function placeBet(
     const mine = user.racerListEntryId;
     if (mine && heat.racerIds.includes(mine)) {
       if (input.racerId !== mine || input.line === "ELIMINATED")
-        throw new ActionError(`You're racing in this one: you can only back yourself ${(await loadRaceNamer(tx))(heat) === "Final" ? "for 1st or 1st/2nd" : `to Win${heat.through === 1 ? "" : " or Progress"}`}.`);
+        throw new ActionError(`You're racing in this one: you can only back yourself ${byPlace((await loadRaceNamer(tx))(heat)) ? "for 1st or 1st/2nd" : `to Win${heat.through === 1 ? "" : " or Progress"}`}.`);
     }
     const idx = L.bundle(heat.racerIds.length, r, input.line, heat.through);
     const qt = L.quote(heat.q, heat.b, idx, stakeCents, ev.feeBps);

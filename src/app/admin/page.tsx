@@ -17,7 +17,7 @@ import { nextUp, type Place } from "@/lib/nextUp";
 import { beforeNight, inFinal, PHASE, TRACK_MAX } from "@/lib/phase";
 import type { PublicState } from "@/lib/state";
 import { TV_SECONDS_MAX, TV_SECONDS_MIN } from "@/lib/tvScreens";
-import { WII_NAME_MAX } from "@/lib/wii";
+import { WII_NAME_MAX, type Wii } from "@/lib/wii";
 
 // Most admin controls sit where they're used (profiles, heats, bets, the bracket). This panel is
 // what's waiting on you, plus the same controls in one place. See components/Staff.tsx.
@@ -85,7 +85,7 @@ function NextUpHint({ data, board, go }: { data: Admin; board: PublicState; go: 
   const next = nextUp({
     status: data.event.status, trialTrack: data.event.trialTrack,
     trial: { missing: t.missing, timed: t.rows.length - t.missing, suddenDeathRaces: t.cut.races },
-    suddenDeath: data.suddenDeath, rounds: data.rounds, races: board.heats, queued: board.upNext.length, wiiNames: board.event.wiiNames,
+    suddenDeath: data.suddenDeath, rounds: data.rounds, races: board.heats, queued: board.upNext.length, wiis: board.event.wiis, wiiNames: board.event.wiiNames,
   });
   if (!next) return null;
   const box = "mb-3 flex w-full items-center gap-3 rounded-2xl border-2 border-violet bg-violet/10 p-4 text-left";
@@ -114,7 +114,7 @@ function RacesTab({ data, board }: { data: Admin; board: PublicState }) {
       {(!inFinal(board) || board.upNext.length > 0) && (
         <Card title={`${inFinal(board) ? "Waiting for a Wii" : "Up next"} (${board.upNext.length})`}><QueueEditor board={board} /></Card>
       )}
-      <FoldCard title="Custom race (tie-breaker, knockout, anything)"><CustomRace data={data} names={board.event.wiiNames} /></FoldCard>
+      {!beforeNight(board.event.status) && <FoldCard title="Custom race (tie-breaker, knockout, anything)"><CustomRace data={data} board={board} /></FoldCard>}
       {published.map((r) => (
         <FoldCard key={r.id} title={r.label === "Final" ? "Final" : `${r.label}${r.label.endsWith("s") ? "" : " heats"}`}>
           {r.heats.map((h) => (
@@ -308,6 +308,8 @@ function TimelineTab({ data, board }: { data: Admin; board: PublicState }) {
       case "result_submitted": case "result_approved": case "result_edited":
         return `${t.type.replace("result_", "Result ")}: ${(p.order ?? []).map(racerName).join(", ")}${p.house != null ? ` · house ${euro(p.house)}` : ""}`;
       case "cancel_round": return `${p.label} cancelled: ${p.refunded} bets refunded${p.raced ? `, ${p.raced} results thrown away` : ""}`;
+      case "call_off": return `${p.label} called off: ${p.refunded} bets refunded`;
+      case "round_wiis": return `Wiis for the round: ${p.wiis?.map((w: Wii) => board.event.wiiNames[w]).join(", ")}`;
       case "topup": return `Top-up ${euro(p.amountCents)} to ${name(p.userId)}`;
       case "adjustment": return `Adjustment ${euro(p.amountCents)} to ${p.userId ? name(p.userId) : "charity"}: ${p.note}`;
       case "approve_signup": case "reject_signup": case "set_role": case "match_racer": case "set_racer": case "paid":
@@ -356,6 +358,7 @@ function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
     stakes: ev.stakeButtonsCents.map((c) => (c / 100).toString()),
     wii1Name: ev.wii1Name,
     wii2Name: ev.wii2Name,
+    wii3Name: ev.wii3Name,
     leaderboardBy: ev.leaderboardBy,
     trialTrack: ev.trialTrack,
     tvSeconds: ev.tvSeconds.toString(),
@@ -378,9 +381,10 @@ function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
         </div>
         <div>
           <span className="label">WII NAMES (WHAT EVERYONE SEES, E.G. BIG TV)</span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <input aria-label="Name for Wii 1" className="input" placeholder="Wii 1" maxLength={WII_NAME_MAX} value={s.wii1Name} onChange={(e) => setS({ ...s, wii1Name: e.target.value })} />
             <input aria-label="Name for Wii 2" className="input" placeholder="Wii 2" maxLength={WII_NAME_MAX} value={s.wii2Name} onChange={(e) => setS({ ...s, wii2Name: e.target.value })} />
+            <input aria-label="Name for Wii 3" className="input" placeholder="Wii 3" maxLength={WII_NAME_MAX} value={s.wii3Name} onChange={(e) => setS({ ...s, wii3Name: e.target.value })} />
           </div>
         </div>
         <div>
@@ -416,6 +420,7 @@ function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
                     stakeButtonsCents: s.stakes.map(toCents),
                     wii1Name: s.wii1Name,
                     wii2Name: s.wii2Name,
+                    wii3Name: s.wii3Name,
                     leaderboardBy: s.leaderboardBy,
                     trialTrack: s.trialTrack,
                     tvSeconds: Number(s.tvSeconds),

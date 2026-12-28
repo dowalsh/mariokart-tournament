@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useBoard, useMe } from "@/lib/client";
 import { myRace } from "@/lib/myRace";
 import { inFinal } from "@/lib/phase";
+import { WIIS } from "@/lib/wii";
 
 /** Tells a racer their race is coming. Tapping it opens that Wii on the Racing page. */
 export function RaceBanner() {
@@ -10,7 +11,7 @@ export function RaceBanner() {
   const { data: me } = useMe();
   const race = board && myRace(board, me?.me?.user.racerId);
   if (!race) return null;
-  const n = race.wii === "WII1" ? 1 : 2;
+  const n = WIIS.indexOf(race.wii) + 1;
   const name = board.event.wiiNames[race.wii];
   const now = race.kind === "now";
   return (

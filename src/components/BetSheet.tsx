@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { act, ApiError, type MeData } from "@/lib/client";
-import { euro, lineLabel, MESSAGE_MAX } from "@/lib/format";
+import { byPlace, euro, lineLabel, MESSAGE_MAX } from "@/lib/format";
 import { racerColor } from "@/lib/racerColors";
 import * as L from "@/lib/lmsr";
 import type { PublicState } from "@/lib/state";
@@ -43,7 +43,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
       const bet = await act<{ quotedPayoutCents: number }>("bet", {
         input: { heatId: heat.id, racerId: pick.racerId, line: pick.line, stake: chosen.allIn ? "ALL_IN" : chosen.cents, seenPayoutCents: seen, message },
       });
-      toast.ok(`Bet placed: ${euro(chosen.cents)} pays ${euro(bet.quotedPayoutCents)} if ${racer?.name} ${(heat.label === "Final" ? FINAL_LANDS : LANDS)[pick.line]}`);
+      toast.ok(`Bet placed: ${euro(chosen.cents)} pays ${euro(bet.quotedPayoutCents)} if ${racer?.name} ${(byPlace(heat.label) ? FINAL_LANDS : LANDS)[pick.line]}`);
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.data.priceMoved) setMoved(e.data.payoutCents as number);
@@ -60,7 +60,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
     const shown = q ?? L.quote(heat.q, heat.b, idx, stakeCents, fee);
     return (
       <Sheet key="info" open onClose={() => setInfo(false)} title="How the odds work">
-        <OddsInfo odds={L.stakeOdds(shown.payoutCents, shown.netCents)} stakeCents={stakeCents} payoutCents={shown.payoutCents} racer={racer?.name ?? "this racer"} line={pick.line} final={heat.label === "Final"} feeBps={fee} />
+        <OddsInfo odds={L.stakeOdds(shown.payoutCents, shown.netCents)} stakeCents={stakeCents} payoutCents={shown.payoutCents} racer={racer?.name ?? "this racer"} line={pick.line} final={byPlace(heat.label)} feeBps={fee} />
       </Sheet>
     );
   }
@@ -72,7 +72,7 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         <div className="flex-1">
           <div className="text-lg font-extrabold">{racer?.name}</div>
           <div className="text-sm text-muted">
-            {lineLabel(pick.line, heat.label)} · {heat.label}
+            {lineLabel(pick.line, heat.label, heat.racers.length)} · {heat.label}
           </div>
         </div>
         {/* The odds from the board, which are for €5. */}

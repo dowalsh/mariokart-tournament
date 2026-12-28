@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nextUp } from "./nextUp";
 
 type N = Parameters<typeof nextUp>[0];
-const base: N = { status: "SETUP", trialTrack: "Rainbow Road", trial: { missing: 0, timed: 36, suddenDeathRaces: 2 }, suddenDeath: null, rounds: [], races: [], queued: 0, wiiNames: { WII1: "Big TV", WII2: "Wii 2" } };
+const base: N = { status: "SETUP", trialTrack: "Rainbow Road", trial: { missing: 0, timed: 36, suddenDeathRaces: 2 }, suddenDeath: null, rounds: [], races: [], queued: 0, wiis: ["WII1", "WII2"], wiiNames: { WII1: "Big TV", WII2: "Wii 2", WII3: "Fun Wii" } };
 const round = (number: number, count: number, state: string, status = "PUBLISHED") => ({
   number, status, label: ["Sudden death", "Round 1", "Quarter-finals", "Semi-finals", "Final"][number],
   heats: Array.from({ length: count }, (_, i) => ({ id: `${number}-${i}`, number: i + 1, state })),
@@ -33,6 +33,8 @@ describe("next up", () => {
   it("puts results, then an empty Wii, first", () => {
     const done = { id: "a", label: "Heat A", state: "APPROVED", wiiSlot: "WII1" };
     const rounds = [round(1, 8, "OPEN")];
+    // A finished custom race on a Wii the round isn't using won't load the next heat.
+    expect(text({ status: "LIVE", rounds, queued: 4, races: [{ ...done, wiiSlot: "WII3" }] })).not.toContain("Fun Wii");
     expect(text({ status: "LIVE", rounds, queued: 4, races: [done, { id: "b", label: "Heat B", state: "TENTATIVE", wiiSlot: "WII2" }] })).toBe("Approve the Heat B result");
     expect(text({ status: "LIVE", rounds, queued: 4, races: [done] })).toBe("Load the next race on Big TV");
     expect(text({ status: "LIVE", rounds, queued: 0, races: [done] })).toBe("Waiting on 8 races");

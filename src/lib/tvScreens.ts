@@ -1,7 +1,8 @@
 // Which screens the TV takes turns showing once the heats are out. Nobody can scroll or click it.
 import type { PublicState } from "./state";
+import { WIIS, type Wii } from "./wii";
 
-export type TvScreen = "WII1" | "WII2" | "BRACKET" | "FINALE" | "COMMENTS";
+export type TvScreen = Wii | "BRACKET" | "FINALE" | "COMMENTS";
 type Board = {
   event: Pick<PublicState["event"], "status">;
   champion: string | null;
@@ -11,7 +12,7 @@ type Board = {
 /** `comments`: someone has commented on the night or donated, so there's something to show. */
 export function tvScreens(board: Board, comments = false): TvScreen[] {
   if (board.event.status === "NIGHT_OVER") return comments ? ["FINALE", "COMMENTS"] : ["FINALE"];
-  const wiis = (["WII1", "WII2"] as const).filter((s) => board.heats.some((h) => h.wiiSlot === s));
+  const wiis = WIIS.filter((s) => board.heats.some((h) => h.wiiSlot === s));
   // Between rounds the bracket is on its own: it shows who's through, then the next line-up.
   return [...wiis, board.champion ? "FINALE" : "BRACKET"];
 }

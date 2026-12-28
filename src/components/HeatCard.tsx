@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { act, ApiError, useRacers, type MeData } from "@/lib/client";
 import { BETTING_OPENS, canRace } from "@/lib/phase";
-import { euro, lineLabel, ordinal } from "@/lib/format";
+import { byPlace, euro, lineLabel, ordinal } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
@@ -11,12 +11,14 @@ import { HeatThread } from "./FeedList";
 import { KartIqTip } from "./KartIqTip";
 import { MatchupAnalysis } from "./MatchupAnalysis";
 import { MoneyTotal, rankColor } from "./HeatSummary";
+import { CallOff } from "./admin/Races";
 import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
 import { StaffBox, useAdminData } from "./Staff";
 import { raceKicker } from "@/lib/raceName";
 import { racerColor } from "@/lib/racerColors";
 import { openLines } from "@/lib/lmsr";
+import { isWii } from "@/lib/wii";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
 import { AvatarLink, byOdds, Confirm, NameLink, StateBadge } from "./ui";
@@ -48,7 +50,8 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   const [pick, setPick] = useState<BetPick | null>(null);
   const [confirmLock, setConfirmLock] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
-  const onWii = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2";
+  const onWii = isWii(heat.wiiSlot);
+  const placed = byPlace(heat.label); // the final or a custom race: nobody goes through
   const [resultOpen, setResultOpen] = useState<null | "submit" | "edit">(null);
   const [busy, setBusy] = useState(false);
   const { data: adminData } = useAdminData();
@@ -74,14 +77,16 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
     setPick({ heat, racerId, line });
   }
 
-  const slot = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? heat.wiiSlot : null;
-  const canEdit = admin && (heat.state === "APPROVED" || heat.state === "OPEN" || heat.state === "LOCKED");
+  const slot = isWii(heat.wiiSlot) ? heat.wiiSlot : null;
+  // Finished: does another race load on this Wii?
+  const more = !!slot && (board.heats.some((h) => h.forWii === slot && !isWii(h.wiiSlot)) || (board.event.wiis.includes(slot) && board.upNext.length > 0));
+  const canEdit = admin && (heat.state === "APPROVED" || heat.state === "OPEN" || heat.state === "LOCKED" || (heat.custom && !heat.suddenDeath));
   const open = openLines(heat.racers.length, heat.through);
   const { through } = heat;
   const lines: Line[] = through === 1 ? open : ["WIN", "PROGRESS", "ELIMINATED"];
   const marshalTools = !marshal ? [] : [
     heat.state === "OPEN" && !onWii && approved && !nightOver && !preRace && (
-      <Btn key="swap" className="btn-staff w-full" onClick={() => setSwapOpen(true)}>Swap this heat in now</Btn>
+      <Btn key="swap" className="btn-staff w-full" onClick={() => setSwapOpen(true)}>{heat.custom ? "Swap this race in now" : "Swap this heat in now"}</Btn>
     ),
     heat.state === "LOCKED" && !nightOver && (
       <Btn key="unlock" className="btn-staff-ghost w-full" disabled={busy} onClick={() => run("unlock", { heatId: heat.id }, "Unlocked")}>{heat.noBets ? "Unlock race" : "Unlock betting"}</Btn>
@@ -90,7 +95,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
       <Btn key="approve" className="btn-staff w-full" disabled={busy} onClick={() => run("approveResult", { heatId: heat.id }, "Approved and settled")}>Approve result</Btn>
     ),
     heat.state === "APPROVED" && slot && (
-      <Btn key="done" className="btn-staff w-full" disabled={busy} onClick={() => run("dismissWii", { slot }, `${board.event.wiiNames[slot]} cleared, next heat loaded`)}>Done · load the next heat</Btn>
+      <Btn key="done" className="btn-staff w-full" disabled={busy} onClick={() => run("dismissWii", { slot }, `${board.event.wiiNames[slot]} cleared${more ? ", next race loaded" : ""}`)}>{more ? "Done · load the next race" : `Done · clear ${board.event.wiiNames[slot]}`}</Btn>
     ),
   ].filter(Boolean);
 
@@ -130,7 +135,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
               const profile = profiles?.find((p) => p.id === r.id);
               return (
                 <div key={r.id}>
-                  {i === through && heat.label !== "Final" && (
+                  {i === through && !placed && (
                     <div className="mb-1 flex items-center gap-2 px-1 leading-none">
                       <div className="flex-1 border-t-[3px] border-dashed border-gold" />
                       <span className="text-[10px] font-extrabold tracking-[0.12em] text-gold">{through === 1 ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
@@ -138,7 +143,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                     </div>
                   )}
                   {/* One line per racer, so the title and all four fit on a phone without scrolling. */}
-                  <div className={`grid grid-cols-[minmax(0,1.15fr)_minmax(0,1.95fr)_34px] items-center gap-1.5 rounded-xl p-1 pl-2 ${mine ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
+                  <div className={`grid ${heat.noBets ? "" : "grid-cols-[minmax(0,1.15fr)_minmax(0,1.95fr)_34px]"} items-center gap-1.5 rounded-xl p-1 pl-2 ${mine ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
                     <div className="flex min-w-0 flex-col">
                       <NameLink user={u} className={`truncate font-extrabold leading-[18px] ${(u?.name.length ?? 0) > 12 ? "text-xs" : "text-sm"} ${mine ? "text-pinksoft" : ""}`} />
                       <div className="mt-0.5 flex h-[30px] items-center gap-1.5">
@@ -146,7 +151,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                         {profile && <KartIqTip value={profile.kartIq} />}
                       </div>
                     </div>
-                    <div className={`grid gap-1 ${through === 1 ? "grid-cols-2" : "grid-cols-3"}`}>
+                    {!heat.noBets && <div className={`grid gap-1 ${through === 1 ? "grid-cols-2" : "grid-cols-3"}`}>
                       {lines.map((line) => {
                         const L = r.lines[line];
                         const blockedOwnGp = racingHere && (r.id !== myRacer || line === "ELIMINATED");
@@ -159,17 +164,17 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                             key={line}
                             disabled={disabled}
                             onClick={() => tapBet(r.id, line)}
-                            aria-label={`${lineLabel(line, heat.label)} ${u?.name}: ${L.odds}, €5 pays ${euro(L.pays5Cents)}`}
+                            aria-label={`${lineLabel(line, heat.label, heat.racers.length)} ${u?.name}: ${L.odds}, €5 pays ${euro(L.pays5Cents)}`}
                             className={`flex h-[50px] min-w-0 flex-col items-center justify-center gap-px rounded-[10px] ${style}`}
                           >
-                            <span className={`text-[9px] font-extrabold ${line === "ELIMINATED" ? "text-hot" : ""}`}>{heat.label === "Final" ? lineLabel(line, heat.label) : line === "ELIMINATED" ? "ELIM." : line}</span>
+                            <span className={`text-[9px] font-extrabold ${line === "ELIMINATED" ? "text-hot" : ""}`}>{placed ? lineLabel(line, heat.label, heat.racers.length) : line === "ELIMINATED" ? "ELIM." : line}</span>
                             <span className="font-display text-base leading-none">{L.odds}</span>
                             <span className="text-[11px] font-bold">{euro(L.pays5Cents)}</span>
                           </Btn>
                         );
                       })}
-                    </div>
-                    <MoneyOn plus={r.plusCents} minus={r.minusCents} />
+                    </div>}
+                    {!heat.noBets && <MoneyOn plus={r.plusCents} minus={r.minusCents} />}
                   </div>
                 </div>
               );
@@ -182,8 +187,8 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
           {preRace && (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">{BETTING_OPENS}.</p>
           )}
-          {racingHere && heat.state === "OPEN" && (
-            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this one: you can only back yourself {heat.label === "Final" ? "for 1st or 1st/2nd" : `to Win${through === 1 ? "" : " or Progress"}`}.</p>
+          {racingHere && heat.state === "OPEN" && !heat.noBets && (
+            <p className="px-4 pt-2 text-xs font-bold text-pinksoft">You&apos;re racing in this one: you can only back yourself {placed ? (open.includes("PROGRESS") ? "for 1st or 1st/2nd" : "for 1st") : `to Win${through === 1 ? "" : " or Progress"}`}.</p>
           )}
         </>
       )}
@@ -209,12 +214,13 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
         )}
         {marshalTools.length > 0 && <StaffBox role="MARSHAL"><div className="flex flex-col gap-2">{marshalTools}</div></StaffBox>}
         {canEdit && (
-          <StaffBox role="ADMIN" title="Edit this heat" fold>
+          <StaffBox role="ADMIN" title={heat.custom && !heat.suddenDeath ? "Edit this race" : "Edit this heat"} fold>
             {heat.state === "APPROVED" ? (
               <Btn className="btn-staff w-full" onClick={() => setResultOpen("edit")}>Edit the approved result</Btn>
             ) : (
-              adminData && <EditRacers key={heat.racers.map((r) => r.id).join()} heatId={heat.id} racerIds={heat.racers.map((r) => r.id)} data={adminData} />
+              adminData && heat.state !== "TENTATIVE" && <EditRacers key={heat.racers.map((r) => r.id).join()} heatId={heat.id} racerIds={heat.racers.map((r) => r.id)} data={adminData} />
             )}
+            {!heat.suddenDeath && heat.custom && heat.state !== "APPROVED" && <div className="mt-4 border-t border-line pt-4"><CallOff heat={heat} /></div>}
           </StaffBox>
         )}
       </div>
@@ -253,7 +259,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
         <div className="rounded-lg bg-gold px-3 py-1 text-center font-display text-sm italic tracking-wider text-bg">TENTATIVE</div>
       )}
       {r.order.map((id, i) => (
-        <div key={id} className={`grid grid-cols-[38px_30px_minmax(0,1fr)] items-center gap-2 rounded-xl p-2 ${i < heat.through ? "bg-cardhi" : "bg-card"}`}>
+        <div key={id} className={`grid grid-cols-[38px_30px_minmax(0,1fr)] items-center gap-2 rounded-xl p-2 ${i < (heat.custom && !heat.suddenDeath ? 1 : heat.through) ? "bg-cardhi" : "bg-card"}`}>
           <span className={`text-center font-display text-2xl italic leading-none ${rankColor[i]}`}>
             {i + 1}
             <span className="text-[11px]">{ordinal(i + 1).slice(-2).toUpperCase()}</span>
@@ -286,7 +292,7 @@ function ResultView({ heat, board }: { heat: HeatView; board: PublicState }) {
             {r.payouts.map((p) => (
               <li key={p.betId} className="flex justify-between gap-2">
                 <span className="truncate">
-                  <NameLink user={user(p.userId)} className="font-bold" /> · {lineLabel(p.line as Line, heat.label)} {p.racerName} ({euro(p.stakeCents)})
+                  <NameLink user={user(p.userId)} className="font-bold" /> · {lineLabel(p.line as Line, heat.label, heat.racers.length)} {p.racerName} ({euro(p.stakeCents)})
                 </span>
                 <span className="font-display text-go">{euro(p.payoutCents)}</span>
               </li>

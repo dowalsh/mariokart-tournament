@@ -3,6 +3,7 @@ import { canRace } from "@/lib/phase";
 import { euro } from "@/lib/format";
 import { raceKicker } from "@/lib/raceName";
 import type { PublicState } from "@/lib/state";
+import { isWii } from "@/lib/wii";
 import type { HeatView } from "./HeatCard";
 import { Avatar, StateBadge, FoldArrow } from "./ui";
 
@@ -23,7 +24,7 @@ export function MoneyTotal({ heat }: { heat: HeatView }) {
 /** The top of a race on the ALL tab: who's racing (in finishing order once it's final) and how much money is on it.
  *  Open, the line-up is in the card below, so it goes from here. The rest stays put, so a second tap on the triangle folds it. */
 export function HeatSummary({ heat, board, myRacerId, open, onToggle }: { heat: HeatView; board: PublicState; myRacerId?: string | null; open: boolean; onToggle: () => void }) {
-  const wii = heat.wiiSlot === "WII1" || heat.wiiSlot === "WII2" ? board.event.wiiNames[heat.wiiSlot] : null;
+  const wii = isWii(heat.wiiSlot) ? board.event.wiiNames[heat.wiiSlot] : null;
   const order = heat.state === "APPROVED" ? heat.result?.order : undefined;
   return (
     <button type="button" aria-expanded={open} onClick={onToggle} className="mx-3 flex flex-col gap-2.5 rounded-2xl bg-panel p-3 text-left">

@@ -35,9 +35,14 @@ export const MESSAGE_MAX = 80;
 export const COMMENT_MAX = 500;
 
 const LINE_LABEL = { WIN: "Win", PROGRESS: "Progress", ELIMINATED: "Eliminated" } as const;
-/** Nobody goes through from the final, so its bets are named by where the racer finishes. */
+/** Nobody goes through from the final or a custom race, so their bets are named by where the racer finishes. */
 const FINAL_LINE_LABEL = { WIN: "1st", PROGRESS: "1st/2nd", ELIMINATED: "3rd/4th" } as const;
 
-/** What a bet is called on the race with this name. */
-export const lineLabel = (line: keyof typeof LINE_LABEL, race: string | undefined): string =>
-  (race === "Final" ? FINAL_LINE_LABEL : LINE_LABEL)[line];
+/** Races people go through from: heats, QFs, SFs and sudden death, by the names in lib/raceName.ts. */
+const GOES_THROUGH = /^((Round \d+ heat|Heat|QF|SF) [A-Z]|Sudden death( [A-Z])?)$/;
+/** The final and custom races are only about where you finish: nobody goes through. */
+export const byPlace = (race: string | undefined) => race !== undefined && !GOES_THROUGH.test(race);
+
+/** What a bet is called on the race with this name. `racers`: how many are in it, if you know. */
+export const lineLabel = (line: keyof typeof LINE_LABEL, race: string | undefined, racers = 4): string =>
+  !byPlace(race) ? LINE_LABEL[line] : line === "ELIMINATED" && racers === 3 ? "3rd" : FINAL_LINE_LABEL[line];

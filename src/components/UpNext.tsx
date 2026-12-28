@@ -23,7 +23,7 @@ export function UpNext({ board, count = 2, big }: { board: PublicState; count?: 
           <div key={h.id} className={`rounded-xl bg-card ${big ? "px-3 py-2" : "px-3 py-2"}`}>
             <div className="flex items-center justify-between">
               <span className={`font-display text-gold ${big ? "text-lg" : "text-sm"}`}>{big && <span className="mr-2 font-sans text-[13px] font-extrabold tracking-[0.12em] text-cyan">UP NEXT</span>}{h.label.toUpperCase()}</span>
-              <StateBadge state={h.state} lockedBy={h.lockedBy} />
+              <StateBadge state={h.state} lockedBy={h.lockedBy} noBets={h.noBets} />
             </div>
             <p className={`${big ? "text-[15px] leading-snug" : "text-xs"} text-muted`}>{h.racers.map((r) => name(r.id)).join(" · ")}</p>
           </div>

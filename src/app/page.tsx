@@ -13,13 +13,15 @@ import { UpNext } from "@/components/UpNext";
 import { beforeNight, inFinal } from "@/lib/phase";
 import { useBoard, useMe } from "@/lib/client";
 import type { PublicState } from "@/lib/state";
+import { WIIS, type Wii } from "@/lib/wii";
 
-type Tab = "WII1" | "WII2" | "ALL";
+type Tab = Wii | "ALL";
 type Heat = PublicState["heats"][number];
 
+// A Wii has a tab only while there's a race on it.
 // The open tab lives in the URL (/?wii=2), so banners can link straight to a Wii.
 // /?heat=<id> shows one heat: that's where the bracket links. A finished one opens under Past on the ALL tab.
-const WII_PARAM: Record<Tab, string> = { WII1: "1", WII2: "2", ALL: "all" };
+const WII_PARAM: Record<Tab, string> = { WII1: "1", WII2: "2", WII3: "3", ALL: "all" };
 
 export default function NowPage() {
   return (
@@ -39,12 +41,14 @@ function Now() {
   const linked = heatParam ? board?.heats.find((h) => h.id === heatParam) : undefined;
   const linkedPast = linked?.state === "APPROVED" ? linked.id : null;
   const picked = linkedPast ? undefined : linked;
-  const tab = linkedPast ? "ALL" : (Object.keys(WII_PARAM) as Tab[]).find((t) => WII_PARAM[t] === param) ?? "WII1";
+  const tabs: Tab[] = [...WIIS.filter((s) => board?.heats.some((h) => h.wiiSlot === s)), "ALL"];
+  // A tab that has gone, such as a custom race that's over, falls back to the first one.
+  const tab = linkedPast ? "ALL" : tabs.find((t) => WII_PARAM[t] === param) ?? tabs[0];
   // Races on the ALL tab start folded up, except a finished one you followed a link to.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   useEffect(() => { if (linkedPast) document.getElementById(`race-${linkedPast}`)?.scrollIntoView(); }, [linkedPast]);
   if (!board) return <Shell><Loading /></Shell>;
-  const wii = (slot: "WII1" | "WII2") => board.heats.find((h) => h.wiiSlot === slot);
+  const wii = (slot: Wii) => board.heats.find((h) => h.wiiSlot === slot);
   const open = board.heats.filter((h) => h.state !== "APPROVED");
   const shown = tab === "ALL" ? open : [wii(tab)].filter(Boolean);
   const ranAt = (h: Heat) => +new Date(h.lockedAt ?? h.result?.submittedAt ?? 0);
@@ -72,8 +76,8 @@ function Now() {
           <div className="font-display text-3xl italic">🏆 {champ.name}</div>
         </div>
       )}
-      <div role="tablist" className="grid grid-cols-3 gap-2 px-4 pt-2">
-        {(["WII1", "WII2", "ALL"] as Tab[]).map((t) => {
+      {board.heats.length > 0 && <div role="tablist" className="grid gap-2 px-4 pt-2" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+        {tabs.map((t) => {
           const h = t === "ALL" ? null : wii(t);
           const active = picked ? picked.wiiSlot === t : tab === t;
           return (
@@ -91,22 +95,18 @@ function Now() {
             </button>
           );
         })}
-      </div>
+      </div>}
       <div className="flex flex-col gap-4 py-2">
         {picked ? (
           <HeatCard key={picked.id} heat={picked} board={board} me={me} />
         ) : shown.length === 0 ? (
           <div className="px-4">
             <Empty>
-              {tab === "ALL"
-                ? board.heats.length === 0
-                  ? beforeNight(board.event.status)
-                    ? notYet
-                    : "No heats yet. The admin publishes Round 1 soon."
-                  : "No open heats right now."
-                : beforeNight(board.event.status) && board.heats.length === 0
+              {board.heats.length === 0
+                ? beforeNight(board.event.status)
                   ? notYet
-                  : `Nothing on ${board.event.wiiNames[tab]}.${inFinal(board) ? "" : " Waiting for the next round."}`}
+                  : "No heats yet. The admin publishes Round 1 soon."
+                : `No open heats right now.${inFinal(board) ? "" : " Waiting for the next round."}`}
             </Empty>
           </div>
         ) : (
@@ -145,12 +145,12 @@ function RaceControls({ board }: { board: PublicState }) {
           <QueueEditor board={board} />
         </>
       )}
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        <Btn className="btn-staff px-2 text-sm" onClick={() => setCustom(true)}>Custom race</Btn>
+      <div className={`mt-5 grid gap-2 ${beforeNight(board.event.status) ? "" : "grid-cols-2"}`}>
+        {!beforeNight(board.event.status) && <Btn className="btn-staff px-2 text-sm" onClick={() => setCustom(true)}>Custom race</Btn>}
         <Btn className="btn-pink px-2 text-sm" onClick={() => setFreeze(true)}>Freeze betting</Btn>
       </div>
       <Sheet open={custom} onClose={() => setCustom(false)} title="Custom race">
-        <CustomRace data={admin} names={board.event.wiiNames} onDone={() => setCustom(false)} />
+        <CustomRace data={admin} board={board} onDone={() => setCustom(false)} />
       </Sheet>
       <Confirm open={freeze} title="Freeze all betting?" body="Locks every open heat at once." confirmLabel="Freeze" onClose={() => setFreeze(false)} onConfirm={() => quiet(run("freezeAll", {}, "All heats locked").then(() => setFreeze(false)))} />
     </StaffBox>
