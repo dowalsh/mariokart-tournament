@@ -47,3 +47,9 @@ export const byPlace = (race: string | undefined) => race !== undefined && !GOES
 /** What a bet is called on the race with this name. `racers`: how many are in it, if you know. */
 export const lineLabel = (line: keyof typeof LINE_LABEL, race: string | undefined, racers = 4): string =>
   !byPlace(race) ? LINE_LABEL[line] : line === "ELIMINATED" && racers === 3 ? "3rd" : FINAL_LINE_LABEL[line];
+
+/** What each kind of balance change is called. */
+export const LEDGER_LABEL: Record<string, string> = {
+  SIGNUP_BALANCE: "Sign-up credit", TOPUP: "Top-up", BET_STAKE: "Bet", BET_FEE: "Fee", PAYOUT: "Winnings", REFUND_STAKE: "Refund",
+  REFUND_FEE: "Fee refund", RESETTLE_REVERSAL: "Result corrected", ADJUSTMENT: "Adjustment", DONATION: "Donation", PAID_OUT: "Paid out",
+};

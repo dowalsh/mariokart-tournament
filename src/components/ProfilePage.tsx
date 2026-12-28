@@ -4,12 +4,13 @@ import { useBoard, useMe, useRacers } from "@/lib/client";
 import { LinkBtn, Loading } from "./Btn";
 import { racedThisYear } from "./RacerProgress";
 import { Experience, RacerStats } from "./RacerProfile";
+import { BalanceHistory } from "./admin/BalanceHistory";
 import { PersonControls } from "./admin/People";
 import { Shell } from "./Shell";
 import { StaffBox, useAdminData } from "./Staff";
 import { Avatar, Empty } from "./ui";
 
-/** Anyone's profile, by racer or by account. No balances or bets on it. */
+/** Anyone's profile, by racer or by account. Only admins see balances on it. */
 export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: string }) {
   const router = useRouter();
   const { data: racers } = useRacers();
@@ -41,6 +42,11 @@ export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: st
           {admin && (account || entry) && (
             <StaffBox role="ADMIN" title={`Manage ${person.name}`} fold className="mx-4 mb-5">
               <PersonControls person={{ racer: entry, user: account }} data={admin} />
+            </StaffBox>
+          )}
+          {account && (
+            <StaffBox role="ADMIN" title="Balance history" fold className="mx-4 mb-5">
+              <BalanceHistory userId={account.id} />
             </StaffBox>
           )}
           {/* Pre-event, anyone who hasn't joined can claim a racer nobody's been approved as. An admin still checks it. */}

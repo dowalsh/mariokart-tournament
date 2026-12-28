@@ -11,13 +11,8 @@ import { toast } from "@/components/Toast";
 import { canTopUp, openTopUp, PendingTopUps } from "@/components/TopUp";
 import { Avatar, Sheet, FoldArrow } from "@/components/ui";
 import { act, ApiError, useBoard, useMe, useRacers } from "@/lib/client";
-import { euro, timeIE } from "@/lib/format";
+import { euro, LEDGER_LABEL, timeIE } from "@/lib/format";
 import { CHOSEN_NAME_MAX } from "@/lib/shownName";
-
-const LEDGER_LABEL: Record<string, string> = {
-  SIGNUP_BALANCE: "Sign-up credit", TOPUP: "Top-up", BET_STAKE: "Bet", PAYOUT: "Winnings", REFUND_STAKE: "Refund",
-  REFUND_FEE: "Fee refund", RESETTLE_REVERSAL: "Result corrected", ADJUSTMENT: "Adjustment", DONATION: "Donation", PAID_OUT: "Paid out",
-};
 
 const err = (e: unknown) => toast.err(e instanceof ApiError ? e.message : "Something went wrong.");
 
