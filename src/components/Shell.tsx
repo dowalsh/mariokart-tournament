@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBoard, useMe } from "@/lib/client";
-import { beforeNight, BETTING_OPENS } from "@/lib/phase";
+import { BETTING_OPENS } from "@/lib/phase";
 import { euro } from "@/lib/format";
 import { LinkBtn } from "./Btn";
 import { CashOutBanner } from "./CashOutBanner";
@@ -51,6 +51,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const user = me?.me?.user;
   const inBetting = BETTING.some((x) => x.href === path);
   const section = inBetting ? BETTING : RACING.some((x) => x.href === path) ? RACING : null;
+  const preEvent = board?.event.status === "PRE_EVENT";
   const tabs = [
     { href: "/", label: "Betting", active: inBetting, icon: <CoinIcon /> },
     { href: board?.rounds.length ? "/bracket" : board?.timeTrial.open ? "/time-trial" : "/racers", label: "Racing", active: section === RACING || /^\/(racer|u)\//.test(path), icon: <HelmetIcon /> },
@@ -93,11 +94,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <CashOutBanner />
         <TimeTrialBanner />
       </div>
-      {board && beforeNight(board.event.status) && (
+      {preEvent && me && path !== "/join" && (
+        <Link href={user ? "/racers" : "/join"} className="bg-cyan px-4 py-2 text-center text-sm font-extrabold text-bg">
+          SIGN-UPS ARE OPEN · <span className="underline">{user ? "See the racers" : "Join now"}</span> <span aria-hidden>→</span>
+        </Link>
+      )}
+      {board?.event.status === "SETUP" && (
         <div className="bg-cyan px-4 py-2 text-center text-sm font-extrabold text-bg">
-          {board.event.status === "SETUP" && board.heats.some((h) => h.suddenDeath && !h.noBets && h.state === "OPEN")
+          {board.heats.some((h) => h.suddenDeath && !h.noBets && h.state === "OPEN")
             ? "SUDDEN DEATH · Betting is open"
-            : <>{board.event.status === "PRE_EVENT" ? "PRE-EVENT" : "TIME TRIALS ARE ON"} · {BETTING_OPENS}</>}
+            : <>TIME TRIALS ARE ON · {BETTING_OPENS}</>}
         </div>
       )}
       {user?.status === "PENDING" && (
@@ -109,7 +115,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="bg-pink px-4 py-2 text-center text-sm font-extrabold text-bg">Not approved, talk to an admin</div>
       )}
       <main className="flex-1 pb-28">
-        {section && <Switch items={section} active={path} />}
+        {section && !(preEvent && path === "/" && !user) && <Switch items={section} active={path} />}
         {children}
       </main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-3 border-t border-line bg-[#10102A] pb-[max(12px,env(safe-area-inset-bottom))] pt-1.5">

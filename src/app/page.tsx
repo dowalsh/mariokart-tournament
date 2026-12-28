@@ -10,6 +10,8 @@ import { Shell } from "@/components/Shell";
 import { quiet, run, StaffBox, useAdminData } from "@/components/Staff";
 import { Confirm, Empty, Sheet } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
+import { ExampleRace } from "@/components/ExampleRace";
+import { Welcome } from "@/components/Welcome";
 import { beforeNight, inFinal } from "@/lib/phase";
 import { useBoard, useMe } from "@/lib/client";
 import type { PublicState } from "@/lib/state";
@@ -62,11 +64,16 @@ function Now() {
       </div>
     );
   };
-  const notYet =
-    board.event.status === "PRE_EVENT"
-      ? "Sign-ups are open! Join, add your photo and check out the racers. The heats appear once Round 1 is drawn."
-      : "Time trials are on! The heats appear once Round 1 is drawn.";
   const champ = board.champion && board.racers.find((u) => u.id === board.champion);
+
+  if (board.event.status === "PRE_EVENT" && board.heats.length === 0)
+    return (
+      <Shell>
+        <Welcome board={board} me={me} />
+        <div className="mt-6"><ExampleRace feeBps={board.event.feeBps} /></div>
+        <RaceControls board={board} />
+      </Shell>
+    );
 
   return (
     <Shell>
@@ -104,7 +111,7 @@ function Now() {
             <Empty>
               {board.heats.length === 0
                 ? beforeNight(board.event.status)
-                  ? notYet
+                  ? "Time trials are on! The heats appear once Round 1 is drawn."
                   : "No heats yet. The admin publishes Round 1 soon."
                 : `No open heats right now.${inFinal(board) ? "" : " Waiting for the next round."}`}
             </Empty>
