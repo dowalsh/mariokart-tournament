@@ -2,13 +2,13 @@
 import { hotseatText } from "@/components/Hotseat";
 import { TestBanner } from "@/components/TestBanner";
 import QRCode from "qrcode";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { TvBets } from "@/components/tv/TvBets";
 import { TvBracket } from "@/components/tv/TvBracket";
 import { TvComments } from "@/components/tv/TvComments";
 import { TvFinale } from "@/components/tv/TvFinale";
 import { TvRankings } from "@/components/tv/TvRankings";
-import { iqColor, TvKartIq } from "@/components/tv/TvKartIq";
+import { TvIqRow } from "@/components/tv/TvIqRow";
 import { TvLeaders } from "@/components/tv/TvLeaders";
 import { TvSpotlight } from "@/components/tv/TvSpotlight";
 import { TvTicker } from "@/components/tv/TvTicker";
@@ -20,7 +20,6 @@ import { beforeNight, BETTING_OPENS, inFinal } from "@/lib/phase";
 import { tvScreens } from "@/lib/tvScreens";
 import { formatTime } from "@/lib/timeTrial";
 import { euro, lineLabel } from "@/lib/format";
-import type { RacerRow } from "@/lib/racers";
 import type { PublicState } from "@/lib/state";
 
 // TV board (spec 7.2): fixed URL, no sign-in, read-only, 16:9. How long each screen stays up is an admin setting.
@@ -214,16 +213,6 @@ function TvState({ state, lockedBy }: { state: string; lockedBy: string | null }
   );
 }
 
-/** A racer's Kart IQ, with the dot that matches their line on the chart below. */
-function TvIq({ racer, color }: { racer?: RacerRow; color: string }) {
-  return (
-    <span className="flex items-center justify-center gap-2 font-display text-2xl">
-      {!!racer?.history.length && <span aria-hidden className="h-3.5 w-3.5 rounded-full" style={{ background: color }} />}
-      {racer && (racer.kartIq ?? "New")}
-    </span>
-  );
-}
-
 function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
   const { data: profiles } = useRacers();
   const user = (id: string) => board.racers.find((u) => u.id === id);
@@ -257,43 +246,44 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
     );
   }
   const sorted = byOdds(heat.racers);
-  const ids = heat.racers.map((r) => r.id);
+  const race = (profiles ?? []).filter((p) => heat.racers.some((r) => r.id === p.id));
   const one = heat.through === 1; // only the winner goes through
   const final = heat.label === "Final";
   const name = (line: "WIN" | "PROGRESS" | "ELIMINATED") => lineLabel(line, heat.label);
-  const cols = one ? "grid-cols-[48px_minmax(0,1fr)_84px_132px_84px_84px]" : "grid-cols-[48px_minmax(0,1fr)_84px_132px_84px_84px_84px]";
+  const cols = one ? "grid-cols-[64px_minmax(0,1fr)_76px_76px_312px]" : "grid-cols-[64px_minmax(0,1fr)_74px_88px_74px_292px]";
   return (
     <div className="flex h-full flex-col gap-2">
       {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{heat.track && <span className="text-cyan">{heat.track.toUpperCase()} · </span>}{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
       <div className={`grid ${cols} gap-3 px-3 text-xs font-extrabold tracking-wider text-muted`}>
-        <span /><span className="text-cyan">THE FIELD</span><span className="text-center">KART IQ</span><span className="text-right">MONEY ON</span>
-        <span className="text-center">{final ? name("WIN") : "WIN"}</span>{!one && <span className="text-center">{final ? name("PROGRESS") : "PROGRESS"}</span>}<span className="text-center">{final ? name("ELIMINATED") : "ELIM."}</span>
+        <span /><span className="text-cyan">THE FIELD</span>
+        <span className="text-center">{final ? name("WIN") : "WIN"}</span>{!one && <span className="text-center">{final ? name("PROGRESS") : "PROGRESS"}</span>}<span className="text-center">{final ? name("ELIMINATED") : "ELIM."}</span><span className="flex justify-between"><span className="pl-8">KART IQ OVER TIME</span><span className="w-[58px] text-center">NOW</span></span>
       </div>
       {sorted.map((r, i) => (
-        <div key={r.id}>
+        <Fragment key={r.id}>
           {i === heat.through && !final && (
-            <div className="mb-2 flex items-center gap-3 px-1">
+            <div className="flex shrink-0 items-center gap-3 px-1">
               <div className="flex-1 border-t-4 border-dashed border-gold" />
               <span className="text-sm font-extrabold tracking-[0.14em] text-gold">{one ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
               <div className="flex-1 border-t-4 border-dashed border-gold" />
             </div>
           )}
-          <div className={`grid ${cols} items-center gap-3 rounded-2xl bg-card px-3 py-1.5`}>
-            <Avatar user={user(r.id)} size={48} />
-            <span className="truncate text-3xl font-extrabold">{user(r.id)?.name}</span>
-            <TvIq racer={profiles?.find((p) => p.id === r.id)} color={iqColor(ids, r.id)} />
-            <span className="text-right text-xl font-extrabold">
-              <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span> <span className="text-dim">·</span>{" "}
-              <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>
+          <div className={`grid max-h-40 min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${cols} items-center gap-3 rounded-2xl bg-card px-3 py-1.5`}>
+            <Avatar user={user(r.id)} size={64} />
+            <span className="flex min-w-0 flex-col">
+              <span className={`truncate font-extrabold ${(user(r.id)?.name.length ?? 0) > 12 ? "text-2xl" : "text-3xl"}`}>{user(r.id)?.name}</span>
+              <span className="whitespace-nowrap text-lg font-extrabold">
+                <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span> <span className="text-dim">·</span>{" "}
+                <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>
+              </span>
             </span>
             <span className="text-center font-display text-2xl text-gold">{r.lines.WIN.odds}</span>
             {!one && <span className="text-center font-display text-2xl text-go">{r.lines.PROGRESS.odds}</span>}
             <span className="text-center font-display text-2xl">{r.lines.ELIMINATED.odds}</span>
+            <TvIqRow racer={race.find((p) => p.id === r.id)} race={race} />
           </div>
-        </div>
+        </Fragment>
       ))}
-      <TvKartIq racerIds={ids} racers={profiles ?? []} />
-      <p className="shrink-0 text-sm text-muted">Money on: staked to {name("WIN")}{one ? "" : ` or ${name("PROGRESS")}`} (+) and to {name("ELIMINATED")} (−). Odds for a €5 bet, after the 5% charity fee.</p>
+      <p className="shrink-0 text-sm text-muted">Under each name: money staked to {name("WIN")}{one ? "" : ` or ${name("PROGRESS")}`} (+) and to {name("ELIMINATED")} (−). Odds for a €5 bet, after the 5% charity fee. Hollow dot: didn&apos;t race that year.</p>
     </div>
   );
 }
@@ -389,7 +379,7 @@ function TvSuddenDeath({ board, tick, qr, shortUrl }: { board: PublicState; tick
 
 function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
   const { data: profiles } = useRacers();
-  const ids = h.racers.map((r) => r.id);
+  const race = (profiles ?? []).filter((p) => h.racers.some((r) => r.id === p.id));
   const racer = (id: string) => board.racers.find((r) => r.id === id);
   const wii = h.wiiSlot === "WII1" || h.wiiSlot === "WII2" ? board.event.wiiNames[h.wiiSlot] : null;
   const live = h.state === "LOCKED";
@@ -413,31 +403,30 @@ function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; boar
       </div>
       {!h.result && (
         <div className="flex justify-end gap-2 text-[11px] font-extrabold tracking-wider text-muted">
-          <span className="w-24 text-center">KART IQ</span>
-          {lines.map((l) => <span key={l} className="w-28 text-center">{l === "ELIMINATED" ? "ELIM." : l === "PROGRESS" ? "TOP 2" : "WIN"}</span>)}
+          {lines.map((l) => <span key={l} className="w-20 text-center">{l === "ELIMINATED" ? "ELIM." : l === "PROGRESS" ? "TOP 2" : "WIN"}</span>)}
+          <span className="flex w-[300px] justify-between"><span className="pl-8">KART IQ OVER TIME</span><span className="w-[58px] text-center">NOW</span></span>
         </div>
       )}
-      <div className={`flex flex-col justify-around ${h.result ? "min-h-0 flex-1" : "mb-2 shrink-0 gap-1"}`}>
+      <div className={`flex min-h-0 flex-1 flex-col justify-around ${h.result ? "" : "gap-1"}`}>
         {order.map((id, i) => {
           const through = i < h.through;
           return (
-            <div key={id} className="flex min-w-0 items-center gap-3">
+            <div key={id} className={`flex min-w-0 items-center gap-3 ${h.result ? "" : "min-h-0 flex-1"}`}>
               {h.result && <span className={`w-8 shrink-0 text-center font-display text-4xl italic ${rankColor[i]}`}>{i + 1}</span>}
-              <Avatar user={racer(id)} size={h.result ? 60 : 38} />
+              <Avatar user={racer(id)} size={h.result ? 60 : 52} />
               <span className={`min-w-0 flex-1 truncate ${h.result ? "text-4xl" : "text-3xl"} font-extrabold ${h.result && !through ? "text-muted" : ""}`}>{racer(id)?.name}</span>
               {h.result ? (
                 <span className={`shrink-0 font-display text-3xl ${through ? "text-go" : "text-muted"}`}>{through ? "THROUGH" : "OUT"}</span>
               ) : (
-                <span className="flex shrink-0 items-center gap-2">
-                  <span className="w-24"><TvIq racer={profiles?.find((p) => p.id === id)} color={iqColor(ids, id)} /></span>
-                  {lines.map((l) => <span key={l} className={`w-28 text-center font-display text-3xl ${tone[l]}`}>{h.racers.find((r) => r.id === id)?.lines[l].odds}</span>)}
+                <span className="flex h-full shrink-0 items-center gap-2">
+                  {lines.map((l) => <span key={l} className={`w-20 text-center font-display text-3xl ${tone[l]}`}>{h.racers.find((r) => r.id === id)?.lines[l].odds}</span>)}
+                  <span className="h-full w-[300px]"><TvIqRow racer={race.find((p) => p.id === id)} race={race} /></span>
                 </span>
               )}
             </div>
           );
         })}
       </div>
-      {!h.result && <TvKartIq racerIds={ids} racers={profiles ?? []} />}
     </div>
   );
 }

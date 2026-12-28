@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { iqLines, spread } from "./iqLines";
+import { iqLines } from "./iqLines";
 
 const p = (year: number | null, kartIq: number, raced = true) => ({ year, kartIq, raced });
 
@@ -23,14 +23,5 @@ describe("Kart IQ lines", () => {
   });
   it("has nothing to draw when nobody has raced before", () => {
     expect(iqLines([{ id: "new", history: [] }])).toEqual({ axis: [], lines: [] });
-  });
-});
-
-describe("spreading labels", () => {
-  it("leaves labels alone when they're clear of each other", () => expect(spread([80, 20], 25, 0, 100)).toEqual([80, 20]));
-  it("separates ties and stays inside the chart", () => {
-    expect(spread([50, 50], 20, 0, 100)).toEqual([50, 70]);
-    expect(spread([95, 100, 98], 20, 0, 100)).toEqual([60, 100, 80]);
-    expect(spread([-5, 0], 20, 0, 100)).toEqual([0, 20]);
   });
 });
