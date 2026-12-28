@@ -61,7 +61,7 @@ Four levels. A racer is any user with a place in the bracket; racing doesn't cha
 | Open | Betting allowed. All heats in a round open the moment the round is published | Any approved user taps Lock |
 | Locked | No betting. Being raced | A result is submitted (→ Tentative). A marshal or admin can unlock (→ Open) |
 | Tentative | Result submitted. The heat's display switches to a results view: finishing order, submitter's name, confirms/contests, and **tentative payouts** (who won what on this heat), all marked with a TENTATIVE flag. Others can Confirm or Contest | A marshal or admin taps Approve |
-| Approved | Same results view with the TENTATIVE flag removed; payouts are now real and credited. Bets settled, house profit swept to the charity, winners move into the next round's draft | An admin can edit the result (re-settles) until the next round is published |
+| Approved | Same results view with the TENTATIVE flag removed; payouts are now real and credited. The TV leaves the payouts panel out if nobody bet on the race. Bets settled, house profit swept to the charity, winners move into the next round's draft | An admin can edit the result (re-settles) until the next round is published |
 
 Wii assignment ("Up next", "Wii 1", "Wii 2", "Done") is separate from the heat state and only affects what's shown where.
 

@@ -229,7 +229,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
           ))}
           <p className="text-base text-muted">Submitted by {r.submittedBy}{r.approvedBy ? ` · approved by ${r.approvedBy}` : ""}</p>
         </div>
-        {!heat.noBets && <div className="flex w-[340px] flex-col gap-2 rounded-2xl border-2 border-line bg-panel p-4">
+        {heat.betCount > 0 && <div className="flex w-[340px] flex-col gap-2 rounded-2xl border-2 border-line bg-panel p-4">
           <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">{r.approved ? "WINNERS" : "TENTATIVE PAYOUTS"}</h2>
           {r.payouts.slice(0, 8).map((p) => (
             <div key={p.betId} className="flex justify-between text-lg">
