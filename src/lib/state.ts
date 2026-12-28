@@ -504,8 +504,9 @@ export async function getAdminState() {
       realName: e.name,
       pretend: e.pretend,
       rating: ratingOf(e.id),
+      // For a new racer (raced: false) this is their odds rating, which only admins see.
       kartIq: Math.round((iqs.get(e.id)?.kartIq ?? NEW_KART_IQ) * 10) / 10,
-      kartIqSet: iqs.get(e.id)?.set ?? false, // by an admin, not from past results
+      kartIqSet: iqs.get(e.id)?.set ?? false, // by an admin, not from past results or the usual 40
       raced: iqs.get(e.id)?.worked != null,
       racing: inDraw(e),
       linkedTo: linkedTo(e.id)?.displayName ?? null,

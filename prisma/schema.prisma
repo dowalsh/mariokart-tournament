@@ -155,6 +155,7 @@ model RacerListEntry {
   name      String
   rating    Float    @default(5) // unused since Kart IQ took over; drop once the version that reads it is gone
   kartIqSet Float?   // an admin's own Kart IQ (0 to 100); null = worked out from past results
+  oddsRating Float?  // new racers only: stands in for Kart IQ in the odds, and only admins see it; null = 40
   racing    Boolean  @default(true) // unused since the draw went by linked accounts; drop once the version that reads it is gone
   drawOverride Boolean? // an admin put them in (true) or took them out (false); null = in if an approved account is linked (lib/racing.ts)
   pretend   Boolean  @default(false) // in a test run: counts as signed up, and shows as "T: Name"

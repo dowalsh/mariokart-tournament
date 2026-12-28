@@ -1,11 +1,11 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
-import { kartIqFor, pastStats, ratingFromKartIq } from "./kartIq";
+import { oddsNumber, pastStats, ratingFromKartIq } from "./kartIq";
 
-/** Everyone's Kart IQ as it counts now, whether an admin set it, and the odds weight it gives. */
+/** The number behind everyone's odds (Kart IQ, or a new racer's odds rating), whether an admin set it, and the odds weight it gives. Admins only. */
 export async function loadKartIqs(tx: Prisma.TransactionClient | typeof prisma = prisma) {
   const [list, tournaments, placings] = await Promise.all([
-    tx.racerListEntry.findMany({ select: { id: true, kartIqSet: true } }),
+    tx.racerListEntry.findMany({ select: { id: true, kartIqSet: true, oddsRating: true } }),
     tx.pastTournament.findMany(),
     tx.pastResult.findMany(),
   ]);
@@ -13,8 +13,8 @@ export async function loadKartIqs(tx: Prisma.TransactionClient | typeof prisma =
   return new Map(
     list.map((r) => {
       const worked = stats.get(r.id)?.kartIqExact ?? null;
-      const kartIq = kartIqFor(r.kartIqSet, worked);
-      return [r.id, { kartIq, worked, set: r.kartIqSet !== null, rating: ratingFromKartIq(kartIq) }];
+      const kartIq = oddsNumber(r, worked);
+      return [r.id, { kartIq, worked, set: (worked === null ? r.oddsRating : r.kartIqSet) !== null, rating: ratingFromKartIq(kartIq) }];
     }),
   );
 }

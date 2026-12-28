@@ -6,11 +6,13 @@ import { quiet, run, toCents, type Admin } from "@/components/Staff";
 import { toast } from "@/components/Toast";
 import { Confirm, Empty } from "@/components/ui";
 import { euro, lineLabel, timeIE } from "@/lib/format";
+import { NEW_KART_IQ } from "@/lib/kartIq";
 import { similarRacers } from "@/lib/names";
 import type { PublicState } from "@/lib/state";
 import { Corrections } from "../Corrections";
 import { PastContests } from "../past/PastContests";
 import { Card } from "./Card";
+import { OddsRatingPrompt } from "./OddsRating";
 
 /** Time corrections stop mattering once Round 1 is out. */
 const openCorrections = (board: PublicState) => (board.timeTrial.open ? board.timeTrial.corrections : []);
@@ -26,7 +28,9 @@ const NewRacerTag = () => <span className="rounded bg-orange px-1.5 py-0.5 text-
 /** Everything waiting on an admin. Each kind only shows when there's one. */
 export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
   const [ask, setAsk] = useState<Admin["queue"][number] | null>(null);
-  const [link, setLink] = useState<string>(""); // racer id, "new", "" (not racing), or "?" (not chosen yet)
+  const [link, setLinkTo] = useState<string>(""); // racer id, "new", "" (not racing), or "?" (not chosen yet)
+  const [odds, setOdds] = useState<number | null>(null); // a new racer's odds rating; null = not changed here
+  const setLink = (to: string) => { setLinkTo(to); setOdds(null); };
   // Someone signing up is matched to racers' own names, not a test run's "T: Name".
   const racerList = data.racerList.map((r) => ({ ...r, name: r.realName }));
   const [amounts, setAmounts] = useState<Record<string, string>>({});
@@ -37,6 +41,9 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
   const alikeLinked = ask && askedAsNew(ask) ? similarRacers(ask.name, racerList.filter((r) => r.linkedTo)) : [];
   // Linking them to a racer they didn't pick themselves renames that racer (engine: approveSignup).
   const target = ask && link !== ask.claimedRacerId ? racerList.find((r) => r.id === link) : undefined;
+  const listed = racerList.find((r) => r.id === link);
+  const isNew = link === "new" || (!!listed && !listed.raced); // no Kart IQ to go on, so ask
+  const oddsRating = odds ?? listed?.kartIq ?? NEW_KART_IQ;
   const nameTaken = !!ask && racerList.some((r) => r.id !== link && r.name.toLowerCase() === ask.name.toLowerCase());
   const unpaid = data.cashOuts.filter((c) => !c.paidAt);
   const negative = data.users.filter((u) => u.balanceCents < 0);
@@ -169,12 +176,13 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
                 {ask.name} said they&apos;re only betting. Linking them to a racer overrides that: they will race.
               </p>
             )}
+            {ask && isNew && <OddsRatingPrompt name={ask.name} value={oddsRating} onChange={setOdds} />}
             {ask && target && !target.linkedTo && target.name !== ask.name && (
               <p className="mt-2 text-sm">
                 {nameTaken ? (
                   <>Another racer is already called {ask.name}, so this one stays <b className="text-ink">{target.name}</b>.</>
                 ) : (
-                  <><b className="text-ink">{target.name}</b> will be renamed <b className="text-ink">{ask.name}</b>. Same racer, so their heats, Kart IQ and bets stay.</>
+                  <><b className="text-ink">{target.name}</b> will be renamed <b className="text-ink">{ask.name}</b>. Same racer, so their heats{target.raced ? ", Kart IQ" : ""} and bets stay.</>
                 )}
               </p>
             )}
@@ -184,7 +192,7 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
         confirmLabel="Yes, approve"
         onClose={() => setAsk(null)}
         onConfirm={async () => {
-          if (ask) await quiet(run("approveSignup", { userId: ask.id, racer: link || null }, `${ask.name} approved`));
+          if (ask) await quiet(run("approveSignup", { userId: ask.id, racer: link || null, oddsRating: isNew ? oddsRating : null }, `${ask.name} approved`));
           setAsk(null);
         }}
       />

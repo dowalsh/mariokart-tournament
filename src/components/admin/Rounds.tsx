@@ -189,7 +189,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
   const raceAt = (id: string) => raceName({ number: draft.number, count: heats.length }, heats.findIndex((h) => h.id === id));
   const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, racerIds: h.racerIds, b: h.b, through: h.through, track: h.track })));
   const [roundB, setRoundB] = useState(draft.heats[0]?.b ?? 10);
-  const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number }[]>([]);
+  const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number; raced: boolean }[]>([]);
   const list = [...data.racerList, ...extra.filter((x) => !data.racerList.some((r) => r.id === x.id))];
   const name = (id: string) => list.find((r) => r.id === id)?.name ?? "?";
   const placed = new Set(heats.flatMap((h) => h.racerIds));
@@ -203,7 +203,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
   async function addNew() {
     const r = await run<{ id: string; name: string }>("addRacer", { name: newName }, `${newName.trim()} added to the racer list`);
     if (!r) return;
-    setExtra((x) => [...x, { id: r.id, name: r.name, rating: L.DEFAULT_RATING, kartIq: NEW_KART_IQ }]);
+    setExtra((x) => [...x, { id: r.id, name: r.name, rating: L.DEFAULT_RATING, kartIq: NEW_KART_IQ, raced: false }]);
     if (newHeat) move(r.id, newHeat);
     setNewName("");
   }
@@ -261,7 +261,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
             )}
             {h.racerIds.map((id) => (
               <div key={id} className="mb-1 flex items-center gap-2 text-sm">
-                <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">IQ {Math.round(list.find((r) => r.id === id)?.kartIq ?? NEW_KART_IQ)}</span></span>
+                <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">{list.find((r) => r.id === id)?.raced ? "IQ" : "New, rated"} {Math.round(list.find((r) => r.id === id)?.kartIq ?? NEW_KART_IQ)}</span></span>
                 <select
                   aria-label={`Move ${name(id)}`}
                   className="rounded bg-panel px-1 py-1 text-xs"

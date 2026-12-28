@@ -29,8 +29,8 @@ export async function wipe() {
 export async function seedPeople() {
   await E.getEvent();
   const admin0 = await E.join("dev-admin", "admin@dev.local", { displayName: "Admin Dylan", isRacer: false }, true);
-  // Kart IQs that give odds weights of 3 to 10.
-  await prisma.racerListEntry.createMany({ data: NAMES.map((n, i) => ({ name: n, kartIqSet: 20 * Math.log((i % 8) + 3) })) });
+  // Odds ratings that give odds weights of 3 to 10.
+  await prisma.racerListEntry.createMany({ data: NAMES.map((n, i) => ({ name: n, oddsRating: 20 * Math.log((i % 8) + 3) })) });
   const list = await prisma.racerListEntry.findMany();
   const racers = [];
   for (const n of NAMES) {

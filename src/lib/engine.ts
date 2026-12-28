@@ -261,9 +261,13 @@ async function dropTime(tx: Tx, racerId: string) {
  * find their name, say), that racer takes the name on the account. It's the same
  * racer, so heats, Kart IQ and bets carry on. Someone who picked their own racer
  * leaves the list name as it is.
+ *
+ * `oddsRating` is the starting odds for a new racer. Someone who has raced
+ * before goes by their Kart IQ, so it's ignored for them.
  */
-export async function approveSignup(actor: User, userId: string, racer?: string | null) {
+export async function approveSignup(actor: User, userId: string, racer?: string | null, oddsRating: number | null = null) {
   requireAdmin(actor);
+  if (oddsRating !== null && !isRating(oddsRating)) throw new ActionError(`An odds rating goes from 0 to ${MAX_KART_IQ}.`);
   return run(async (tx) => {
     const ev = await getEvent(tx);
     const u = await fresh(tx, userId);
@@ -295,12 +299,17 @@ export async function approveSignup(actor: User, userId: string, racer?: string 
         renamedFrom = entry.name;
       }
     }
+    const rated = link !== null && oddsRating !== null && !(await hasRaced(tx, link));
+    if (rated) {
+      await tx.racerListEntry.update({ where: { id: link! }, data: { oddsRating } });
+      await repriceHeats(tx, link!);
+    }
     const charity = ev.signupCents - ev.signupBalanceCents;
     await post(tx, [
       { userId, type: "SIGNUP_BALANCE", amountCents: ev.signupBalanceCents, actorId: actor.id },
       { userId: null, type: "SIGNUP_CHARITY", amountCents: charity, actorId: actor.id, note: `Sign-up ${userId}` },
     ]);
-    await timeline(tx, "approve_signup", actor.id, null, { userId, ...(renamedFrom && { renamedFrom, renamedTo: u.displayName }) });
+    await timeline(tx, "approve_signup", actor.id, null, { userId, ...(renamedFrom && { renamedFrom, renamedTo: u.displayName }), ...(rated && { oddsRating }) });
   });
 }
 
@@ -427,36 +436,60 @@ export async function updateRacer(actor: User, id: string, data: { name?: string
   });
 }
 
+const isRating = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= MAX_KART_IQ;
+const hasRaced = async (tx: Tx, racerId: string) => (await tx.pastResult.count({ where: { racerId } })) > 0;
+
 /**
- * Set a racer's Kart IQ by hand, or null to go back to the one from their past
- * results. Open heats nobody has bet on get new odds straight away. Once there's
- * a bet the odds belong to the market, so that heat keeps them.
+ * After a racer's number changes: open heats nobody has bet on get new odds
+ * straight away. Once there's a bet the odds belong to the market, so that heat
+ * keeps them.
  */
+async function repriceHeats(tx: Tx, racerId: string) {
+  // Custom races are left alone: their odds may come from chances typed in by hand.
+  const heats = await tx.heat.findMany({
+    where: { state: "OPEN", round: { status: "PUBLISHED" }, racerIds: { has: racerId } },
+    include: { _count: { select: { bets: true } } },
+    orderBy: { number: "asc" },
+  });
+  const raceNameOf = await loadRaceNamer(tx);
+  const repriced: string[] = [];
+  const kept: string[] = [];
+  for (const h of heats) {
+    if (h._count.bets) { kept.push(raceNameOf(h)); continue; }
+    const q = L.openingQ(await ratingsFor(tx, h.racerIds), h.b);
+    await tx.heat.update({ where: { id: h.id }, data: { q, openingQ: q } });
+    repriced.push(raceNameOf(h));
+  }
+  return { repriced, kept };
+}
+
+/** Set a past racer's Kart IQ by hand, or null to go back to the one from their past results. */
 export async function setKartIq(actor: User, id: string, value: number | null) {
   requireAdmin(actor);
-  if (value !== null && !(typeof value === "number" && value >= 0 && value <= MAX_KART_IQ))
-    throw new ActionError(`Kart IQ goes from 0 to ${MAX_KART_IQ}.`);
+  if (value !== null && !isRating(value)) throw new ActionError(`Kart IQ goes from 0 to ${MAX_KART_IQ}.`);
   return run(async (tx) => {
     const racer = await tx.racerListEntry.findUnique({ where: { id } });
     if (!racer) throw new ActionError("Racer not found", 404);
+    if (!(await hasRaced(tx, id))) throw new ActionError(`${racer.name} is a new racer, so set their odds rating instead.`);
     await tx.racerListEntry.update({ where: { id }, data: { kartIqSet: value } });
-    // Custom races are left alone: their odds may come from chances typed in by hand.
-    const heats = await tx.heat.findMany({
-      where: { state: "OPEN", round: { status: "PUBLISHED" }, racerIds: { has: id } },
-      include: { _count: { select: { bets: true } } },
-      orderBy: { number: "asc" },
-    });
-    const raceNameOf = await loadRaceNamer(tx);
-    const repriced: string[] = [];
-    const kept: string[] = [];
-    for (const h of heats) {
-      if (h._count.bets) { kept.push(raceNameOf(h)); continue; }
-      const q = L.openingQ(await ratingsFor(tx, h.racerIds), h.b);
-      await tx.heat.update({ where: { id: h.id }, data: { q, openingQ: q } });
-      repriced.push(raceNameOf(h));
-    }
+    const heats = await repriceHeats(tx, id);
     await timeline(tx, "set_kart_iq", actor.id, null, { name: racer.name, kartIq: value });
-    return { repriced, kept };
+    return heats;
+  });
+}
+
+/** A new racer's starting odds, on the Kart IQ scale. Only admins see the number; everyone else sees an L plate. */
+export async function setOddsRating(actor: User, id: string, value: number) {
+  requireAdmin(actor);
+  if (!isRating(value)) throw new ActionError(`An odds rating goes from 0 to ${MAX_KART_IQ}.`);
+  return run(async (tx) => {
+    const racer = await tx.racerListEntry.findUnique({ where: { id } });
+    if (!racer) throw new ActionError("Racer not found", 404);
+    if (await hasRaced(tx, id)) throw new ActionError(`${racer.name} has raced before, so their odds come from their Kart IQ.`);
+    await tx.racerListEntry.update({ where: { id }, data: { oddsRating: value } });
+    const heats = await repriceHeats(tx, id);
+    await timeline(tx, "set_odds_rating", actor.id, null, { name: racer.name, oddsRating: value });
+    return heats;
   });
 }
 

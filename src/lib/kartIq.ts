@@ -58,8 +58,12 @@ export function kartIq(scores: (number | null)[]): number | null {
 export const NEW_KART_IQ = 40;
 export const MAX_KART_IQ = 100;
 
-/** The Kart IQ that sets the odds: the admin's own number, else past results, else the newcomer's. */
-export const kartIqFor = (set: number | null, worked: number | null | undefined) => set ?? worked ?? NEW_KART_IQ;
+/**
+ * The number that sets the odds, on the Kart IQ scale. For anyone who has raced it's their Kart IQ (an admin's own
+ * number, else past results). A new racer has no Kart IQ, so it's the odds rating an admin gave them, else 40.
+ */
+export const oddsNumber = (r: { kartIqSet: number | null; oddsRating: number | null }, worked: number | null | undefined) =>
+  worked == null ? r.oddsRating ?? NEW_KART_IQ : r.kartIqSet ?? worked;
 
 /** Weight in the opening odds, from Kart IQ. A newcomer's 40 is 7.4. */
 export const ratingFromKartIq = (iq: number) => Math.round(Math.exp(iq / 20) * 10) / 10;
