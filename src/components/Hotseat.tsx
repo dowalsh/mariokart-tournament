@@ -2,16 +2,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/ui";
 import type { PublicState } from "@/lib/state";
+import { BRACKET } from "@/lib/timeTrial";
 
 type Trial = PublicState["timeTrial"];
 
-/** What being in the hotseat means right now. */
-export function hotseatText(t: Trial) {
-  const places = t.cut.places === 1 ? "the last place" : `the last ${t.cut.places} places`;
-  return t.missing > 0
-    ? `The slowest ${t.hotseat.length} so far. Sudden death, unless slower times come in.`
-    : `All times are in: these ${t.hotseat.length} race sudden death for ${places}.`;
-}
+/** What being in the hotseat means. The numbers are for everyone racing, so they hold while times are still coming in. */
+export const hotseatText = ({ cut }: Trial) =>
+  `${cut.suddenDeath} slowest face sudden death for ${cut.places} ${cut.places === 1 ? "spot" : "spots"} in the bracket of ${BRACKET}.`;
 
 /** The red zone in the time trial table, plus a bar above the menu that jumps to it while it's off screen. */
 export function Hotseat({ board, me, children }: { board: PublicState; me?: string | null; children: ReactNode }) {

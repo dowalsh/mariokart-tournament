@@ -429,8 +429,7 @@ async function main() {
       break;
     }
     const through = (await Promise.all(last!.heats.map((h) => prisma.result.findFirst({ where: { heatId: h.id, superseded: false, approvedAt: { not: null } }, orderBy: { version: "desc" } })))).flatMap((r) => r!.order.slice(0, 2));
-    // Fixed bracket: race A of the next round is A1 B2 C1 D2 when the races come in fours.
-    const orders = await Promise.all(last!.heats.slice().sort((a, b) => a.number - b.number).map(async (h) => (await prisma.result.findFirstOrThrow({ where: { heatId: h.id, superseded: false, approvedAt: { not: null } }, orderBy: { version: "desc" } })).order));
+    const orders = await Promise.all(last!.heats.map(async (h) => (await prisma.result.findFirstOrThrow({ where: { heatId: h.id, superseded: false, approvedAt: { not: null } }, orderBy: { version: "desc" } })).order));
     const draws: string[] = [];
     let d = await E.draftRound(admin);
     for (let k = 0; k < 8; k++) {
@@ -439,10 +438,12 @@ async function main() {
       draws.push(ids.join());
       d = await E.draftRound(admin);
     }
-    check(new Set(draws).size === 1, `round ${round + 1} is the same every time it's set up`);
-    if (orders.length % 4 === 0) {
-      const a = await prisma.heat.findFirstOrThrow({ where: { roundId: d.id }, orderBy: { number: "asc" } });
-      check(a.racerIds.join() === [orders[0][0], orders[1][1], orders[2][0], orders[3][1]].join(), `round ${round + 1} race A is A1, B2, C1, D2`);
+    // Even the final has 24 orders, so 8 draws all matching is a 1 in billions chance.
+    check(new Set(draws).size > 1, `round ${round + 1} is random on every draw`);
+    if (orders.length % 2 === 0) {
+      const next = await prisma.heat.findMany({ where: { roundId: d.id } });
+      check(next.every((h) => h.racerIds.filter((id) => orders.some((o) => o[0] === id)).length === 2 && h.racerIds.length === 4), `round ${round + 1}: two 1sts and two 2nds in every race`);
+      if (round === 1) check(next.every((h) => orders.every((o) => h.racerIds.filter((id) => o.includes(id)).length < 2)), "no rematches in round 2");
     }
     if (round === 1) {
       // Full flexibility: drop one qualifier, add Ghost Racer (who never raced) and a brand new name.

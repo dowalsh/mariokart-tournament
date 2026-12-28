@@ -54,7 +54,7 @@ export function nextUp(n: Night): NextUp | null {
   }
   if (running(last).length) return waitingOn(running(last));
   if (draft) return { text: `Publish ${draft.label}`, to: "nextRound" };
-  if (last.heats.length > 1) return { text: `Set up ${roundLabel(Math.ceil(last.heats.length / 2), last.number + 1)}`, to: "nextRound" };
+  if (last.heats.length > 1) return { text: `Draw ${roundLabel(Math.ceil(last.heats.length / 2), last.number + 1)}`, to: "nextRound" };
   const others = n.races.filter((r) => r.state !== "APPROVED").map((r) => r.label);
   return others.length ? waitingOn(others) : { text: "End the night", to: "nightOver" };
 }

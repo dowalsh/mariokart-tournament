@@ -1,14 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { SeedTag } from "@/components/Seed";
-import { SlotCode, SlotRows } from "@/components/Slots";
 import { Avatar } from "@/components/ui";
 import { bracketPages, type BracketPage } from "@/lib/bracketPages";
 import { finishing, type Finishing } from "@/lib/finishing";
 import { ordinal } from "@/lib/format";
-import { cameFrom, racesAfter } from "@/lib/progression";
-import { raceName } from "@/lib/raceName";
 import type { PublicState } from "@/lib/state";
 
 // Where a race is at, in plain words.
@@ -22,7 +18,7 @@ const PROGRESS: Record<string, [string, string]> = {
 /** The bracket on phones: one round at a time. Swipe, or use the arrows. Opens on the round being raced. */
 export function BracketPager({ board }: { board: PublicState }) {
   const pages = bracketPages(board.rounds);
-  const current = board.rounds.length - 1; // a round is only published once the one before it is finished
+  const current = board.rounds.length - 1; // a round is only drawn once the one before it is finished
   const [at, setAt] = useState(current);
   const [height, setHeight] = useState<number>();
   const strip = useRef<HTMLDivElement>(null);
@@ -84,7 +80,7 @@ export function BracketPager({ board }: { board: PublicState }) {
         <Arrow to={pages[at - 1]} dir="back" onClick={() => go(at - 1)} />
         <div aria-live="polite" className="text-center">
           <h2 className="font-display text-lg leading-tight text-gold">{page.short === "Heats" ? "ROUND 1 HEATS" : page.label.toUpperCase()}</h2>
-          <p className="text-xs font-bold text-muted">{!page.heatIds ? "Places so far" : done === heats.length ? "All finished" : `${done} of ${heats.length} finished`}</p>
+          <p className="text-xs font-bold text-muted">{!page.heatIds ? "Not drawn yet" : done === heats.length ? "All finished" : `${done} of ${heats.length} finished`}</p>
         </div>
         <Arrow to={pages[at + 1]} dir="next" onClick={() => go(at + 1)} />
       </div>
@@ -106,14 +102,9 @@ export function BracketPager({ board }: { board: PublicState }) {
                 {p.heatIds.map((id) => <Race key={id} id={id} places={places} board={board} onOpen={leave} />)}
               </div>
             ) : (
-              <div className={`grid gap-2.5 ${p.count > 2 ? "grid-cols-2" : ""}`}>
-                {racesAfter(board, i, pages[i - 1].count).map((race, n) => (
-                  <div key={n} className="min-w-0 rounded-xl border-2 border-dashed border-line2 p-2.5">
-                    <div className="mb-1.5 font-display text-sm text-gold">{raceName({ number: i + 1, count: p.count }, n).toUpperCase()}</div>
-                    <SlotRows race={race} name={(id) => board.racers.find((r) => r.id === id)?.name ?? "?"} />
-                  </div>
-                ))}
-              </div>
+              <p className="rounded-2xl border-2 border-dashed border-line2 p-6 text-center text-sm text-muted">
+                Drawn once the {pages[i - 1].label === "Round 1" ? "heats" : pages[i - 1].label.toLowerCase()} are finished. The top 2 from each race go through.
+              </p>
             )}
           </div>
         ))}
@@ -136,7 +127,6 @@ function Arrow({ to, dir, onClick }: { to?: BracketPage; dir: "back" | "next"; o
 function Race({ id, board, places, onOpen }: { id: string; places: Finishing["of"]; board: PublicState; onOpen: () => void }) {
   const h = board.heats.find((x) => x.id === id);
   if (!h) return null;
-  const from = cameFrom(board, board.rounds.find((r) => r.heatIds.includes(id))?.number ?? 0);
   const [label, cls] = PROGRESS[h.state] ?? PROGRESS.OPEN;
   return (
     <Link href={`/?heat=${id}`} onNavigate={onOpen} className="min-w-0 rounded-xl bg-card p-2.5">
@@ -150,10 +140,9 @@ function Race({ id, board, places, onOpen }: { id: string; places: Finishing["of
         return (
           <div key={rid} className={`flex items-center gap-1.5 py-0.5 text-sm ${h.result && i < h.through ? "font-extrabold text-ink" : "text-muted"}`}>
             {h.result && <span className="w-3 shrink-0 text-center font-display text-xs">{i + 1}</span>}
-            {!h.result && from.size > 0 && <SlotCode code={from.get(rid)?.code ?? "–"} />}
             <Avatar user={racer} size={20} />
             <span className="min-w-0 flex-1 truncate">{racer?.name}</span>
-            {out ? <span className="shrink-0 text-xs font-extrabold">{ordinal(out)}</span> : <SeedTag board={board} id={rid} className="text-[9px]" />}
+            {out && <span className="shrink-0 text-xs font-extrabold">{ordinal(out)}</span>}
           </div>
         );
       })}

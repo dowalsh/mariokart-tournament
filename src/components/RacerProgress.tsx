@@ -6,7 +6,6 @@ import { ordinal } from "@/lib/format";
 import { formatTime } from "@/lib/timeTrial";
 import { useBoard } from "@/lib/client";
 import type { PublicState } from "@/lib/state";
-import { SeedTag } from "./Seed";
 import { Avatar, FoldArrow } from "./ui";
 
 type Heat = PublicState["heats"][number];
@@ -62,7 +61,6 @@ export function RacerProgress({ racerId }: { racerId: string }) {
         <span className="flex flex-wrap items-baseline gap-x-2.5">
           <span className={`font-display text-3xl leading-tight ${place && place <= 3 ? TONE[place - 1] : place || out ? "" : "text-go"}`}>{headline}</span>
           <span className="text-sm text-muted">{sub}</span>
-          <SeedTag board={board} id={racerId} full className="self-center text-[11px]" />
         </span>
         {!open && (
           <span className="flex flex-wrap items-center gap-1.5 text-xs font-bold">

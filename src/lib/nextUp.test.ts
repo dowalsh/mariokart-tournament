@@ -22,10 +22,10 @@ describe("next up", () => {
     expect(text({ suddenDeath: sd, rounds: [round(1, 8, "DRAFT", "DRAFT")] })).toBe("Publish Round 1");
     const live = { status: "LIVE", suddenDeath: sd };
     expect(text({ ...live, rounds: [round(1, 8, "OPEN")] })).toBe("Waiting on 8 races");
-    expect(text({ ...live, rounds: [round(1, 8, "APPROVED")] })).toBe("Set up Quarter-finals");
+    expect(text({ ...live, rounds: [round(1, 8, "APPROVED")] })).toBe("Draw Quarter-finals");
     expect(text({ ...live, rounds: [round(1, 8, "APPROVED"), round(2, 4, "DRAFT", "DRAFT")] })).toBe("Publish Quarter-finals");
-    expect(text({ ...live, rounds: [round(2, 4, "APPROVED")] })).toBe("Set up Semi-finals");
-    expect(text({ ...live, rounds: [round(3, 2, "APPROVED")] })).toBe("Set up Final");
+    expect(text({ ...live, rounds: [round(2, 4, "APPROVED")] })).toBe("Draw Semi-finals");
+    expect(text({ ...live, rounds: [round(3, 2, "APPROVED")] })).toBe("Draw Final");
     expect(text({ ...live, rounds: [round(4, 1, "APPROVED")] })).toBe("End the night");
     expect(nextUp({ ...base, status: "NIGHT_OVER" })).toBeNull();
   });

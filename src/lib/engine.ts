@@ -8,7 +8,7 @@ import type { LeaderboardBy } from "./leaderboard";
 import { MAX_KART_IQ, parsePastCsv } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
 import { suggestOdds, trialPoints } from "./oddsReview";
-import { nextRaces } from "./progression";
+import { drawNext } from "./progression";
 import { raceName, raceNames, roundLabel } from "./raceName";
 import { loadRaceNamer } from "./raceNameDb";
 import * as L from "./lmsr";
@@ -836,7 +836,7 @@ async function previousRoundState(tx: Tx) {
 
 /**
  * Drafts the next round. Round 1 puts one top seed (the fastest in the time trial) in each heat and draws everyone
- * else at random. After that the bracket is fixed: 1st and 2nd go to set races (lib/progression.ts).
+ * else at random. After that each race gets two winners and two seconds, avoiding rematches (lib/progression.ts).
  */
 export async function draftRound(actor: User) {
   requireAdmin(actor);
@@ -863,7 +863,8 @@ export async function draftRound(actor: User) {
         if (!res) throw new ActionError(`${raceNames(last).get(h.id)} has no approved result.`);
         orders.push(res.order);
       }
-      groups = nextRaces(orders.length).map((race) => race.map((s) => orders[s.heat][s.place - 1]).filter(Boolean));
+      const raced = await tx.heat.findMany({ where: { round: { status: "PUBLISHED" } }, select: { racerIds: true } });
+      groups = drawNext(orders, raced.map((h) => h.racerIds), shuffle);
     }
     if (draft) await tx.round.delete({ where: { id: draft.id } });
     const maxHeat = await tx.heat.aggregate({ _max: { number: true }, where: { round: { status: "PUBLISHED", number: { gt: SD_ROUND } } } });

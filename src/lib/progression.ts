@@ -1,60 +1,43 @@
-// Who goes where after Round 1. The bracket is fixed: 1st and 2nd in a race always go to set races in the next
-// round, so everyone knows their path. "A1" is the winner of race A, "B2" is second in race B.
-import { raceName } from "./raceName";
+// The rounds after Round 1. Each race gets two winners and two seconds from the round before, drawn at random so
+// nobody can tell where they'll land, with as few people as possible meeting someone they've already raced.
 
-/** `heat`: the race's position in its round, from 0. */
-export type Slot = { heat: number; place: 1 | 2 };
-export type RaceSlot = Slot & { code: string; from: string; racerId: string | null };
-
-/**
- * The next round, given how many races this one has: which finishers go into each race.
- * Four races feed two: A1 B2 C1 D2 and A2 B1 C2 D1, then the same for E to H. When the races don't come in
- * fours, winners are dealt out in turn and seconds one race further on, which keeps the sizes within one of
- * each other. Either way the two from one race are kept apart until they have to meet.
- */
-export function nextRaces(count: number): Slot[][] {
-  if (count < 2) return [];
-  const races: Slot[][] = Array.from({ length: Math.ceil(count / 2) }, () => []);
-  for (let heat = 0; heat < count; heat++) {
-    const inFours = count % 4 === 0;
-    const first = inFours ? 2 * Math.floor(heat / 4) + (heat % 2) : heat % races.length;
-    const second = inFours ? first ^ 1 : (heat + 1) % races.length;
-    races[first].push({ heat, place: 1 });
-    races[second].push({ heat, place: 2 });
-  }
-  return races;
+/** Pairs in this race who have raced each other before. */
+export function rematches(race: string[], earlier: string[][]): [string, string][] {
+  return race.flatMap((a, i) => race.slice(i + 1).filter((b) => earlier.some((r) => r.includes(a) && r.includes(b))).map((b): [string, string] => [a, b]));
 }
 
-export const slotCode = (s: Slot) => `${String.fromCharCode(65 + s.heat)}${s.place}`;
+/**
+ * `orders`: the last round's results. `earlier`: who was in every race so far, the last round included.
+ * With an odd number of races two of the new ones have 3 people, one short of a winner and one short of a second.
+ * Quarter-finals can always avoid rematches. Semi-finals sometimes can't without breaking the two and two.
+ */
+export function drawNext(orders: string[][], earlier: string[][], shuffle: (xs: string[]) => string[]): string[][] {
+  const count = Math.ceil(orders.length / 2);
+  let best: string[][] = [];
+  let fewest = Infinity;
+  // Random draws until one has no rematches, or the best of plenty: there are only 18 ways to split a semi-final.
+  for (let i = 0; i < 2000 && fewest > 0; i++) {
+    const races: string[][] = Array.from({ length: count }, () => []);
+    shuffle(orders.map((o) => o[0])).forEach((id, n) => races[n % count].push(id));
+    shuffle(orders.map((o) => o[1])).forEach((id, n) => races[count - 1 - (n % count)].push(id));
+    const n = races.reduce((s, r) => s + rematches(r, earlier).length, 0);
+    if (n < fewest) [best, fewest] = [races, n];
+  }
+  return best;
+}
 
 type Board = {
   rounds: { number: number; heatIds: string[] }[];
   heats: { id: string; state: string; result: { order: string[] } | null }[];
 };
 
-/** The races after round `number`, with the names of whoever has already earned their place. `count`: races in round `number`. */
-export function racesAfter(board: Board, number: number, count: number): RaceSlot[][] {
-  const round = board.rounds.find((r) => r.number === number);
-  return nextRaces(count).map((race) =>
-    race.map((s) => {
-      const h = round && board.heats.find((x) => x.id === round.heatIds[s.heat]);
-      return {
-        ...s,
-        code: slotCode(s),
-        from: `${s.place === 1 ? "1st" : "2nd"} in ${raceName({ number, count }, s.heat)}`,
-        racerId: h?.state === "APPROVED" ? h.result?.order[s.place - 1] ?? null : null,
-      };
-    }),
-  );
-}
-
-/** How everyone earned their place in round `number`: racer id to code, and the race (from 0) the bracket puts them in. */
-export function cameFrom(board: Board, number: number): Map<string, { code: string; race: number }> {
-  const before = board.rounds.find((r) => r.number === number - 1);
-  if (number < 2 || !before) return new Map();
+/** How everyone got into round `number`, for admins: A1 won race A in the round before, B2 was second in race B. */
+export function cameFrom(board: Board, number: number): Map<string, string> {
+  const before = number > 1 ? board.rounds.find((r) => r.number === number - 1) : undefined;
   return new Map(
-    racesAfter(board, number - 1, before.heatIds.length).flatMap((race, i) =>
-      race.flatMap((s) => (s.racerId ? [[s.racerId, { code: s.code, race: i }] as const] : [])),
-    ),
+    (before?.heatIds ?? []).flatMap((id, i) => {
+      const h = board.heats.find((x) => x.id === id);
+      return h?.state === "APPROVED" ? (h.result?.order ?? []).slice(0, 2).map((r, at) => [r, `${String.fromCharCode(65 + i)}${at + 1}`] as const) : [];
+    }),
   );
 }

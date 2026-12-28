@@ -9,31 +9,11 @@ import { euro } from "@/lib/format";
 import { NEW_KART_IQ, ratingFromKartIq } from "@/lib/kartIq";
 import * as L from "@/lib/lmsr";
 import { TRACK_MAX } from "@/lib/phase";
-import { cameFrom, racesAfter } from "@/lib/progression";
+import { cameFrom, rematches } from "@/lib/progression";
 import { raceName, roundLabel } from "@/lib/raceName";
 import { BRACKET } from "@/lib/timeTrial";
-import { SeedTag } from "@/components/Seed";
-import { SlotCode, SlotRows } from "@/components/Slots";
 import { Card, FoldCard, FoldList } from "./Card";
 import { OddsReview } from "./OddsRating";
-
-/** Which finishers go into each race of the round after `number`, with names once they're known. */
-function Path({ data, number, count }: { data: Admin; number: number; count: number }) {
-  const { data: board } = useBoard();
-  if (!board || count < 2) return null;
-  const races = racesAfter(board, number, count);
-  const name = (id: string) => data.racerList.find((r) => r.id === id)?.name ?? "?";
-  return (
-    <div className="mb-3 grid grid-cols-2 gap-2">
-      {races.map((race, i) => (
-        <div key={i} className="min-w-0 rounded-xl bg-bg p-2.5">
-          <div className="mb-1 font-display text-sm text-gold">{raceName({ number: number + 1, count: races.length }, i).toUpperCase()}</div>
-          <SlotRows race={race} name={name} />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /** Draw the next round, then edit it and publish it. On Admin > Races and on the bracket. */
 export function NextRound({ data }: { data: Admin }) {
@@ -52,11 +32,10 @@ export function NextRound({ data }: { data: Admin }) {
           <p className="mb-3 text-sm text-muted">
             {published.length === 0
               ? "Each heat gets one top seed, the fastest in the time trial, and everyone else ticked In the draw goes in at random. If that's more than 32, it's the 32 who get through the time trials and sudden death. Edit it freely before publishing, which opens betting on every heat."
-              : "1st and 2nd go to set races, so A1 is the winner of race A and B2 is second in race B. You can still move anyone before publishing. Every race in the last round must be Approved."}
+              : "Each race gets two 1sts and two 2nds from the last round, drawn at random with as few rematches as possible. Move anyone before publishing. Every race in the last round must be Approved."}
           </p>
-          {last && <Path data={data} number={last.number} count={last.heats.length} />}
           {published.length === 0 && noTime > 0 && <p className="mb-3 text-sm font-bold text-orange">{noTime === 1 ? "1 racer has" : `${noTime} racers have`} no time yet, so the top seeds could still change.</p>}
-          <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>{next ? `Set up ${next}` : "Draw Round 1"}</Btn>
+          <Btn className="btn-staff" onClick={() => quiet(run("draftRound", {}, "Draft ready"))}>Draw {next ?? "Round 1"}</Btn>
         </Card>
       )}
       {last && data.event.status !== "NIGHT_OVER" && (
@@ -164,7 +143,7 @@ function CancelRound({ round, hasDraft }: { round: Admin["rounds"][number]; hasD
   const count = (n: number) => `${n} ${n === 1 ? "heat" : "heats"}`;
   return (
     <Card title={`Cancel ${round.label}`}>
-      <p className="mb-3 text-sm text-muted">Refunds every bet on it and takes it back to a draft, to edit and publish again.</p>
+      <p className="mb-3 text-sm text-muted">Refunds every bet on it and takes it back to a draft, to redraw or edit and publish again.</p>
       <Btn className="btn-staff-ghost" onClick={() => setOpen(true)}>Cancel {round.label}</Btn>
       <Confirm
         open={open}
@@ -213,7 +192,8 @@ export function Risk({ data }: { data: Admin }) {
 export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number]; data: Admin; sd?: boolean }) {
   const { data: board } = useBoard();
   const unit = sd ? "Race" : "Heat";
-  const from = board ? cameFrom(board, draft.number) : new Map<string, { code: string; race: number }>();
+  const from = board ? cameFrom(board, draft.number) : new Map<string, string>();
+  const earlier = (board?.heats ?? []).filter((h) => h.suddenDeath || board!.rounds.some((r) => r.number < draft.number && r.heatIds.includes(h.id))).map((h) => h.racers.map((r) => r.id));
   const later = draft.number > 1;
   // Letters follow the order, so they stay right as races come and go.
   const raceAt = (id: string) => raceName({ number: draft.number, count: heats.length }, heats.findIndex((h) => h.id === id));
@@ -263,8 +243,8 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
       {!sd && (
         <p className="mb-3 text-sm text-muted">
           {later
-            ? "A1 is the winner of race A in the last round, B2 is second in race B. An orange code means they've been moved from their set race."
-            : "Each heat gets one top seed ⚡. Everyone else is drawn at random."}
+            ? "Two 1sts and two 2nds in each race, drawn at random. A1 won race A in the last round, B2 was second in race B. Only admins see these codes."
+            : "Each heat gets one top seed, one of the fastest in the time trial. Everyone else is drawn at random."}
         </p>
       )}
       <div className="grid gap-2">
@@ -305,8 +285,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
             )}
             {h.racerIds.map((id) => (
               <div key={id} className="mb-1 flex items-center gap-2 text-sm">
-                {later && <SlotCode code={from.get(id)?.code ?? "–"} odd={from.get(id)?.race !== heats.indexOf(h)} className="text-sm" />}
-                {board && draft.number === 1 && <SeedTag board={board} id={id} />}
+                {later && <span className="w-6 shrink-0 text-center font-display text-sm text-violet">{from.get(id) ?? "–"}</span>}
                 <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">{rated(id)}</span></span>
                 <select
                   aria-label={`Move ${name(id)}`}
@@ -318,6 +297,9 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
                   <option value="_out">{sd ? "Straight through" : "Remove"}</option>
                 </select>
               </div>
+            ))}
+            {later && rematches(h.racerIds, earlier).map(([a, b]) => (
+              <p key={a + b} className="text-xs font-bold text-orange">Rematch: {name(a)} and {name(b)} have already raced</p>
             ))}
             <div className="mt-1 text-xs text-dim">{h.racerIds.length} racers{advanced && ` · worst case ${euro(Math.round(wc(h)))}`}</div>
           </div>
@@ -348,9 +330,6 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
         </select>
         <Btn className="btn-staff h-9 text-sm" disabled={!newName.trim()} onClick={() => quiet(addNew())}>Add</Btn>
       </div>
-      {draft.number === 1 && heats.length > 1 && (
-        <FoldList title={`Where 1st and 2nd go next: ${roundLabel(Math.ceil(heats.length / 2), 2)}`}><Path data={data} number={1} count={heats.length} /></FoldList>
-      )}
       <Btn aria-expanded={advanced} className="mt-3 text-xs font-bold text-muted underline" onClick={() => setAdvanced(!advanced)}>{advanced ? "Hide advanced" : "Advanced: odds and risk"}</Btn>
       {advanced && <div className="mb-3">
         <label className="label" htmlFor="roundb">LIQUIDITY b FOR THE ROUND: {roundB}</label>
@@ -373,7 +352,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
       <div className="mt-4 flex flex-wrap gap-2">
         <Btn className="btn-staff-ghost" onClick={() => quiet(save().then(() => toast.ok("Saved")))}>Save</Btn>
         <Btn className="btn-staff-ghost" onClick={() => quiet(save().then(() => run("addDraftHeat", { roundId: draft.id })))}>Add {unit.toLowerCase()}</Btn>
-        <Btn className="btn-staff-ghost" onClick={() => quiet(run(sd ? "suddenDeath" : "draftRound", sd ? { track: heats[0]?.track } : {}, later ? "Back to the set races" : "Redrawn"))}>{later ? "Undo my changes" : "Redraw"}</Btn>
+        <Btn className="btn-staff-ghost" onClick={() => quiet(run(sd ? "suddenDeath" : "draftRound", sd ? { track: heats[0]?.track } : {}, "Redrawn"))}>Redraw</Btn>
         {sd && <Btn className="btn-staff-ghost" onClick={() => quiet(run("discardSuddenDeath", {}, "Draft deleted"))}>Delete draft</Btn>}
         <Btn
           className="btn-staff"

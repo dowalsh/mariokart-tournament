@@ -17,7 +17,6 @@ import { StaffBox, useAdminData } from "./Staff";
 import { raceKicker } from "@/lib/raceName";
 import { racerColor } from "@/lib/racerColors";
 import { openLines } from "@/lib/lmsr";
-import { SeedTag } from "./Seed";
 import { SwapInSheet } from "./SwapInSheet";
 import { toast } from "./Toast";
 import { AvatarLink, byOdds, Confirm, NameLink, StateBadge } from "./ui";
@@ -145,7 +144,6 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                       <div className="mt-0.5 flex h-[30px] items-center gap-1.5">
                         <AvatarLink user={u} size={30} color={racerColor(heat, r.id)} />
                         {profile && <KartIqTip value={profile.kartIq} />}
-                        {!heat.custom && <SeedTag board={board} id={r.id} />}
                       </div>
                     </div>
                     <div className={`grid gap-1 ${through === 1 ? "grid-cols-2" : "grid-cols-3"}`}>

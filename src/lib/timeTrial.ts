@@ -74,9 +74,6 @@ export function drawSeeded<T>(ranked: T[], timed: number, sizes: number[], shuff
   return heats;
 }
 
-export const isTopSeed = (board: { timeTrial: { rows: { racerId: string; top: boolean }[] } }, racerId: string) =>
-  board.timeTrial.rows.some((r) => r.racerId === racerId && r.top);
-
 export type TrialStatus = "THROUGH" | "SUDDEN_DEATH" | "OUT" | null;
 type Race = { id: string; racerIds: string[]; through: number; order: string[] | null }; // order: the approved result
 

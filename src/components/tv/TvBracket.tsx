@@ -1,11 +1,8 @@
-import { SeedTag } from "@/components/Seed";
-import { SlotCode } from "@/components/Slots";
 import { Avatar } from "@/components/ui";
 import { bracketPages, type BracketPage } from "@/lib/bracketPages";
 import { raceName } from "@/lib/raceName";
 import { finishing, type Finishing } from "@/lib/finishing";
 import { ordinal } from "@/lib/format";
-import { cameFrom, racesAfter } from "@/lib/progression";
 import { shortName } from "@/lib/shortName";
 import type { PublicState } from "@/lib/state";
 
@@ -22,8 +19,8 @@ const TALL = 4; // more races than this in a round and it takes two columns
 
 /**
  * The whole bracket on one screen, left to right: heats, then each round up to the final.
- * 1st and 2nd go to set races, shown as codes (A1 is the winner of race A) rather than lines. Rounds that
- * aren't published yet fill in with names as results are approved. Finished races show places 1 to 4, with whoever is out greyed out
+ * No lines between races, because every round is a fresh random draw. Rounds that aren't
+ * drawn yet are greyed out. Finished races show places 1 to 4, with whoever is out greyed out
  * and their final place on the right once the round is finished. Sizes follow the space there is, so nothing is cut off.
  */
 export function TvBracket({ board }: { board: PublicState }) {
@@ -52,7 +49,7 @@ export function TvBracket({ board }: { board: PublicState }) {
               <div className="flex min-h-0 flex-1 gap-1.5 px-1.5">
                 {columns[r].map((list) => (
                   <div key={list[0]} className="flex min-w-0 flex-1 flex-col justify-around">
-                    {list.map((i) => <RaceBox key={i} board={board} places={places} page={page} before={pages[r - 1]?.count ?? 0} number={r + 1} i={i} final={r === pages.length - 1} photo={tallest > 4 ? 13 : 18} />)}
+                    {list.map((i) => <RaceBox key={i} board={board} places={places} page={page} number={r + 1} i={i} final={r === pages.length - 1} photo={tallest > 4 ? 13 : 18} />)}
                   </div>
                 ))}
               </div>
@@ -64,18 +61,15 @@ export function TvBracket({ board }: { board: PublicState }) {
   );
 }
 
-function RaceBox({ board, places, page, before, number, i, final, photo }: { board: PublicState; places: Finishing["of"]; page: BracketPage; before: number; number: number; i: number; final: boolean; photo: number }) {
+function RaceBox({ board, places, page, number, i, final, photo }: { board: PublicState; places: Finishing["of"]; page: BracketPage; number: number; i: number; final: boolean; photo: number }) {
   const h = page.heatIds && board.heats.find((x) => x.id === page.heatIds![i]);
   const label = raceName({ number, count: page.count }, i).toUpperCase();
   if (!h)
     return (
-      <div className="rounded-lg border-2 border-dashed border-line2 bg-bg/40 px-1.5">
+      <div className="rounded-lg border-2 border-dashed border-line2 bg-bg/40 px-1.5 opacity-60">
         <Heading label={label} className="text-dim" />
-        {racesAfter(board, number - 1, before)[i]?.map((s) => (
-          <div key={s.code} className="flex items-center gap-[0.4em] font-bold leading-none" style={{ height: "var(--row)" }}>
-            <SlotCode code={s.code} className="text-[0.85em]" />
-            {s.racerId && <span className="min-w-0 flex-1 truncate leading-tight">{shortName(board.racers.find((r) => r.id === s.racerId)?.name ?? "?", 14)}</span>}
-          </div>
+        {[0, 1, 2, 3].map((n) => (
+          <div key={n} className="flex items-center" style={{ height: "var(--row)" }}><div className="h-1/2 w-full rounded bg-line/50" /></div>
         ))}
       </div>
     );
@@ -87,7 +81,6 @@ function RaceBox({ board, places, page, before, number, i, final, photo }: { boa
     : done ? ["", "", "border-line"]
     : wii ? [wii.toUpperCase(), "text-cyan", "border-cyan"]
     : ["", "", "border-line2"];
-  const from = cameFrom(board, number);
   const order = h.result?.order ?? h.racers.map((r) => r.id);
   return (
     <div className={`min-w-0 rounded-lg border-2 bg-card px-1.5 ${border}`}>
@@ -99,10 +92,8 @@ function RaceBox({ board, places, page, before, number, i, final, photo }: { boa
         return (
           <div key={id} className={`flex items-center gap-[0.4em] leading-none ${!done ? "font-bold" : through ? "font-extrabold" : "font-semibold text-dim"}`} style={{ height: "var(--row)" }}>
             {done && <span className={`w-[0.7em] shrink-0 text-center font-display ${PLACE[n]} ${through ? "" : "opacity-60"}`}>{n + 1}</span>}
-            {!done && from.size > 0 && <SlotCode code={from.get(id)?.code ?? "–"} className="text-[0.85em]" />}
             <span className={`shrink-0 ${done && !through ? "opacity-50" : ""}`}><Avatar user={racer} size={photo} /></span>
-            <span className={`min-w-0 flex-1 truncate leading-tight ${out ? "text-[0.92em]" : ""}`}>{shortName(racer?.name ?? "?", out ? 12 : done ? 13 : 14)}</span>
-            {!done && <SeedTag board={board} id={id} className="text-[0.72em]" />}
+            <span className={`min-w-0 flex-1 truncate leading-tight ${out ? "text-[0.92em]" : ""}`}>{shortName(racer?.name ?? "?", out ? 12 : done ? 13 : 15)}</span>
             {out && <span className="shrink-0 text-[0.78em] font-extrabold text-muted">{ordinal(out)}</span>}
           </div>
         );
