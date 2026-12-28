@@ -500,6 +500,7 @@ export async function getAdminState() {
       .map((u) => ({
         id: u.id,
         name: u.displayName,
+        role: u.role,
         isRacer: u.isRacer,
         paymentRef: u.paymentRef,
         claimedRacerId: u.claimedRacerId,

@@ -263,8 +263,11 @@ async function dropTime(tx: Tx, racerId: string) {
  * find their name, say), that racer takes the name on the account. It's the same
  * racer, so heats, Kart IQ and bets carry on. Someone who picked their own racer
  * leaves the list name as it is.
+ *
+ * `marshal` makes them a marshal, or not, in the same step. Left out, their role
+ * stays as it is. An admin always stays an admin.
  */
-export async function approveSignup(actor: User, userId: string, racer?: string | null) {
+export async function approveSignup(actor: User, userId: string, racer?: string | null, marshal?: boolean) {
   requireAdmin(actor);
   return run(async (tx) => {
     const ev = await getEvent(tx);
@@ -284,6 +287,11 @@ export async function approveSignup(actor: User, userId: string, racer?: string 
       data: { status: "APPROVED", approvedAt: new Date(), racerListEntryId: link, isRacer: link ? true : u.isRacer }, // linking overrides "just betting"
     });
     if (res.count !== 1) throw new ActionError("Already handled by another admin.", 409);
+    const role: Role = u.role === "ADMIN" || marshal === undefined ? u.role : marshal ? "MARSHAL" : "USER";
+    if (role !== u.role) {
+      await tx.user.update({ where: { id: userId }, data: { role } });
+      await timeline(tx, "set_role", actor.id, null, { userId, role });
+    }
     if (link) await nowLinked(tx, link);
     let renamedFrom: string | undefined;
     if (link && racer !== "new" && link !== u.claimedRacerId) {

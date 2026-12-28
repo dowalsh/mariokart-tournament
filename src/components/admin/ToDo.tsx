@@ -27,6 +27,7 @@ const NewRacerTag = () => <span className="rounded bg-orange px-1.5 py-0.5 text-
 export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
   const [ask, setAsk] = useState<Admin["queue"][number] | null>(null);
   const [link, setLink] = useState<string>(""); // racer id, "new", "" (not racing), or "?" (not chosen yet)
+  const [marshal, setMarshal] = useState(false);
   // Someone signing up is matched to racers' own names, not a test run's "T: Name".
   const racerList = data.racerList.map((r) => ({ ...r, name: r.realName }));
   const [amounts, setAmounts] = useState<Record<string, string>>({});
@@ -62,6 +63,7 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
               className="btn-staff h-9 text-sm"
               onClick={() => {
                 setLink(!q.isRacer ? "" : q.claimedRacerId ?? (lookalikes(q).length ? "?" : "new"));
+                setMarshal(q.role === "MARSHAL");
                 setAsk(q);
               }}
             >
@@ -178,13 +180,22 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
                 )}
               </p>
             )}
+            {ask && ask.role !== "ADMIN" && (
+              <label className="mt-3 flex items-center justify-between gap-3 rounded-xl border-2 border-violet p-3">
+                <span>
+                  <b className="block text-ink">Make them a marshal</b>
+                  <span className="text-sm">They can approve results, unlock heats and swap races. No admin panel, no money.</span>
+                </span>
+                <input type="checkbox" className="h-6 w-6 shrink-0 accent-[#A98BFF]" checked={marshal} onChange={(e) => setMarshal(e.target.checked)} />
+              </label>
+            )}
           </>
         }
         busy={link === "?"}
         confirmLabel="Yes, approve"
         onClose={() => setAsk(null)}
         onConfirm={async () => {
-          if (ask) await quiet(run("approveSignup", { userId: ask.id, racer: link || null }, `${ask.name} approved`));
+          if (ask) await quiet(run("approveSignup", { userId: ask.id, racer: link || null, marshal }, `${ask.name} approved${marshal && ask.role !== "ADMIN" ? " as a marshal" : ""}`));
           setAsk(null);
         }}
       />
