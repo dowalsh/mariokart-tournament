@@ -88,7 +88,11 @@ export function PersonControls({ person: { racer, user }, data, showIq = true }:
   return (
     <div className="flex flex-col gap-3 text-sm">
       {user?.status === "PENDING" && <p>Waiting for approval. <Link href="/admin" className="font-bold text-violet underline">Approve them in Admin</Link></p>}
-      {user?.status === "REJECTED" && <p className="font-bold text-pink">Sign-up rejected.</p>}
+      {user?.status === "REJECTED" && (
+        <Row label="SIGN-UP REJECTED">
+          <Btn className="btn-staff-ghost h-9 text-sm" onClick={() => quiet(run("undoReject", { userId: user.id }, `${user.name} is back in Sign-ups`))}>Undo</Btn>
+        </Row>
+      )}
       {user?.chosenName && (
         <Row label="SHOWS AS">
           <span className="flex min-w-0 items-center gap-3">

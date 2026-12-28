@@ -10,7 +10,7 @@ import { similarRacers } from "@/lib/names";
 import type { PublicState } from "@/lib/state";
 import { Corrections } from "../Corrections";
 import { PastContests } from "../past/PastContests";
-import { Card } from "./Card";
+import { Card, FoldCard } from "./Card";
 
 /** Time corrections stop mattering once Round 1 is out. */
 const openCorrections = (board: PublicState) => (board.timeTrial.open ? board.timeTrial.corrections : []);
@@ -40,6 +40,7 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
   const target = ask && link !== ask.claimedRacerId ? racerList.find((r) => r.id === link) : undefined;
   const nameTaken = !!ask && racerList.some((r) => r.id !== link && r.name.toLowerCase() === ask.name.toLowerCase());
   const unpaid = data.cashOuts.filter((c) => !c.paidAt);
+  const rejected = data.users.filter((u) => u.status === "REJECTED");
   const negative = data.users.filter((u) => u.balanceCents < 0);
   return (
     <>
@@ -123,6 +124,17 @@ export function ToDo({ data, board }: { data: Admin; board: PublicState }) {
           {negative.map((u) => <p key={u.id} className="flex justify-between py-1 text-sm"><Link className="font-bold underline" href={`/u/${u.id}`}>{u.name}</Link> <span className="text-pink">{euro(u.balanceCents)}</span></p>)}
         </Card>
       )}
+      {rejected.length > 0 && <FoldCard title={`Rejected sign-ups (${rejected.length})`}>
+        {rejected.map((u) => (
+          <div key={u.id} className="mb-2 flex items-center gap-2 rounded-xl bg-bg p-3">
+            <div className="min-w-0 flex-1">
+              <b className="block truncate">{u.name}</b>
+              <span className="block truncate text-xs text-muted">{[u.isRacer ? "Racing" : "Betting only", u.email].filter(Boolean).join(" · ")}</span>
+            </div>
+            <Btn className="btn-staff h-9 text-sm" onClick={() => quiet(run("undoReject", { userId: u.id }, `${u.name} is back in Sign-ups`))}>Undo</Btn>
+          </div>
+        ))}
+      </FoldCard>}
       <Confirm
         open={!!ask}
         title={`Have you received ${euro(data.event.signupCents)} from ${ask?.name}?`}

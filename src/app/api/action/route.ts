@@ -30,6 +30,7 @@ export async function POST(req: Request) {
       case "chosenName": await E.setChosenName(a, body.name == null ? null : String(body.name), body.userId ? String(body.userId) : undefined); break;
       case "approveSignup": await E.approveSignup(a, body.userId, body.racer, typeof body.marshal === "boolean" ? body.marshal : undefined); break;
       case "rejectSignup": await E.rejectSignup(a, body.userId); break;
+      case "undoReject": await E.undoReject(a, String(body.userId ?? "")); break;
       case "matchRacer": await E.matchRacer(a, body.userId, body.entryId ?? null); break;
       case "setRacer": await E.setRacer(a, body.userId, !!body.isRacer); break;
       case "addRacer": result = await E.addRacer(a, String(body.name ?? "")); break;

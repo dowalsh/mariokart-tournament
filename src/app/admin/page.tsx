@@ -313,7 +313,7 @@ function TimelineTab({ data, board }: { data: Admin; board: PublicState }) {
       case "round_wiis": return `Wiis for the round: ${p.wiis?.map((w: Wii) => board.event.wiiNames[w]).join(", ")}`;
       case "topup": return `Top-up ${euro(p.amountCents)} to ${name(p.userId)}`;
       case "adjustment": return `Adjustment ${euro(p.amountCents)} to ${p.userId ? name(p.userId) : "charity"}: ${p.note}`;
-      case "approve_signup": case "reject_signup": case "set_role": case "match_racer": case "set_racer": case "paid":
+      case "approve_signup": case "reject_signup": case "undo_reject": case "set_role": case "match_racer": case "set_racer": case "paid":
         return `${t.type.replace(/_/g, " ")}: ${name(p.userId)}${p.role ? ` → ${p.role}` : ""}${p.amountCents != null ? ` ${euro(p.amountCents)}` : ""}`;
       case "set_odds_rating": return `Odds rating for ${p.name}: ${p.oddsRating}`;
       case "suggested_odds": return `Odds ratings from the time trial: ${p.changed?.join(", ")}`;

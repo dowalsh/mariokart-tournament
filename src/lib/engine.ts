@@ -325,6 +325,16 @@ export async function rejectSignup(actor: User, userId: string) {
   });
 }
 
+/** Rejected by mistake: back to waiting for approval, as if nobody had answered yet. No money moves. */
+export async function undoReject(actor: User, userId: string) {
+  requireAdmin(actor);
+  return run(async (tx) => {
+    const res = await tx.user.updateMany({ where: { id: userId, status: "REJECTED" }, data: { status: "PENDING" } });
+    if (res.count !== 1) throw new ActionError("Already handled by another admin.", 409);
+    await timeline(tx, "undo_reject", actor.id, null, { userId });
+  });
+}
+
 /** Link (or unlink, with null) an account to a racer. Pending accounts just change their claim. */
 export async function matchRacer(actor: User, userId: string, entryId: string | null) {
   requireAdmin(actor);
@@ -1721,7 +1731,7 @@ export async function resetNight(actor: User, confirm: string) {
 
 /** History that's about people and their money. It's real even in a test run, so it stays. */
 const REAL_HISTORY = [
-  "signup", "approve_signup", "reject_signup", "match_racer", "set_racer", "set_role", "topup", "adjustment",
+  "signup", "approve_signup", "reject_signup", "undo_reject", "match_racer", "set_racer", "set_role", "topup", "adjustment",
   "add_racer", "set_kart_iq", "set_odds_rating", "settings", "past_results",
 ];
 /** Ledger entries that can only come from betting or cashing out. */
