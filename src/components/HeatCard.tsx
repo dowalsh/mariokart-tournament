@@ -24,7 +24,7 @@ type Line = "WIN" | "PROGRESS" | "ELIMINATED";
 
 function MoneyOn({ plus, minus }: { plus: number; minus: number }) {
   return (
-    <span className="whitespace-nowrap text-[13px] font-extrabold">
+    <span className="whitespace-nowrap text-[11px] font-extrabold leading-tight">
       <span className="text-go">{euro(plus, { sign: true, whole: true })}</span> <span className="text-dim">·</span>{" "}
       <span className="text-orange">−{euro(minus, { whole: true })}</span>
     </span>
@@ -99,22 +99,20 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   return (
     <section className={bare ? "pb-3 pt-3" : "rounded-2xl bg-panel/60 pb-3"}>
       {!bare && (
-      <div className="flex items-center justify-between px-4 pb-1.5 pt-3">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[11px] font-extrabold tracking-[0.14em] text-cyan">
-            {raceKicker(heat, slot && board.event.wiiNames[slot])}
-          </span>
-          <h2 className="hud-title text-4xl leading-none">{heat.label.toUpperCase()}</h2>
-          {heat.track && <span className="text-lg font-extrabold leading-tight">{heat.track}</span>}
+      <div className="flex items-end justify-between gap-3 px-4 pb-2 pt-2">
+        <div className="min-w-0">
+          <span className="block text-[10px] font-extrabold leading-none tracking-[0.14em] text-cyan">{raceKicker(heat, slot && board.event.wiiNames[slot])}</span>
+          <h2 className="mt-1 flex items-baseline gap-2">
+            <span className="hud-title shrink-0 pr-1 text-[28px] leading-none">{heat.label.toUpperCase()}</span>
+            {heat.track && <span className="truncate text-sm font-extrabold leading-none">{heat.track}</span>}
+          </h2>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <div className="flex flex-col items-end gap-1 rounded-xl border-2 border-line bg-panel px-2.5 py-1.5">
-            {preRace && heat.state === "OPEN" ? (
-              <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>
-            ) : (
-              <StateBadge state={heat.state} lockedBy={heat.lockedBy} noBets={heat.noBets} />
-            )}
-          </div>
+        <div className="flex shrink-0 flex-col items-end gap-1.5 leading-none">
+          {preRace && heat.state === "OPEN" ? (
+            <span className="text-[10px] font-extrabold tracking-[0.1em] text-cyan">PRE-RACE</span>
+          ) : (
+            <StateBadge state={heat.state} lockedBy={heat.lockedBy} noBets={heat.noBets} />
+          )}
           {!heat.noBets && <MoneyTotal heat={heat} />}
         </div>
       </div>
@@ -124,8 +122,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
       ) : (
         <>
           {heat.suddenDeath && <p className="px-4 pb-2 text-sm font-bold text-orange">{through === 1 ? "The winner goes" : "The top 2 go"} into Round 1. Everyone else is out.</p>}
-          <div className="px-4 pb-1.5 text-[10px] font-bold tracking-[0.08em] text-muted">ODDS · €5 PAYS</div>
-          <div className="flex flex-col gap-1.5 px-3">
+          <div className="flex flex-col gap-1 px-2">
             {sorted.map((r, i) => {
               const u = racer(r.id);
               const mine = !!myRacer && r.id === myRacer;
@@ -133,26 +130,26 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
               return (
                 <div key={r.id}>
                   {i === through && heat.label !== "Final" && (
-                    <div className="mb-1.5 flex items-center gap-2 px-1">
+                    <div className="mb-1 flex items-center gap-2 px-1 leading-none">
                       <div className="flex-1 border-t-[3px] border-dashed border-gold" />
                       <span className="text-[10px] font-extrabold tracking-[0.12em] text-gold">{through === 1 ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
                       <div className="flex-1 border-t-[3px] border-dashed border-gold" />
                     </div>
                   )}
-                  <div className={`flex flex-col gap-1.5 rounded-xl p-2 ${mine ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
-                    <div className="grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-2.5">
-                      <AvatarLink user={u} size={38} />
-                      <div className="flex min-w-0 flex-col">
-                        <NameLink user={u} className="truncate text-[15px] font-extrabold" />
-                        {/* Keeps its height while loading, so the odds don't jump. */}
-                        <span className="flex h-6 items-center gap-2.5">
-                          {profile && <KartIqTag racer={profile} onClick={() => setIqFor(r.id)} />}
-                          {mine && <span className="truncate text-[10px] font-extrabold text-pinksoft">THAT&apos;S YOU</span>}
-                        </span>
+                  {/* One line per racer, so the title and all four fit on a phone without scrolling. */}
+                  <div className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)] items-center gap-2 rounded-xl p-1.5 pl-2 ${mine ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
+                    <div className="flex min-w-0 flex-col">
+                      <NameLink user={u} className={`truncate text-sm font-extrabold leading-tight ${mine ? "text-pinksoft" : ""}`} />
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <AvatarLink user={u} size={32} />
+                        <div className="flex min-w-0 flex-col">
+                          {/* Keeps its height while loading, so the odds don't jump. */}
+                          <span className="flex h-[18px] items-center">{profile && <KartIqTag racer={profile} onClick={() => setIqFor(r.id)} />}</span>
+                          <MoneyOn plus={r.plusCents} minus={r.minusCents} />
+                        </div>
                       </div>
-                      <MoneyOn plus={r.plusCents} minus={r.minusCents} />
                     </div>
-                    <div className={`grid gap-1.5 ${through === 1 ? "grid-cols-2" : "grid-cols-3"}`}>
+                    <div className={`grid gap-1 ${through === 1 ? "grid-cols-2" : "grid-cols-3"}`}>
                       {lines.map((line) => {
                         const L = r.lines[line];
                         const blockedOwnGp = racingHere && (r.id !== myRacer || line === "ELIMINATED");
@@ -166,9 +163,9 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                             disabled={disabled}
                             onClick={() => tapBet(r.id, line)}
                             aria-label={`${lineLabel(line, heat.label)} ${u?.name}: ${L.odds}, €5 pays ${euro(L.pays5Cents)}`}
-                            className={`flex h-14 flex-col items-center justify-center gap-px rounded-[10px] ${style}`}
+                            className={`flex h-[54px] min-w-0 flex-col items-center justify-center gap-px rounded-[10px] ${style}`}
                           >
-                            <span className="text-[10px] font-extrabold tracking-[0.08em]">{heat.label === "Final" ? lineLabel(line, heat.label) : line}</span>
+                            <span className="text-[9px] font-extrabold">{heat.label === "Final" ? lineLabel(line, heat.label) : line}</span>
                             <span className="font-display text-base leading-none">{L.odds}</span>
                             <span className="text-[11px] font-bold">{euro(L.pays5Cents)}</span>
                           </Btn>
@@ -180,8 +177,10 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
               );
             })}
           </div>
-          {heat.noBets && (
+          {heat.noBets ? (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">No betting on this race.</p>
+          ) : (
+            <p className="px-4 pt-1.5 text-[11px] text-muted">Under the odds: what €5 pays.</p>
           )}
           {preRace && (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">{BETTING_OPENS}.</p>

@@ -72,7 +72,7 @@ function Now() {
           <div className="font-display text-3xl italic">🏆 {champ.name}</div>
         </div>
       )}
-      <div role="tablist" className="grid grid-cols-3 gap-2 px-4 pt-2.5">
+      <div role="tablist" className="grid grid-cols-3 gap-2 px-4 pt-2">
         {(["WII1", "WII2", "ALL"] as Tab[]).map((t) => {
           const h = t === "ALL" ? null : wii(t);
           const active = picked ? picked.wiiSlot === t : tab === t;
@@ -92,7 +92,7 @@ function Now() {
           );
         })}
       </div>
-      <div className="flex flex-col gap-4 py-3">
+      <div className="flex flex-col gap-4 py-2">
         {picked ? (
           <HeatCard key={picked.id} heat={picked} board={board} me={me} />
         ) : shown.length === 0 ? (

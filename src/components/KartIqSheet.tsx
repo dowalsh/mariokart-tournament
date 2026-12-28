@@ -7,10 +7,10 @@ import { Avatar, Empty, Sheet } from "./ui";
 /** A racer's Kart IQ beside their odds. Tapping it opens how it got there. */
 export function KartIqTag({ racer, onClick }: { racer: RacerRow; onClick: () => void }) {
   return (
-    <button type="button" aria-haspopup="dialog" aria-label={`${racer.name}'s Kart IQ: ${racer.kartIq ?? "new"}. See it over time`} onClick={onClick} className="relative flex h-6 items-center gap-1.5 whitespace-nowrap after:absolute after:-inset-x-2 after:-bottom-1.5 after:top-0">
-      <span className="text-[10px] font-extrabold tracking-[0.08em] text-muted">KART IQ</span>
+    <button type="button" aria-haspopup="dialog" aria-label={`${racer.name}'s Kart IQ: ${racer.kartIq ?? "new"}. See it over time`} onClick={onClick} className="relative flex items-center gap-1 whitespace-nowrap after:absolute after:-inset-x-2 after:-inset-y-2.5">
+      <span className="text-[10px] font-extrabold text-muted">IQ</span>
       <span className="font-display text-base leading-none text-cyan">{racer.kartIq ?? "New"}</span>
-      {racer.history.length > 0 && <svg aria-hidden viewBox="0 0 16 12" className="h-3 w-4 fill-none stroke-cyan" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1.5 10 6 5.5 9 8l5.5-6" /></svg>}
+      {racer.history.length > 0 && <svg aria-hidden viewBox="0 0 16 12" className="h-2.5 w-3.5 fill-none stroke-cyan" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1.5 10 6 5.5 9 8l5.5-6" /></svg>}
     </button>
   );
 }
