@@ -521,7 +521,6 @@ function TvPreRace({ board, tick, qr, shortUrl }: { board: PublicState; tick: nu
   const star = useSpotlight(inIt.map((p) => p.id), Math.floor(tick / 2));
   const spot = tick % 2 === 1 ? inIt.find((p) => p.id === star) : undefined;
   if (spot) return <TvSpotlight racer={spot} scan={<TvScan qr={qr} shortUrl={shortUrl} text="SCAN TO JOIN" />} />;
-  const joined = board.users.filter((u) => u.status === "APPROVED").length;
   return (
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-8 px-9 py-5">
       <section className="flex min-w-0 flex-col gap-4">
@@ -531,7 +530,7 @@ function TvPreRace({ board, tick, qr, shortUrl }: { board: PublicState; tick: nu
           <p className="mt-2 text-2xl font-bold">{BETTING_OPENS}</p>
         </div>
         <div className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">
-          ON THE GRID · {racers.length} RACERS · {joined} IN
+          {racers.length} {racers.length === 1 ? "RACER" : "RACERS"}
         </div>
         <div className="grid min-h-0 grid-cols-4 content-start gap-1.5 overflow-hidden">
           {racers.slice(0, 32).map((u) => (
