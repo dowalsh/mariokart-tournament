@@ -3,6 +3,7 @@ import useSWR, { mutate } from "swr";
 import type { Comments } from "./comments";
 import type { Feed } from "./feed";
 import type { Past } from "./past";
+import type { PastFact } from "./pastFacts";
 import type { RacerRow } from "./racers";
 import type { PublicState } from "./state";
 
@@ -41,6 +42,11 @@ export function usePublicComments(on: boolean) {
 /** One past year's bracket, or the newest. Changes only when someone loads a new version. */
 export function usePast(year: number | null) {
   return useSWR<Past | null>(year ? `/api/past?year=${year}` : "/api/past", { revalidateOnFocus: false, keepPreviousData: true });
+}
+
+/** Facts from past years about the racers in one race. Only new past results change them. */
+export function usePastFacts(racerIds: string[] | undefined) {
+  return useSWR<PastFact[]>(racerIds?.length ? `/api/facts?racers=${racerIds.join(",")}` : null, { refreshInterval: 60000, revalidateOnFocus: false });
 }
 
 export type MeData = { signedIn: boolean; accountName?: string | null; me: Awaited<ReturnType<typeof import("./state").getMe>> };

@@ -1,19 +1,19 @@
 // Which screens the TV takes turns showing once the heats are out. Nobody can scroll or click it.
 import type { PublicState } from "./state";
 
-export type TvScreen = "WII1" | "WII2" | "BRACKET" | "FINALE" | "COMMENTS";
+export type TvScreen = "WII1" | "WII2" | "FACTS" | "BRACKET" | "FINALE" | "COMMENTS";
 type Board = {
   event: Pick<PublicState["event"], "status">;
   champion: string | null;
   heats: Pick<PublicState["heats"][number], "wiiSlot">[];
 };
 
-/** `comments`: someone has commented on the night or donated, so there's something to show. */
-export function tvScreens(board: Board, comments = false): TvScreen[] {
+/** `comments`: someone has commented on the night or donated, so there's something to show. `facts`: a race still to finish on a Wii has some from past years. */
+export function tvScreens(board: Board, comments = false, facts = false): TvScreen[] {
   if (board.event.status === "NIGHT_OVER") return comments ? ["FINALE", "COMMENTS"] : ["FINALE"];
   const wiis = (["WII1", "WII2"] as const).filter((s) => board.heats.some((h) => h.wiiSlot === s));
   // Between rounds the bracket is on its own: it shows who's through, then the next line-up.
-  return [...wiis, board.champion ? "FINALE" : "BRACKET"];
+  return [...wiis, ...(facts ? ["FACTS" as const] : []), board.champion ? "FINALE" : "BRACKET"];
 }
 
 /** What an admin can set for how long each TV screen stays up, in seconds. */
