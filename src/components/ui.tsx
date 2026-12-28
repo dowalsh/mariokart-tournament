@@ -10,13 +10,13 @@ const SWATCH = ["#FF3D8B", "#FFD23D", "#3DE0FF", "#6C9BFF", "#3DFFA0", "#FF9A55"
 
 export type BoardUser = PublicState["users"][number];
 
-/** `color` is for the initial shown when there's no photo: a racer colour in a race, else one picked from their id. */
+/** `color` is their racer colour in a race: a border round their photo, or the square behind their initial. */
 export function Avatar({ user, size = 30, color }: { user?: { id: string; name: string; photo: string | null } | null; size?: number; color?: string }) {
   if (!user) return <div style={{ width: size, height: size }} className="rounded-lg bg-line" />;
   const swatch = SWATCH[[...user.id].reduce((s, c) => s + c.charCodeAt(0), 0) % SWATCH.length];
   if (user.photo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={user.photo} alt="" width={size} height={size} className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />;
+    return <img src={user.photo} alt="" width={size} height={size} className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size, border: color && `${size >= 60 ? 4 : 3}px solid ${color}` }} />;
   return (
     <div
       aria-hidden

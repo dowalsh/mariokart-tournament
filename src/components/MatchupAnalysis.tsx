@@ -87,8 +87,7 @@ function Matchup({ fact, heat, board }: { fact: PastFact; heat: Heat; board: Pub
         {fact.racerIds.map((id, k) => (
           <Fragment key={id}>
             {k > 0 && <span className="font-display text-xs text-muted">V</span>}
-            {/* The ring carries their racer colour when there's a photo. */}
-            <span className="rounded-[10px] border-2" style={{ borderColor: racerColor(heat, id) }}><Avatar user={racer(id)} size={32} color={racerColor(heat, id)} /></span>
+            <Avatar user={racer(id)} size={36} color={racerColor(heat, id)} />
           </Fragment>
         ))}
       </span>
