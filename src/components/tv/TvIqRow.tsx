@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { KartIqDial } from "@/components/Icons";
 import { iqLines } from "@/lib/iqLines";
 import type { RacerRow } from "@/lib/racers";
 
@@ -43,7 +44,7 @@ export function TvIqRow({ racer, race }: { racer?: RacerRow; race: RacerRow[] })
           </svg>
         )}
       </div>
-      <span className={`w-[58px] shrink-0 text-center font-display text-cyan ${racer?.kartIq === null ? "text-xl" : "text-3xl"}`}>{racer && (racer.kartIq ?? "New")}</span>
+      <span className="flex w-[72px] shrink-0 justify-center">{racer && <KartIqDial value={racer.kartIq} size={72} />}</span>
     </div>
   );
 }

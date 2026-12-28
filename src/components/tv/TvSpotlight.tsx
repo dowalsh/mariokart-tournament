@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BadgeIcon, LevelIcon } from "@/components/Icons";
+import { BadgeIcon, KartIqDial, LevelIcon } from "@/components/Icons";
 import { KartIqChart } from "@/components/KartIqChart";
 import { BADGE_NAME } from "@/components/RacerProfile";
 import { Avatar, OffGrid } from "@/components/ui";
@@ -26,7 +26,7 @@ export function TvSpotlight({ racer, scan }: { racer: RacerRow; scan: ReactNode 
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl border-2 border-line bg-card px-4 py-2">
             <div className={label}>KART IQ</div>
-            <div className="font-display text-6xl leading-tight text-cyan">{racer.kartIq ?? "New"}</div>
+            <KartIqDial value={racer.kartIq} size={94} className="mt-1" />
           </div>
           <div className="rounded-2xl border-2 border-line bg-card px-4 py-2">
             <div className={label}>LAST YEAR</div>

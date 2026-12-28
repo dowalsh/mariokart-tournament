@@ -103,25 +103,24 @@ export function LevelIcon({ level, size = 24 }: { level: Level; size?: number })
   return <Glyph name="medal" fill={MEDAL[level]!} size={size} />;
 }
 
-/** Where a 0 to 100 value sits on the speedo, `r` out from its middle. */
-const dial = (value: number, r: number) => {
+/** Where a 0 to 100 value sits on the speedo. */
+const dial = (value: number) => {
   const a = Math.PI * (0.85 + (1.3 * value) / 100);
-  return { x: +(16 + r * Math.cos(a)).toFixed(2), y: +(17 + r * Math.sin(a)).toFixed(2) };
+  return { x: +(16 + 13 * Math.cos(a)).toFixed(2), y: +(17 + 13 * Math.sin(a)).toFixed(2) };
 };
 const sweep = (to: number) => {
-  const [a, b] = [dial(0, 13), dial(to, 13)];
+  const [a, b] = [dial(0), dial(to)];
   return `M${a.x} ${a.y}A13 13 0 ${to > 100 / 1.3 ? 1 : 0} 1 ${b.x} ${b.y}`;
 };
 
-/** The Kart IQ symbol: a speedo reading that racer's number. No needle for someone who hasn't raced yet. */
-export function KartIqIcon({ value, size = 22 }: { value: number | null; size?: number }) {
-  const tip = value === null ? null : dial(value, 8.5);
+/** The Kart IQ symbol, wherever Kart IQ shows: a speedo with the number inside. An empty dial and "New" for someone who hasn't raced yet. */
+export function KartIqDial({ value, size = 44, className = "" }: { value: number | null; size?: number; className?: string }) {
+  const text = value === null ? "New" : String(value);
   return (
-    <svg aria-hidden viewBox="1 2 30 24" width={size} height={size * 0.8} className="shrink-0 fill-none" strokeLinecap="round">
-      <path d={sweep(100)} className="stroke-line2" strokeWidth="4" />
-      {value !== null && value > 0 && <path d={sweep(value)} className="stroke-cyan" strokeWidth="4" />}
-      {tip && <path d={`M16 17L${tip.x} ${tip.y}`} className="stroke-ink" strokeWidth="3" />}
-      {tip && <circle cx="16" cy="17" r="2.8" className="fill-ink" />}
+    <svg role="img" aria-label={value === null ? "Kart IQ: new" : `Kart IQ ${value}`} viewBox="1 2 30 24" width={size} height={size * 0.8} className={`inline-block shrink-0 fill-none ${className}`} strokeLinecap="round">
+      <path d={sweep(100)} className="stroke-line2" strokeWidth="3" />
+      {value !== null && value > 0 && <path d={sweep(value)} className="stroke-cyan" strokeWidth="3" />}
+      <text x="16" y="21.5" textAnchor="middle" className="fill-cyan font-display" fontSize={text.length > 2 ? 9.5 : 13}>{text}</text>
     </svg>
   );
 }

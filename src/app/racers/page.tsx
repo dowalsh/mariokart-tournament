@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Loading } from "@/components/Btn";
 import { AddRacer } from "@/components/admin/People";
+import { KartIqDial } from "@/components/Icons";
 import { Shell } from "@/components/Shell";
 import { StaffBox, useStaff } from "@/components/Staff";
 import { AvatarLink, Empty, NameLink, OffGrid, Pill, Place } from "@/components/ui";
@@ -54,7 +55,7 @@ export default function RacersPage() {
                 {!r.racing && <span className="sr-only">Not racing this year</span>}
               </span>
               <span className="text-center">{r.lastYear ? <Place n={r.lastYear} /> : <OffGrid className="text-[13px]" />}</span>
-              <span className={`text-center text-cyan ${r.kartIq === null ? "text-sm" : "text-[22px] leading-none tabular-nums"}`}>{r.kartIq ?? "New"}</span>
+              <span className="flex justify-center"><KartIqDial value={r.kartIq} /></span>
             </li>
           ))}
         </ul>

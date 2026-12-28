@@ -5,7 +5,7 @@ import type { Badge } from "@/lib/kartIq";
 import type { RacerRow } from "@/lib/racers";
 import { ordinal } from "@/lib/format";
 import { Btn } from "./Btn";
-import { BadgeIcon, LevelIcon } from "./Icons";
+import { BadgeIcon, KartIqDial, LevelIcon } from "./Icons";
 import { KartIqChart } from "./KartIqChart";
 import { useBoard } from "@/lib/client";
 import { racedThisYear, RacerProgress } from "./RacerProgress";
@@ -51,7 +51,7 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
             KART IQ
             <span aria-hidden className="flex h-4 w-4 items-center justify-center rounded-full border-[1.5px] border-cyan font-serif text-[10px] italic leading-none tracking-normal text-cyan">i</span>
           </span>
-          <span className="mt-1 block font-display text-4xl text-cyan">{racer.kartIq ?? "New"}</span>
+          <KartIqDial value={racer.kartIq} size={62} className="mt-1.5" />
         </button>
         <div className="rounded-2xl border border-line bg-card p-3.5">
           <span className="label flex h-4 items-center">LAST YEAR</span>

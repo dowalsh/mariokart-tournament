@@ -256,7 +256,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
       {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{heat.track && <span className="text-cyan">{heat.track.toUpperCase()} · </span>}{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
       <div className={`grid ${cols} gap-3 px-3 text-xs font-extrabold tracking-wider text-muted`}>
         <span /><span className="text-cyan">THE FIELD</span>
-        <span className="text-center">{final ? name("WIN") : "WIN"}</span>{!one && <span className="text-center">{final ? name("PROGRESS") : "PROGRESS"}</span>}<span className="text-center">{final ? name("ELIMINATED") : "ELIM."}</span><span className="flex justify-between"><span className="pl-8">KART IQ OVER TIME</span><span className="w-[58px] text-center">NOW</span></span>
+        <span className="text-center">{final ? name("WIN") : "WIN"}</span>{!one && <span className="text-center">{final ? name("PROGRESS") : "PROGRESS"}</span>}<span className="text-center">{final ? name("ELIMINATED") : "ELIM."}</span><span className="flex justify-between"><span className="pl-8">KART IQ OVER TIME</span><span className="w-[72px] text-center">NOW</span></span>
       </div>
       {sorted.map((r, i) => (
         <Fragment key={r.id}>
@@ -404,7 +404,7 @@ function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; boar
       {!h.result && (
         <div className="flex justify-end gap-2 text-[11px] font-extrabold tracking-wider text-muted">
           {lines.map((l) => <span key={l} className="w-20 text-center">{l === "ELIMINATED" ? "ELIM." : l === "PROGRESS" ? "TOP 2" : "WIN"}</span>)}
-          <span className="flex w-[300px] justify-between"><span className="pl-8">KART IQ OVER TIME</span><span className="w-[58px] text-center">NOW</span></span>
+          <span className="flex w-[300px] justify-between"><span className="pl-8">KART IQ OVER TIME</span><span className="w-[72px] text-center">NOW</span></span>
         </div>
       )}
       <div className={`flex min-h-0 flex-1 flex-col justify-around ${h.result ? "" : "gap-1"}`}>

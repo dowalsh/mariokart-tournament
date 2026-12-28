@@ -178,7 +178,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
           {heat.noBets ? (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">No betting on this race.</p>
           ) : (
-            <p className="px-4 pt-1.5 text-[11px] text-muted">Speedo: Kart IQ, tap for history. Under the odds: what €5 pays.</p>
+            <p className="px-4 pt-1.5 text-[11px] text-muted">Dial: Kart IQ, tap for history. Under the odds: what €5 pays.</p>
           )}
           {preRace && (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">{BETTING_OPENS}.</p>
