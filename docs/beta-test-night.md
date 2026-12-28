@@ -50,7 +50,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 3.1 Racing → Bracket (or Admin → Races) → Draw Round 1. **Expect:** one of the 8 fastest in each heat, then a random draw of everyone else who's approved and linked to a racer, plus anyone an admin put in, in heats of 3 or 4, with Kart IQs and a worst case per heat.
 - [ ] 3.1b In the draft, type a brand new name into "Someone new?" and add them to a heat. Remove another racer. **Expect:** the new name joins the Racers list (unlinked), and the removed racer shows under "Racers not in a heat".
 - [ ] 3.2 Move one racer to another heat with the dropdown. Drag the b slider and change one heat's b. **Expect:** the worst-case numbers and the risk meter update.
-- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heat A is on Wii 1 and Heat B on Wii 2 automatically. Betting is open straight away and the TV switches to the Wii 1 heat screen.
+- [ ] 3.3 Publish round. **Expect:** heats appear on phones with odds (e.g. 11/4 for equal Kart IQs) and "€5 pays". Heats A, B and C load onto the ticked Wiis automatically. Betting is open straight away and the TV switches to the Wii 1 heat screen.
 - [ ] 3.4 Admin → Races → Cancel Round 1, then publish it again. **Expect:** back to time trials, bets refunded, then the heats open again.
 
 ## 4. Next up hint (admin)
@@ -86,7 +86,7 @@ If something doesn't, note the step number, the phone and a screenshot.
 - [ ] 7.1 After approval, Heat A stays on Wii 1 showing results. **Expect:** phones and the TV still show it, with Up next below.
 - [ ] 7.2 Try Done while a heat is still tentative. **Expect:** refused.
 - [ ] 7.3 M taps "Done · load the next heat" on Wii 1. **Expect:** the first Up next heat drops onto Wii 1, open for betting, on phones and the TV.
-- [ ] 7.4 Race controls under the heat, or Admin → Races: move a heat up the Up next queue, then use "Swap Wii 1 ⇄ Wii 2". **Expect:** phones and the TV follow.
+- [ ] 7.4 Race controls under the heat, or Admin → Races: move a heat up the Up next queue, then use "Swap with Wii 2" on Wii 1. **Expect:** phones and the TV follow.
 - [ ] 7.6 TV side panel. **Expect:** while Wii 1 is the main screen, a small panel shows Wii 2's heat with a status (UP NEXT while betting is open, ● LIVE once started, COMPLETE with the finishing order once a result is in), and the other way round. On the bracket screen both Wiis show.
 - [ ] 7.5 Let the TV sit for a minute. **Expect:** it slides sideways from Wii 1 → Wii 2 → bracket and leaderboard about every 15 seconds.
 
@@ -130,9 +130,11 @@ the qualifiers in heat order (Heat A's top 2 with Heat B's top 2, and so on).
 - [ ] 9c.1 Race controls under the heat (or Admin → Races) → Custom race. Label "Tie-breaker", pick 3 racers, win chances 60 / 30 / 10 → **Top of Up next**. **Expect:** it's first in Up next. When it loads, the favourite's Win odds are about 4/7.
 - [ ] 9c.2 Make one with chances that don't add to 100 (e.g. 2 / 1). **Expect:** the note says they'll be scaled. Odds price it as 67% / 33%.
 - [ ] 9c.3 Leave every chance blank. **Expect:** odds come from Kart IQ.
-- [ ] 9c.4 Tick **No bets** and put it **On Wii 1 now**. **Expect:** it replaces whatever was on Wii 1 (that heat goes back to the top of Up next). Bet buttons are greyed out with "No betting on this race", and the start button just says START RACE.
-- [ ] 9c.5 A 2-racer custom race. **Expect:** only Win bets are open, since both racers go through.
-- [ ] 9c.6 Use "Someone new?" in the custom race form. **Expect:** the name is added to the Racers list and to the race.
+- [ ] 9c.4 Tick **No bets** and put it **On Wii 1 now**. **Expect:** it replaces whatever was on Wii 1 (that heat goes back to the top of Up next). There are no bet buttons, just "No betting on this race", and the start button just says START RACE.
+- [ ] 9c.5 A 2-racer custom race. **Expect:** only 1st bets are open.
+- [ ] 9c.6 Use "Someone new?" in the custom race form. **Expect:** they start on 40 with − and +, the house risk moves as you change it, and they join the Racers list when the race is created.
+- [ ] 9c.7 With Wiis 1 and 2 running, put a custom race **On Wii 3 now**. **Expect:** a Wii 3 tab appears and the TV shows it in turn. After its result, tap Done or wait 2 minutes: Wii 3 disappears and nothing else has moved.
+- [ ] 9c.8 Tick Wii 3 under "Wiis for this round" in Race controls, then untick it. **Expect:** the next heat loads on it, then goes back to the top of Up next.
 - [ ] 9c.7 Run each one: Start race, submit, approve, Done. **Expect:** it settles like a heat, doesn't appear on the bracket page, and doesn't change the next round's draft.
 
 ## 10. End of night

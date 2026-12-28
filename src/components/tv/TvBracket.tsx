@@ -5,6 +5,7 @@ import { finishing, type Finishing } from "@/lib/finishing";
 import { ordinal } from "@/lib/format";
 import { shortName } from "@/lib/shortName";
 import type { PublicState } from "@/lib/state";
+import { isWii } from "@/lib/wii";
 
 // Each round gets its own colour, so they can be told apart from across the room. Not gold, silver or
 // bronze (results only), nor the pink, orange and cyan that mark live races. Heats, quarters, semis.
@@ -73,7 +74,7 @@ function RaceBox({ board, places, page, number, i, final, photo }: { board: Publ
         ))}
       </div>
     );
-  const wii = h.wiiSlot === "WII1" || h.wiiSlot === "WII2" ? board.event.wiiNames[h.wiiSlot] : null;
+  const wii = isWii(h.wiiSlot) ? board.event.wiiNames[h.wiiSlot] : null;
   const done = h.state === "APPROVED";
   const [tag, tone, border] =
     h.state === "LOCKED" ? ["● LIVE", "text-pink animate-pulse", "border-pink"]

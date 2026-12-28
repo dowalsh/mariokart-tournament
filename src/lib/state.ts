@@ -10,13 +10,13 @@ import { suggestOdds, trialPoints } from "./oddsReview";
 import { DRAW_USER, inDraw, racerLabel, racingCheck } from "./racing";
 import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
-import { wiiNames } from "./wii";
+import { isStale, isWii, wiiNames, type Wii } from "./wii";
 import { betProfitCents } from "./leaderboard";
 import * as L from "./lmsr";
 import { lineLabel } from "./format";
 import { raceNames, savedName } from "./raceName";
 import { loadRaceNamer } from "./raceNameDb";
-import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants, SD_ROUND } from "./engine";
+import { DEFAULT_RATING, defaultB, getEvent, heatSizes, lineWins, roundLabel, checkInvariants, clearStaleWiis, CUSTOM_RACE, SD_ROUND, wiisFor } from "./engine";
 import type { Heat as HeatRow, Bet, Result, ResultVote } from "@/generated/prisma/client";
 
 const LINES: BetLine[] = ["WIN", "PROGRESS", "ELIMINATED"];
@@ -54,7 +54,12 @@ let cache: { at: number; data: PublicState } | null = null;
 
 export async function getPublicState(): Promise<PublicState> {
   if (cache && Date.now() - cache.at < 700) return cache.data;
-  const data = await buildPublicState();
+  let data = await buildPublicState();
+  if (data.heats.some((h) => isStale({ ...h, approvedAt: h.result?.approvedAt ?? null }, data.event.wiis))) {
+    // The board matters more than tidying it, so a failure here waits for the next read.
+    const cleared = await clearStaleWiis().then(() => true, (e) => (console.error("Clearing finished races", e), false));
+    if (cleared) data = await buildPublicState();
+  }
   cache = { at: Date.now(), data };
   return data;
 }
@@ -82,12 +87,12 @@ async function buildPublicState() {
     }),
     // Everything outside the bracket: custom races, and sudden death once it's published.
     prisma.heat.findMany({
-      where: { OR: [{ roundId: null }, { round: { number: SD_ROUND, status: "PUBLISHED" } }] },
-      orderBy: [{ createdAt: "asc" }, { number: "asc" }], include: heatInclude,
+      where: { OR: [CUSTOM_RACE, { round: { number: SD_ROUND, status: "PUBLISHED" } }] },
+      include: { ...heatInclude, round: { select: { wiis: true } } }, orderBy: [{ createdAt: "asc" }, { number: "asc" }],
     }),
     prisma.timeCorrection.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" } }),
     prisma.timelineEvent.findMany({
-      where: { type: { in: ["bet", "result_approved", "result_edited", "cancel_round"] } },
+      where: { type: { in: ["bet", "result_approved", "result_edited", "cancel_round", "call_off"] } },
       orderBy: { createdAt: "desc" },
       take: 30,
     }),
@@ -163,6 +168,7 @@ async function buildPublicState() {
           submittedBy: name(res.submittedById),
           submittedAt: res.submittedAt,
           approved: !!res.approvedAt,
+          approvedAt: res.approvedAt,
           approvedBy: res.approvedById ? name(res.approvedById) : null,
           confirms: res.votes.filter((v) => v.kind === "CONFIRM").map((v) => name(v.userId)),
           contests: res.votes.filter((v) => v.kind === "CONTEST").map((v) => name(v.userId)),
@@ -184,6 +190,7 @@ async function buildPublicState() {
         state: h.state,
         wiiSlot: h.wiiSlot,
         wiiOrder: h.wiiOrder,
+        forWii: h.forWii as Wii | null, // a custom race waiting for this Wii
         b: h.b,
         q: h.q,
         lockedBy: h.lockedById ? name(h.lockedById) : null,
@@ -199,9 +206,9 @@ async function buildPublicState() {
   ];
 
   const bets = new Map([...rounds.flatMap((r) => r.heats), ...customHeats].flatMap((h) => h.bets).map((b) => [b.id, b]));
-  // Once a round is cancelled, what happened on its heats before that is off the ticker.
+  // Once a round is cancelled (or a custom race called off), what happened on its heats before that is off the ticker.
   const cancels = events
-    .filter((e) => e.type === "cancel_round")
+    .filter((e) => e.type === "cancel_round" || e.type === "call_off")
     .map((e) => ({ at: +e.createdAt, heatIds: ((e.payload ?? {}) as { heatIds?: string[] }).heatIds ?? [] }));
   const current = events.filter((e) => !e.heatId || !cancels.some((c) => +e.createdAt <= c.at && c.heatIds.includes(e.heatId!)));
   const ticker = [
@@ -217,6 +224,7 @@ async function buildPublicState() {
         const bet = bets.get(p.betId as string);
         if (bet?.message && !bet.messageDeletedAt) message = bet.message;
       } else if (e.type === "cancel_round") text = `↩️ ${p.label} cancelled for a redraw. All bets refunded`;
+      else if (e.type === "call_off") text = `↩️ ${p.label} called off. ${p.refunded ? "All bets refunded" : ""}`.trim();
       else if (e.type === "result_approved" || e.type === "result_edited") {
         const order = (p.order as string[]) ?? [];
         text = `🏁 ${hn}: ${order.map((id, i) => `${i + 1}. ${racerName(id)}`).join(", ")}`;
@@ -277,7 +285,7 @@ async function buildPublicState() {
 
   // Shared Up next queue (same rule as engine.upNextQueue).
   const upNext = heats
-    .filter((h) => (h.wiiSlot === "NONE" || h.wiiSlot === "UP_NEXT") && h.state !== "APPROVED")
+    .filter((h) => (h.wiiSlot === "NONE" || h.wiiSlot === "UP_NEXT") && h.state !== "APPROVED" && !h.forWii)
     .sort((a, b) => a.wiiOrder - b.wiiOrder || a.number - b.number)
     .map((h) => h.id);
 
@@ -290,6 +298,8 @@ async function buildPublicState() {
       trialStaffMs: ev.trialStaffMs,
       tvSeconds: ev.tvSeconds,
       wiiNames: wiiNames(ev),
+      // The Wiis this round's heats load onto. A custom race can be on another one too.
+      wiis: wiisFor(rounds[rounds.length - 1] ?? customHeats.find((h) => h.round)?.round),
       leaderboardBy: ev.leaderboardBy,
       targetCents: ev.targetCents,
       charityCents: charity,
@@ -433,7 +443,7 @@ export async function getAdminState() {
     const odds = e && oddsOf(e);
     return odds ? ratingFromKartIq(odds.suggested) : ratingOf(id);
   };
-  const customHeats = await prisma.heat.findMany({ where: { roundId: null }, orderBy: { createdAt: "asc" } });
+  const customHeats = await prisma.heat.findMany({ where: CUSTOM_RACE, orderBy: { createdAt: "asc" } });
   const openBetIds = new Set(openBets.map((b) => b.id));
 
   const allRounds = rounds.map((r) => ({
@@ -441,6 +451,7 @@ export async function getAdminState() {
     number: r.number,
     status: r.status,
     label: roundLabel(r.heats.length, r.number),
+    wiis: wiisFor(r),
     heats: r.heats.map((h) => ({
       id: h.id,
       number: h.number,
@@ -466,7 +477,7 @@ export async function getAdminState() {
     .reduce((s, h) => s + h.worstCaseCents, 0);
   // Custom and sudden death races with betting that haven't been approved: worst case from their own opening odds.
   const customOpen = await prisma.heat.findMany({
-    where: { OR: [{ roundId: null }, { round: { number: SD_ROUND, status: "PUBLISHED" } }], noBets: false, state: { not: "APPROVED" } },
+    where: { OR: [CUSTOM_RACE, { round: { number: SD_ROUND, status: "PUBLISHED" } }], noBets: false, NOT: { state: "APPROVED" } },
     select: { b: true, openingQ: true, racerIds: true },
   });
   const customCents = customOpen

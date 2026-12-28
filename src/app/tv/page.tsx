@@ -21,7 +21,9 @@ import { useSpotlight } from "@/lib/useSpotlight";
 import { beforeNight, BETTING_OPENS, inFinal } from "@/lib/phase";
 import { tvScreens } from "@/lib/tvScreens";
 import { formatTime, staffPlace } from "@/lib/timeTrial";
-import { euro, lineLabel } from "@/lib/format";
+import { byPlace, euro, lineLabel } from "@/lib/format";
+import { openLines } from "@/lib/lmsr";
+import { isWii, WIIS, type Wii } from "@/lib/wii";
 import { racerColor } from "@/lib/racerColors";
 import type { PublicState } from "@/lib/state";
 
@@ -55,7 +57,7 @@ export default function TvPage() {
   const avail = tvScreens(board, !!comments?.items.length);
   const screen = avail[i % avail.length];
   const ending = screen === "FINALE" || screen === "COMMENTS"; // these two share the side panel
-  const heat = screen === "WII1" || screen === "WII2" ? board.heats.find((h) => h.wiiSlot === screen) : undefined;
+  const heat = isWii(screen) ? board.heats.find((h) => h.wiiSlot === screen) : undefined;
   const round = board.rounds[board.rounds.length - 1];
   const pct = Math.min(100, (board.event.charityCents / Math.max(1, board.event.targetCents)) * 100);
   const shortUrl = url.replace(/^https?:\/\//, "");
@@ -69,10 +71,10 @@ export default function TvPage() {
           <div className="flex min-w-0 items-center gap-5">
             {heat && !beforeNight(board.event.status) ? (
               <>
-                <TvState state={heat.state} lockedBy={heat.lockedBy} />
+                <TvState state={heat.state} lockedBy={heat.lockedBy} noBets={heat.noBets} />
                 <span className="truncate pr-2 font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
-                  {board.event.wiiNames[heat.wiiSlot as "WII1" | "WII2"].toUpperCase()} · {/* "QF A" and "SF A" already say the round. */}
-                  {heat.roundLabel === heat.label || /^[QS]F /.test(heat.label) ? "" : `${heat.roundLabel.toUpperCase()} · `}{heat.label.toUpperCase()}
+                  {board.event.wiiNames[heat.wiiSlot as Wii].toUpperCase()} · {/* "QF A" and "SF A" already say the round. */}
+                  {heat.roundLabel === heat.label || heat.custom || /^[QS]F /.test(heat.label) ? "" : `${heat.roundLabel.toUpperCase()} · `}{heat.label.toUpperCase()}
                 </span>
               </>
             ) : (
@@ -138,7 +140,7 @@ export default function TvPage() {
             </aside>
           ) : (
           <aside className="flex min-h-0 flex-col gap-3">
-            <WiiMini board={board} slot={screen === "WII1" ? "WII2" : "WII1"} />
+            {WIIS.filter((s) => s !== screen).filter((s) => board.heats.some((h) => h.wiiSlot === s)).map((s, _, all) => <WiiMini key={s} board={board} slot={s} small={all.length > 1} />)}
             <UpNext board={board} count={1} big />
             <TvBets board={board} />
             <TvScan qr={qr} shortUrl={shortUrl} text="SCAN TO JOIN" note="€25 Signup Fee - €15 to charity, €10 to bet with!" />
@@ -156,53 +158,47 @@ export default function TvPage() {
   );
 }
 
-/** Small panel for a Wii that isn't the main screen: who's on it, and Up next / Live / Complete. */
-function WiiMini({ board, slot }: { board: PublicState; slot: "WII1" | "WII2" }) {
+/** Small panel for a Wii that isn't the main screen: who's on it, and Up next / Live / Complete. `small`: two of them, so names go in pairs to leave room for bets. */
+function WiiMini({ board, slot, small }: { board: PublicState; slot: Wii; small?: boolean }) {
   const h = board.heats.find((x) => x.wiiSlot === slot);
   const racer = (id: string) => board.racers.find((r) => r.id === id);
-  const status = !h
-    ? ["IDLE", "bg-line text-muted"]
-    : h.state === "OPEN"
-      ? [inFinal(board) ? "BETS OPEN" : "UP NEXT", "bg-cyan text-bg"]
+  if (!h) return null;
+  const status = h.state === "OPEN"
+      ? [inFinal(board) && !h.noBets ? "BETS OPEN" : "UP NEXT", "bg-cyan text-bg"]
       : h.state === "LOCKED"
         ? ["● LIVE", "bg-pink text-bg animate-pulse"]
         : h.state === "TENTATIVE"
           ? ["COMPLETE · TENTATIVE", "bg-gold text-bg"]
           : ["COMPLETE", "bg-go text-bg"];
-  if (!h && inFinal(board)) return null; // nothing else is coming
-  const ids = h?.result ? h.result.order : h?.racers.map((r) => r.id) ?? [];
+  const ids = h.result ? h.result.order : h.racers.map((r) => r.id);
   return (
     <div className="rounded-2xl border-2 border-line bg-panel p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="truncate font-display text-lg italic text-gold">
           {board.event.wiiNames[slot].toUpperCase()}
-          {h ? ` · ${h.label.toUpperCase()}` : ""}
+ {` · ${h.label.toUpperCase()}`}
         </span>
         <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wider ${status[1]}`}>{status[0]}</span>
       </div>
-      {h ? (
-        <div className="flex flex-col gap-0.5">
-          {h.track && <div className="truncate text-[15px] font-extrabold text-cyan">{h.track}</div>}
+        <div className={small ? "grid grid-cols-2 gap-x-2 gap-y-1" : "flex flex-col gap-0.5"}>
+          {h.track && <div className="col-span-full truncate text-[15px] font-extrabold text-cyan">{h.track}</div>}
           {ids.map((id, i) => (
-            <div key={id} className="flex items-center gap-2 text-[15px]">
-              {h.result && <span className={`w-5 text-center font-display ${rankColor[i] ?? "text-muted"}`}>{i + 1}</span>}
+            <div key={id} className={`flex min-w-0 items-center text-[15px] ${small ? "gap-1.5" : "gap-2"}`}>
+              {h.result && <span className={`${small ? "w-4" : "w-5"} shrink-0 text-center font-display ${rankColor[i] ?? "text-muted"}`}>{i + 1}</span>}
               <Avatar user={racer(id)} size={22} />
               <span className={`truncate font-bold ${h.result && i >= h.through ? "text-muted" : ""}`}>{racer(id)?.name}</span>
               {h.suddenDeath && !h.result && !h.noBets && <span className="ml-auto shrink-0 font-display text-gold">{h.racers.find((r) => r.id === id)?.lines.WIN.odds}</span>}
             </div>
           ))}
         </div>
-      ) : (
-        <p className="text-sm text-muted">Nothing on {board.event.wiiNames[slot]}.</p>
-      )}
     </div>
   );
 }
 
-function TvState({ state, lockedBy }: { state: string; lockedBy: string | null }) {
+function TvState({ state, lockedBy, noBets }: { state: string; lockedBy: string | null; noBets?: boolean }) {
   const m: Record<string, [string, string]> = {
-    OPEN: ["BETS OPEN", "text-go"],
-    LOCKED: ["🔒 LOCKED", "text-orange"],
+    OPEN: noBets ? ["UP NEXT", "text-cyan"] : ["BETS OPEN", "text-go"],
+    LOCKED: noBets ? ["● LIVE", "text-pink"] : ["🔒 LOCKED", "text-orange"],
     TENTATIVE: ["TENTATIVE RESULT", "text-gold"],
     APPROVED: ["FINAL RESULT", "text-cyan"],
   };
@@ -234,38 +230,40 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
           ))}
           <p className="text-base text-muted">Submitted by {r.submittedBy}{r.approvedBy ? ` · approved by ${r.approvedBy}` : ""}</p>
         </div>
-        <div className="flex w-[340px] flex-col gap-2 rounded-2xl border-2 border-line bg-panel p-4">
+        {!heat.noBets && <div className="flex w-[340px] flex-col gap-2 rounded-2xl border-2 border-line bg-panel p-4">
           <h2 className="text-[15px] font-extrabold tracking-[0.12em] text-cyan">{r.approved ? "WINNERS" : "TENTATIVE PAYOUTS"}</h2>
           {r.payouts.slice(0, 8).map((p) => (
             <div key={p.betId} className="flex justify-between text-lg">
-              <span className="truncate font-bold">{p.userName} · {lineLabel(p.line as "WIN", heat.label)} {p.racerName}</span>
+              <span className="truncate font-bold">{p.userName} · {lineLabel(p.line as "WIN", heat.label, r.order.length)} {p.racerName}</span>
               <span className="font-display text-go">{euro(p.payoutCents)}</span>
             </div>
           ))}
           {r.payouts.length === 0 && <p className="text-muted">No winning bets. The house keeps it for charity!</p>}
           <p className="mt-auto text-sm text-muted">House result to charity: {euro(r.houseCents)}</p>
-        </div>
+        </div>}
       </div>
     );
   }
   const sorted = byOdds(heat.racers);
   const one = heat.through === 1; // only the winner goes through
-  const final = heat.label === "Final";
-  const name = (line: "WIN" | "PROGRESS" | "ELIMINATED") => lineLabel(line, heat.label);
-  const cols = one ? "grid-cols-[88px_minmax(0,1fr)_160px_160px]" : "grid-cols-[88px_minmax(0,1fr)_140px_140px_140px]";
+  const placed = byPlace(heat.label); // the final or a custom race: nobody goes through
+  const lines = heat.noBets ? [] : openLines(heat.racers.length, heat.through);
+  const name = (line: "WIN" | "PROGRESS" | "ELIMINATED") => lineLabel(line, heat.label, heat.racers.length);
+  const cols = ["grid-cols-[88px_minmax(0,1fr)]", "grid-cols-[88px_minmax(0,1fr)_160px]", "grid-cols-[88px_minmax(0,1fr)_160px_160px]", "grid-cols-[88px_minmax(0,1fr)_140px_140px_140px]"][lines.length];
+  const tone = { WIN: "text-gold", PROGRESS: "text-go", ELIMINATED: "text-hot" };
   const odds = "text-center font-display text-[42px] leading-none";
   return (
     <div className="flex h-full flex-col gap-2">
       {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{heat.track && <span className="text-cyan">{heat.track.toUpperCase()} · </span>}{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
       <div className={`grid ${cols} gap-4 px-4 text-base font-extrabold tracking-wider text-muted`}>
         <span className="col-span-2 text-cyan">THE FIELD</span>
-        <span className="text-center">{final ? name("WIN") : "WIN"}</span>{!one && <span className="text-center">{final ? name("PROGRESS") : "PROGRESS"}</span>}<span className="text-center">{final ? name("ELIMINATED") : "ELIM."}</span>
+        {lines.map((l) => <span key={l} className="text-center">{placed ? name(l) : l === "ELIMINATED" ? "ELIM." : l}</span>)}
       </div>
       {sorted.map((r, i) => {
         const profile = profiles?.find((p) => p.id === r.id);
         return (
           <Fragment key={r.id}>
-            {i === heat.through && !final && (
+            {i === heat.through && !placed && (
               <div className="flex shrink-0 items-center gap-3 px-1">
                 <div className="flex-1 border-t-4 border-dashed border-gold" />
                 <span className="text-sm font-extrabold tracking-[0.14em] text-gold">{one ? "WINNER GOES THROUGH" : "TOP 2 PROGRESS"}</span>
@@ -278,18 +276,16 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
                 <span className={`truncate font-extrabold leading-tight ${(user(r.id)?.name.length ?? 0) > 12 ? "text-3xl" : "text-4xl"}`}>{user(r.id)?.name}</span>
                 <span className="flex h-9 items-center gap-3 whitespace-nowrap text-xl font-extrabold">
                   {profile && <KartIqDial value={profile.kartIq} size={44} />}
-                  <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span>
-                  <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>
+                  {!heat.noBets && <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span>}
+                  {!heat.noBets && <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>}
                 </span>
               </span>
-              <span className={`${odds} text-gold`}>{r.lines.WIN.odds}</span>
-              {!one && <span className={`${odds} text-go`}>{r.lines.PROGRESS.odds}</span>}
-              <span className={`${odds} text-hot`}>{r.lines.ELIMINATED.odds}</span>
+              {lines.map((l) => <span key={l} className={`${odds} ${tone[l]}`}>{r.lines[l].odds}</span>)}
             </div>
           </Fragment>
         );
       })}
-      <p className="shrink-0 text-sm text-muted">Under each name: money on {name("WIN")}{one ? "" : ` or ${name("PROGRESS")}`} (+) and {name("ELIMINATED")} (−). Odds for a €5 bet, before the {board.event.feeBps / 100}% charity fee on winnings.</p>
+      <p className="shrink-0 text-sm text-muted">{heat.noBets ? "No betting on this race." : <>Under each name: money on {name("WIN")}{lines.includes("PROGRESS") ? ` or ${name("PROGRESS")}` : ""} (+){lines.includes("ELIMINATED") ? <> and {name("ELIMINATED")} (−)</> : ""}. Odds for a €5 bet, before the {board.event.feeBps / 100}% charity fee on winnings.</>}</p>
     </div>
   );
 }
@@ -315,7 +311,7 @@ function TvScan({ qr, shortUrl, text = "SCAN TO BET", note }: { qr: string | nul
 function TvSuddenDeath({ board, tick, qr, shortUrl }: { board: PublicState; tick: number; qr: string | null; shortUrl: string }) {
   const t = board.timeTrial;
   const races = board.heats.filter((h) => h.suddenDeath);
-  const onWii = (["WII1", "WII2"] as const).flatMap((s) => races.filter((h) => h.wiiSlot === s));
+  const onWii = WIIS.flatMap((s) => races.filter((h) => h.wiiSlot === s));
   // All raced and cleared off the Wiis: keep showing the results until Round 1 is out.
   const cycle = onWii.length ? onWii : races;
   const at = tick % cycle.length;
@@ -351,7 +347,7 @@ function TvSuddenDeath({ board, tick, qr, shortUrl }: { board: PublicState; tick
         {side.length > 0 && (
           <div className="flex shrink-0 flex-col gap-1.5">
             {side.map((h) => {
-              const wii = h.wiiSlot === "WII1" || h.wiiSlot === "WII2" ? board.event.wiiNames[h.wiiSlot] : null;
+              const wii = isWii(h.wiiSlot) ? board.event.wiiNames[h.wiiSlot] : null;
               return (
                 <div key={h.id} className="rounded-xl bg-card px-3 py-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -386,7 +382,7 @@ function TvSuddenDeath({ board, tick, qr, shortUrl }: { board: PublicState; tick
 function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; board: PublicState }) {
   const { data: profiles } = useRacers();
   const racer = (id: string) => board.racers.find((r) => r.id === id);
-  const wii = h.wiiSlot === "WII1" || h.wiiSlot === "WII2" ? board.event.wiiNames[h.wiiSlot] : null;
+  const wii = isWii(h.wiiSlot) ? board.event.wiiNames[h.wiiSlot] : null;
   const live = h.state === "LOCKED";
   const [status, cls] = h.state === "OPEN"
     ? h.noBets ? ["UP NEXT", "bg-cyan text-bg"] : ["BETS OPEN", "bg-go text-bg"]

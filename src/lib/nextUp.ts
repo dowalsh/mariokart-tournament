@@ -1,5 +1,6 @@
 import { raceNames, roundLabel } from "./raceName";
 import { beforeNight } from "./phase";
+import type { Wii } from "./wii";
 
 type Race = { id: string; label: string; state: string; wiiSlot: string };
 type Round = { number: number; label: string; status: string; heats: { id: string; number: number; state: string }[] };
@@ -12,7 +13,9 @@ type Night = {
   /** Every published race, custom ones too. */
   races: Race[];
   queued: number;
-  wiiNames: { WII1: string; WII2: string };
+  /** The Wiis this round uses. */
+  wiis: Wii[];
+  wiiNames: Record<Wii, string>;
 };
 
 /** Where each step is done: a tab in Admin, and the card on it. */
@@ -27,7 +30,7 @@ export function nextUp(n: Night): NextUp | null {
 
   const tentative = n.races.find((r) => r.state === "TENTATIVE");
   if (tentative) return { text: `Approve the ${tentative.label} result`, to: "results" };
-  const wii = (["WII1", "WII2"] as const).find((s) => n.races.some((r) => r.wiiSlot === s && r.state === "APPROVED"));
+  const wii = n.wiis.find((s) => n.races.some((r) => r.wiiSlot === s && r.state === "APPROVED"));
   if (wii && n.queued > 0) return { text: `Load the next race on ${n.wiiNames[wii]}`, to: "wiis" };
 
   const published = n.rounds.filter((r) => r.status === "PUBLISHED");

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tvScreens } from "./tvScreens";
 
-const board = (wiis: ("WII1" | "WII2")[], champion: string | null = null, status: "LIVE" | "NIGHT_OVER" = "LIVE") => ({
+const board = (wiis: ("WII1" | "WII2" | "WII3")[], champion: string | null = null, status: "LIVE" | "NIGHT_OVER" = "LIVE") => ({
   event: { status },
   champion,
   heats: [...wiis, "NONE" as const].map((wiiSlot) => ({ wiiSlot })),
@@ -10,6 +10,7 @@ const board = (wiis: ("WII1" | "WII2")[], champion: string | null = null, status
 describe("TV screens", () => {
   it("takes turns between the Wiis and the bracket", () => {
     expect(tvScreens(board(["WII1", "WII2"]))).toEqual(["WII1", "WII2", "BRACKET"]);
+    expect(tvScreens(board(["WII1", "WII2", "WII3"]))).toEqual(["WII1", "WII2", "WII3", "BRACKET"]);
     expect(tvScreens(board(["WII2"]))).toEqual(["WII2", "BRACKET"]);
   });
   it("stays on the bracket when nothing is on a Wii", () => expect(tvScreens(board([]))).toEqual(["BRACKET"]));

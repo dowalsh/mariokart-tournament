@@ -37,6 +37,7 @@ export async function POST(req: Request) {
       case "setKartIq": result = await E.setKartIq(a, String(body.id ?? ""), body.kartIq ?? null); break;
       case "setOddsRating": result = await E.setOddsRating(a, String(body.id ?? ""), body.oddsRating, body.inDraft === true); break;
       case "customRace": result = await E.createCustomRace(a, body.input); break;
+      case "callOffRace": result = await E.callOffRace(a, String(body.heatId ?? "")); break;
       case "deleteRacerEntry": await E.deleteRacerEntry(a, body.id); break;
       case "requestTopUp": await E.requestTopUp(a, body.amountCents); break;
       case "topUp": await E.topUp(a, body.userId, body.amountCents, body.requestId); break;
@@ -52,14 +53,14 @@ export async function POST(req: Request) {
       case "reopenSuddenDeath": await E.reopenSuddenDeath(a); break;
       case "discardSuddenDeath": await E.discardSuddenDeath(a); break;
       case "draftRound": result = await E.draftRound(a); break;
-      case "saveDraft": await E.saveDraft(a, body.roundId, body.heats); break;
+      case "saveDraft": await E.saveDraft(a, body.roundId, body.heats, body.wiis); break;
       case "addDraftHeat": await E.addDraftHeat(a, body.roundId); break;
       case "publishRound": await E.publishRound(a, body.roundId); break;
       case "cancelRound": result = await E.cancelRound(a, String(body.roundId ?? "")); break;
       case "moveRacers": result = await E.moveRacers(a, String(body.roundId ?? ""), body.heats ?? []); break;
       case "editHeat": await E.editPublishedHeat(a, body.heatId, body.racerIds); break;
       case "setWii": await E.setWii(a, body.heatId, body.slot); break;
-      case "swapWiis": await E.swapWiis(a); break;
+      case "roundWiis": await E.setRoundWiis(a, body.wiis); break;
       case "swapHeatIn": await E.swapHeatIn(a, String(body.heatId ?? ""), body.slot, body.outHeatId ?? null); break;
       case "dismissWii": await E.dismissWii(a, body.slot); break;
       case "moveInQueue": await E.moveInQueue(a, body.heatId, body.dir === -1 ? -1 : 1); break;

@@ -13,6 +13,7 @@ import { cameFrom, rematches } from "@/lib/progression";
 import { raceName, roundLabel } from "@/lib/raceName";
 import { BRACKET } from "@/lib/timeTrial";
 import { Card, FoldCard, FoldList } from "./Card";
+import { WiiPicker } from "./Wiis";
 import { OddsReview } from "./OddsRating";
 
 /** Draw the next round, then edit it and publish it. On Admin > Races and on the bracket. */
@@ -213,6 +214,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
     const past = data.racerList.find((x) => x.id === id)?.raced;
     return past ? `IQ ${Math.round(r!.kartIq)}` : `New · ${Math.round(r?.odds?.suggested ?? r?.kartIq ?? NEW_KART_IQ)}`;
   };
+  const [wiis, setWiis] = useState(draft.wiis);
   const [advanced, setAdvanced] = useState(false);
   const [newName, setNewName] = useState("");
   const [newHeat, setNewHeat] = useState(heats[0]?.id ?? "");
@@ -235,7 +237,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
       })),
     );
   }
-  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b, through, track }) => ({ id, racerIds, b, through, track })) });
+  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b, through, track }) => ({ id, racerIds, b, through, track })), wiis });
 
   return (
     <Card id={sd ? "suddenDeath" : "nextRound"} title={sd ? "Draft: sudden death" : `Draft: ${draft.label}`}>
@@ -349,10 +351,15 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
         />
         <p className="text-sm text-muted">Worst case for this round: <b className="text-ink">{euro(Math.round(roundRisk))}</b> (budget {euro(data.risk.budgetCents)})</p>
       </div>}
+      {board && (
+        <div className="mt-4">
+          <WiiPicker label={sd ? "WIIS FOR SUDDEN DEATH" : "WIIS FOR THIS ROUND"} names={board.event.wiiNames} value={wiis} onChange={setWiis} />
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap gap-2">
         <Btn className="btn-staff-ghost" onClick={() => quiet(save().then(() => toast.ok("Saved")))}>Save</Btn>
         <Btn className="btn-staff-ghost" onClick={() => quiet(save().then(() => run("addDraftHeat", { roundId: draft.id })))}>Add {unit.toLowerCase()}</Btn>
-        <Btn className="btn-staff-ghost" onClick={() => quiet(run(sd ? "suddenDeath" : "draftRound", sd ? { track: heats[0]?.track } : {}, "Redrawn"))}>Redraw</Btn>
+        <Btn className="btn-staff-ghost" onClick={() => quiet(run("saveDraft", { roundId: draft.id, heats: [], wiis }).then(() => run(sd ? "suddenDeath" : "draftRound", sd ? { track: heats[0]?.track } : {}, "Redrawn")))}>Redraw</Btn>
         {sd && <Btn className="btn-staff-ghost" onClick={() => quiet(run("discardSuddenDeath", {}, "Draft deleted"))}>Delete draft</Btn>}
         <Btn
           className="btn-staff"

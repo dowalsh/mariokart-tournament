@@ -7,15 +7,15 @@ import type { HeatView } from "./HeatCard";
 import { StaffTag } from "./Staff";
 import { toast } from "./Toast";
 import { Sheet, StateBadge } from "./ui";
+import { WIIS, type Wii } from "@/lib/wii";
 
-const WIIS = ["WII1", "WII2"] as const;
 
 /** Marshals pick which Wii's heat makes way for this one. */
 export function SwapInSheet({ heat, board, onClose }: { heat: HeatView; board: PublicState; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const name = (id: string) => board.racers.find((r) => r.id === id)?.name ?? "?";
 
-  async function swap(slot: "WII1" | "WII2", outHeatId: string | null) {
+  async function swap(slot: Wii, outHeatId: string | null) {
     setBusy(true);
     try {
       await act("swapHeatIn", { heatId: heat.id, slot, outHeatId });
@@ -31,9 +31,10 @@ export function SwapInSheet({ heat, board, onClose }: { heat: HeatView; board: P
   return (
     <Sheet open onClose={onClose} title={`Swap in ${heat.label}`}>
       <div className="mb-3"><StaffTag role="MARSHAL" /></div>
-      <p className="mb-4 text-sm text-muted">Which heat should it replace? If that heat hasn&apos;t raced, it goes to the top of Up next and keeps its bets.</p>
+      <p className="mb-4 text-sm text-muted">Which heat should it replace? If that heat hasn&apos;t raced, it goes to the top of Up next and keeps its bets. A custom race waits for the same Wii.</p>
       <div className="flex flex-col gap-3">
-        {WIIS.map((slot) => {
+        {/* The round's Wiis, and any other with a race on it. Admins can use the rest from Race controls. */}
+        {WIIS.filter((s) => board.event.wiis.includes(s) || heat.forWii === s || board.heats.some((h) => h.wiiSlot === s)).map((slot) => {
           const wii = board.event.wiiNames[slot];
           const out = board.heats.find((h) => h.wiiSlot === slot);
           const blocked =

@@ -30,6 +30,107 @@ const u = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } });
 const charity = async () => (await prisma.ledgerEntry.aggregate({ _sum: { amountCents: true }, where: { userId: null } }))._sum.amountCents ?? 0;
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
+/** Custom races on Wii 3, coming and going without touching the round. */
+async function wii3Check(admin: Account, marshal: Account, bettors: Account[]) {
+  console.log("8b. Wii 3 and custom races");
+  const { getPublicState, invalidatePublicState } = await import("../src/lib/state");
+  const board = async () => { invalidatePublicState(); return getPublicState(); };
+  const on = (slot: "WII1" | "WII2" | "WII3") => prisma.heat.findFirst({ where: { wiiSlot: slot } });
+  const at = async (id: string) => prisma.heat.findUniqueOrThrow({ where: { id } });
+  const official = async () => [(await on("WII1"))?.id, (await on("WII2"))?.id, ...(await E.upNextQueue()).map((h) => h.id)].join();
+  // Clear the last section's leftovers so both Wiis hold heats that haven't finished.
+  for (const s of ["WII1", "WII2"] as const) if ((await on(s))?.state === "APPROVED") await E.dismissWii(admin, s);
+  const before = await official();
+  const list = (await prisma.racerListEntry.findMany({ orderBy: { name: "asc" }, take: 3 })).map((r) => r.id);
+  const race = { label: "Fun race", racerIds: list, place: "WII3" as const };
+  const finish = async (id: string) => { await E.lockHeat(admin, id); await E.submitResult(admin, id, (await at(id)).racerIds); await E.approveResult(admin, id); };
+
+  await expectError(E.createCustomRace(marshal, race), "only admins set up a custom race");
+  await expectError(E.createCustomRace(admin, { ...race, place: "DONE" as never }), "a custom race needs a real Wii");
+  const a = await E.createCustomRace(admin, { ...race, racerIds: [list[0], "new:0"], newRacers: [{ name: "One Off", oddsRating: 50 }], b: 7 });
+  const oneOff = await prisma.racerListEntry.findFirstOrThrow({ where: { name: "One Off" } });
+  check((await on("WII3"))?.id === a.id && a.racerIds[1] === oneOff.id && oneOff.oddsRating === 50 && a.b === 7, "it goes on Wii 3 with a one-off racer, their odds rating and its own b");
+  let b = await board();
+  check(!b.racers.find((r) => r.id === oneOff.id)!.racing, "the one-off racer isn't in the draw");
+  check(b.heats.some((h) => h.wiiSlot === "WII3") && b.event.wiis.join() === "WII1,WII2", "Wii 3 shows, though the round doesn't use it");
+  await expectError(E.createCustomRace(admin, { ...race, racerIds: [list[0], "new:0"], newRacers: [{ name: "one off", oddsRating: 40 }] }), "a one-off can't share a name with someone on the list");
+  check((await official()) === before, "the round's Wiis and queue haven't moved");
+
+  await E.lockHeat(admin, a.id);
+  const c = await E.createCustomRace(admin, { ...race, label: "Second" });
+  const d = await E.createCustomRace(admin, { ...race, label: "Third" });
+  check(c.waits && d.waits && (await on("WII3"))?.id === a.id && (await official()) === before, "a race that has started stays, and the next ones wait for Wii 3, outside Up next");
+  await expectError(E.setWii(admin, c.id, "WII3"), "nor can a waiting race be put on top of it");
+  await E.submitResult(admin, a.id, a.racerIds);
+  await E.approveResult(admin, a.id);
+  await board();
+  check((await on("WII3"))?.id === a.id, "its result stays up");
+  await E.dismissWii(marshal, "WII3");
+  check((await on("WII3"))?.id === c.id, "Done loads the first one waiting");
+  const punter = (await prisma.user.findMany({ where: { id: { in: bettors.map((x) => x.id) }, balanceCents: { gte: 400 } } }))[0];
+  await E.placeBet(punter, { heatId: c.id, racerId: list[1], line: "WIN", stake: 200 });
+  await E.placeBet(await u(punter.id), { heatId: c.id, racerId: list[0], line: "ELIMINATED", stake: 200 });
+  await E.lockHeat(admin, c.id);
+  await E.submitResult(admin, c.id, list);
+  await expectError(E.callOffRace(marshal, c.id), "only admins call a race off");
+  const off = await E.callOffRace(admin, c.id);
+  check(off.refunded === 2 && (await u(punter.id)).balanceCents === punter.balanceCents, "calling it off refunds every bet, even after a result came in");
+  b = await board();
+  check(!b.heats.some((h) => h.id === c.id) && b.ticker.some((t) => t.text.includes("Second called off")), "it's off the board, and the ticker says so");
+  check((await on("WII3"))?.id === d.id, "the next one waiting loads");
+  await expectError(E.callOffRace(admin, c.id), "calling it off twice is refused");
+  await expectError(E.callOffRace(admin, (await on("WII1"))!.id), "a round's heats can't be called off");
+  await invariants("after calling a race off");
+  await finish(d.id);
+  await prisma.result.updateMany({ where: { heatId: d.id }, data: { approvedAt: new Date(Date.now() - 119_000) } });
+  await board();
+  check((await on("WII3"))?.id === d.id, "just under 2 minutes: still up");
+  await prisma.result.updateMany({ where: { heatId: d.id }, data: { approvedAt: new Date(Date.now() - 121_000) } });
+  b = await board();
+  check((await at(d.id)).wiiSlot === "DONE" && !b.heats.some((h) => h.wiiSlot === "WII3"), "after 2 minutes Wii 3 clears itself and disappears");
+  check((await official()) === before, "and the round is exactly as it was");
+
+  // Turning Wii 3 on and off for the round.
+  await expectError(E.setRoundWiis(marshal, ["WII1"]), "only admins pick the round's Wiis");
+  await expectError(E.setRoundWiis(admin, []), "a round needs at least one Wii");
+  const first = (await E.upNextQueue())[0];
+  await E.setRoundWiis(admin, ["WII1", "WII2", "WII3"]);
+  check((await on("WII3"))?.id === first.id, "ticking Wii 3 loads the next heat on it");
+  const fun = await E.createCustomRace(admin, race);
+  check((await on("WII3"))?.id === fun.id && (await E.upNextQueue())[0].id === first.id, "a custom race takes over, and that heat is first in Up next");
+  await finish(fun.id);
+  await prisma.result.updateMany({ where: { heatId: fun.id }, data: { approvedAt: new Date(Date.now() - 600_000) } });
+  await board();
+  check((await on("WII3"))?.id === fun.id, "on the round's own Wiis a result waits for Done");
+  await E.dismissWii(admin, "WII3");
+  check((await on("WII3"))?.id === first.id, "then the heats carry on there");
+  await E.setRoundWiis(admin, ["WII1", "WII2"]);
+  check(!(await on("WII3")) && (await official()) === before, "unticking it puts the heat back where it was");
+  await E.setRoundWiis(admin, ["WII1", "WII2", "WII3"]);
+  await E.lockHeat(admin, first.id);
+  await E.setRoundWiis(admin, ["WII1", "WII2"]);
+  check((await on("WII3"))?.id === first.id, "but one that has started finishes there");
+
+  // Putting things right by hand.
+  const w1 = (await on("WII1"))!;
+  await E.setWii(admin, first.id, "WII1");
+  check((await on("WII1"))?.id === first.id && (await on("WII3"))?.id === w1.id, "an admin can swap two Wiis, even with a race under way");
+  await E.setWii(admin, first.id, "WII3");
+  await expectError(E.setWii(admin, first.id, "UP_NEXT"), "a started race can't go back in the queue");
+  await expectError(E.createCustomRace(admin, { ...race, racerIds: [list[0], list[0]] }), "nobody races themselves");
+  await E.unlockHeat(admin, first.id);
+  const ahead = (await E.upNextQueue())[0];
+  await E.setWii(admin, w1.id, "UP_NEXT");
+  check((await on("WII1"))?.id === ahead?.id && (await E.upNextQueue())[0].id === w1.id, "taking a heat off a Wii loads the one after it");
+  await E.setWii(admin, w1.id, "WII1");
+  await E.setWii(admin, first.id, "UP_NEXT");
+  check((await official()) === before, "and everything can be put back");
+  await expectError(E.updateSettings(admin, { wii3Name: "wii 1" }), "Wii 3 can't share a name");
+  await E.updateSettings(admin, { wii3Name: "Fun Wii" });
+  check((await board()).event.wiiNames.WII3 === "Fun Wii", "Wii 3 has its own name");
+  await invariants("after Wii 3");
+}
+
 /** Cancel a round with a finished, a started and an open heat, then publish it again. */
 async function cancelRoundCheck(admin: Awaited<ReturnType<typeof u>>, roundId: string, everyone: { id: string; racerListEntryId: string | null }[]) {
   console.log("9b. Cancel a round");
@@ -198,7 +299,7 @@ async function main() {
     id: h.id,
     b: 10,
     racerIds: h.id === h1.id ? [h2.racerIds[0], ...h1.racerIds.slice(1)] : h.id === h2.id ? [h1.racerIds[0], ...h2.racerIds.slice(1)] : h.racerIds,
-  })));
+  })), ["WII1", "WII2"]); // Wii 3 has its own section, 8b
   await E.publishRound(admin, draft.id);
   const open = await prisma.heat.findMany({ where: { roundId: draft.id }, orderBy: { number: "asc" } });
   check(open.every((h) => h.state === "OPEN"), "all 8 heats open");
@@ -413,6 +514,7 @@ async function main() {
   }
   check(true, "custom races run through Start race → result → approval");
   await invariants("after custom races");
+  await wii3Check(admin, marshal, bettors);
 
   console.log("8c. Bets from before the fee moved to winnings");
   const oldRace = await E.createCustomRace(admin, { label: "Old fee", racerIds: [trio[1], trio[2]], chances: [50, 50], place: "UP_NEXT" });
