@@ -19,7 +19,7 @@ import { DRAW_USER, inDraw, racerLabel } from "./racing";
 import { CHOSEN_NAME_MAX, shownNames, tidyName } from "./shownName";
 import { defaultWiis, isStale, isWii, pickWiis, WII_NAME_MAX, wiiNames, WIIS, type Wii } from "./wii";
 import { TV_SECONDS_MAX, TV_SECONDS_MIN } from "./tvScreens";
-import { byPlace, COMMENT_MAX, MESSAGE_MAX } from "./format";
+import { byPlace, COMMENT_MAX, euro, MESSAGE_MAX, TOP_UP_CENTS } from "./format";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -552,8 +552,7 @@ export async function deleteRacerEntry(actor: User, id: string) {
 // ---------- money ----------
 
 export async function requestTopUp(actor: User, amountCents: number) {
-  if (!Number.isInteger(amountCents) || amountCents <= 0 || amountCents > 100000)
-    throw new ActionError("Enter an amount between €0.01 and €1,000.");
+  if (amountCents !== TOP_UP_CENTS) throw new ActionError(`Top-ups are ${euro(TOP_UP_CENTS, { whole: true })}. Refresh the page and try again.`);
   await prisma.topUpRequest.create({ data: { userId: actor.id, amountCents } });
 }
 

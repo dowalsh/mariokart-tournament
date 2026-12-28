@@ -29,6 +29,9 @@ export function ordinal(n: number): string {
 /** Longest message a bet can carry. */
 export const MESSAGE_MAX = 80;
 
+/** The only top-up people can ask for. Admins can still credit any amount. */
+export const TOP_UP_CENTS = 2000;
+
 /** Longest comment on the night. */
 export const COMMENT_MAX = 500;
 

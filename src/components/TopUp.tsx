@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { act, ApiError, useBoard, useMe, type MeData } from "@/lib/client";
-import { euro, timeIE } from "@/lib/format";
+import { euro, timeIE, TOP_UP_CENTS } from "@/lib/format";
 import type { PublicState } from "@/lib/state";
-import { Btn, usePending } from "./Btn";
+import { Btn } from "./Btn";
 import { toast } from "./Toast";
 import { Sheet } from "./ui";
 
@@ -41,42 +41,38 @@ export function TopUpHost() {
   const { data } = useMe();
   const [open, setOpen] = useState(false);
   const [allIn, setAllIn] = useState(false);
-  const [amount, setAmount] = useState("");
-  const [sending, send] = usePending();
   useEffect(() => {
-    show = (a) => { setAllIn(a); setAmount(""); setOpen(true); };
+    show = (a) => { setAllIn(a); setOpen(true); };
     return () => { show = () => {}; };
   }, []);
   const me = data?.me;
   if (!me || !board || !canTopUp(board, data)) return null;
-  const cents = Math.round(parseFloat(amount.replace(",", ".")) * 100);
+  const amount = euro(TOP_UP_CENTS, { whole: true });
+  const handle = board.event.revolutUrl.match(/revolut\.me\/([^/?#]+)/i)?.[1];
+  const to = handle ? `@${handle}` : "the admin";
   return (
     <Sheet open={open} onClose={() => setOpen(false)} title={allIn ? "You're all in!" : "Top up"}>
       {allIn && <p className="-mt-2 mb-4 text-muted">That bet emptied your balance. Top up to keep betting.</p>}
-      <Step n={1} title="Pay on Revolut">
+      <Step n={1} title={`Rev ${amount} to ${to}`}>
         <a href={board.event.revolutUrl} target="_blank" rel="noreferrer" className="btn-gold w-full">Open Revolut</a>
         <p className="mt-2 text-sm text-muted">Reference: <b className="text-ink">{me.user.paymentRef}</b></p>
+        <p className="mt-1 text-sm font-bold">You can always cash out at the end of the night.</p>
       </Step>
-      <Step n={2} title="Tell us how much you paid">
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(async () => {
-              try {
-                await act("requestTopUp", { amountCents: cents });
-                setOpen(false);
-                toast.ok(`${euro(cents)} sent for approval`);
-              } catch (x) {
-                toast.err(x instanceof ApiError ? x.message : "Something went wrong.");
-              }
-            });
+      <Step n={2} title="Tell us you've paid">
+        <Btn
+          className="btn-gold w-full"
+          onClick={async () => {
+            try {
+              await act("requestTopUp", { amountCents: TOP_UP_CENTS });
+              setOpen(false);
+              toast.ok(`${amount} sent for approval`);
+            } catch (x) {
+              toast.err(x instanceof ApiError ? x.message : "Something went wrong.");
+            }
           }}
         >
-          <label className="sr-only" htmlFor="topup">Amount in euro</label>
-          <input id="topup" className="input" inputMode="decimal" autoComplete="off" placeholder="€ amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <Btn className="btn-gold shrink-0" busy={sending} disabled={!(cents > 0)}>Send</Btn>
-        </form>
+          I&apos;ve paid {amount}
+        </Btn>
         <p className="mt-2 text-sm text-muted">It&apos;s added to your balance once an admin approves it.</p>
         <PendingTopUps me={me} />
       </Step>
