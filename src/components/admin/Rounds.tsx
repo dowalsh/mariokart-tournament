@@ -196,6 +196,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
   const from = board ? cameFrom(board, draft.number) : new Map<string, string>();
   const earlier = (board?.heats ?? []).filter((h) => h.suddenDeath || board!.rounds.some((r) => r.number < draft.number && r.heatIds.includes(h.id))).map((h) => h.racers.map((r) => r.id));
   const later = draft.number > 1;
+  const topSeeds = new Set(draft.number === 1 && !sd ? board?.timeTrial.rows.filter((r) => r.top).map((r) => r.racerId) : []);
   // Letters follow the order, so they stay right as races come and go.
   const raceAt = (id: string) => raceName({ number: draft.number, count: heats.length }, heats.findIndex((h) => h.id === id));
   const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, racerIds: h.racerIds, b: h.b, through: h.through, track: h.track })));
@@ -289,6 +290,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
               <div key={id} className="mb-1 flex items-center gap-2 text-sm">
                 {later && <span className="w-6 shrink-0 text-center font-display text-sm text-violet">{from.get(id) ?? "–"}</span>}
                 <span className="flex-1 truncate font-bold">{name(id)} <span className="text-xs text-dim">{rated(id)}</span></span>
+                {topSeeds.has(id) && <span className="shrink-0 rounded bg-cyan px-1.5 py-0.5 text-[11px] font-extrabold text-bg">TOP SEED</span>}
                 <select
                   aria-label={`Move ${name(id)}`}
                   className="rounded bg-panel px-1 py-1 text-xs"
