@@ -199,7 +199,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
   const topSeeds = new Set(draft.number === 1 && !sd ? board?.timeTrial.rows.filter((r) => r.top).map((r) => r.racerId) : []);
   // Letters follow the order, so they stay right as races come and go.
   const raceAt = (id: string) => raceName({ number: draft.number, count: heats.length }, heats.findIndex((h) => h.id === id));
-  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, racerIds: h.racerIds, b: h.b, through: h.through, track: h.track })));
+  const [heats, setHeats] = useState(draft.heats.map((h) => ({ id: h.id, racerIds: h.racerIds, through: h.through, track: h.track })));
   const [roundB, setRoundB] = useState(draft.heats[0]?.b ?? 10);
   const [extra, setExtra] = useState<{ id: string; name: string; rating: number; kartIq: number; odds: null }[]>([]);
   const list = [...data.racerList, ...extra.filter((x) => !data.racerList.some((r) => r.id === x.id))];
@@ -226,8 +226,8 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
     if (newHeat) move(r.id, newHeat);
     setNewName("");
   }
-  const wc = (h: { racerIds: string[]; b: number }) =>
-    h.racerIds.length < 2 ? 0 : L.worstCaseFromRatings(h.b, h.racerIds.map((id) => ratings[id] ?? L.DEFAULT_RATING)) * 100;
+  const wc = (h: { racerIds: string[] }) =>
+    h.racerIds.length < 2 ? 0 : L.worstCaseFromRatings(roundB, h.racerIds.map((id) => ratings[id] ?? L.DEFAULT_RATING)) * 100;
   const roundRisk = heats.reduce((s, h) => s + wc(h), 0);
 
   function move(racerId: string, toHeatId: string) {
@@ -238,7 +238,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
       })),
     );
   }
-  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map(({ id, racerIds, b, through, track }) => ({ id, racerIds, b, through, track })), wiis });
+  const save = () => run("saveDraft", { roundId: draft.id, heats: heats.map((h) => ({ ...h, b: roundB })), wiis });
 
   return (
     <Card id={sd ? "suddenDeath" : "nextRound"} title={sd ? "Draft: sudden death" : `Draft: ${draft.label}`}>
@@ -266,15 +266,6 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
                   <option value={2}>Top 2 go through</option>
                 </select>
               )}
-              {advanced && <label className="flex items-center gap-1 text-xs text-muted">
-                b
-                <input
-                  className="input h-8 !w-16 py-0 text-sm"
-                  type="number"
-                  value={h.b}
-                  onChange={(e) => setHeats((hs) => hs.map((x) => (x.id === h.id ? { ...x, b: Number(e.target.value) } : x)))}
-                />
-              </label>}
             </div>
             {sd && (
               <input
@@ -344,14 +335,21 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
           max={40}
           step={1}
           value={roundB}
-          onChange={(e) => {
-            const b = Number(e.target.value);
-            setRoundB(b);
-            setHeats((hs) => hs.map((h) => ({ ...h, b })));
-          }}
+          onChange={(e) => setRoundB(Number(e.target.value))}
           className="w-full accent-[#FFD23D]"
         />
-        <p className="text-sm text-muted">Worst case for this round: <b className="text-ink">{euro(Math.round(roundRisk))}</b> (budget {euro(data.risk.budgetCents)})</p>
+        <p className="text-sm text-muted">Worst case for this round: <b className="text-ink">{euro(Math.round(roundRisk))}</b> (budget {euro(data.risk.budgetCents)}{board && <>, charity balance {euro(board.event.charityCents)}</>})</p>
+        <div className="mt-3 rounded-xl bg-bg p-3 text-sm">
+          <p className="text-muted">Example: a racer with a 25% chance to win. The chance each bet really pays at, before the fee:</p>
+          <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+            {[200, 500, 1000].map((stake) => (
+              <div key={stake}>
+                <div className="text-xs text-muted">€{stake / 100} bet</div>
+                <b className="font-display text-lg">{(L.effectiveChance(0.25, roundB, stake) * 100).toFixed(1)}%</b>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>}
       {board && (
         <div className="mt-4">
