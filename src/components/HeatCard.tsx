@@ -22,10 +22,11 @@ import { AvatarLink, byOdds, Confirm, NameLink, StateBadge } from "./ui";
 export type HeatView = PublicState["heats"][number];
 type Line = "WIN" | "PROGRESS" | "ELIMINATED";
 
+/** Staked for them over staked against them, at the end of their row. */
 function MoneyOn({ plus, minus }: { plus: number; minus: number }) {
   return (
-    <span className="whitespace-nowrap text-[11px] font-extrabold leading-tight">
-      <span className="text-go">{euro(plus, { sign: true, whole: true })}</span> <span className="text-dim">·</span>{" "}
+    <span className="flex flex-col items-end gap-1.5 whitespace-nowrap text-xs font-extrabold leading-none">
+      <span className="text-go">{euro(plus, { sign: true, whole: true })}</span>
       <span className="text-orange">−{euro(minus, { whole: true })}</span>
     </span>
   );
@@ -137,16 +138,12 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                     </div>
                   )}
                   {/* One line per racer, so the title and all four fit on a phone without scrolling. */}
-                  <div className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)] items-center gap-2 rounded-xl p-1.5 pl-2 ${mine ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
+                  <div className={`grid grid-cols-[minmax(0,1.15fr)_minmax(0,1.95fr)_34px] items-center gap-1.5 rounded-xl p-1.5 pl-2 ${mine ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
                     <div className="flex min-w-0 flex-col">
-                      <NameLink user={u} className={`truncate text-sm font-extrabold leading-tight ${mine ? "text-pinksoft" : ""}`} />
+                      <NameLink user={u} className={`truncate font-extrabold leading-[18px] ${(u?.name.length ?? 0) > 12 ? "text-xs" : "text-sm"} ${mine ? "text-pinksoft" : ""}`} />
                       <div className="mt-1 flex items-center gap-1.5">
                         <AvatarLink user={u} size={32} />
-                        <div className="flex min-w-0 flex-col">
-                          {/* Keeps its height while loading, so the odds don't jump. */}
-                          <span className="flex h-[18px] items-center">{profile && <KartIqTag racer={profile} onClick={() => setIqFor(r.id)} />}</span>
-                          <MoneyOn plus={r.plusCents} minus={r.minusCents} />
-                        </div>
+                        {profile && <KartIqTag racer={profile} onClick={() => setIqFor(r.id)} />}
                       </div>
                     </div>
                     <div className={`grid gap-1 ${through === 1 ? "grid-cols-2" : "grid-cols-3"}`}>
@@ -165,13 +162,14 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                             aria-label={`${lineLabel(line, heat.label)} ${u?.name}: ${L.odds}, €5 pays ${euro(L.pays5Cents)}`}
                             className={`flex h-[54px] min-w-0 flex-col items-center justify-center gap-px rounded-[10px] ${style}`}
                           >
-                            <span className="text-[9px] font-extrabold">{heat.label === "Final" ? lineLabel(line, heat.label) : line}</span>
+                            <span className="text-[9px] font-extrabold">{heat.label === "Final" ? lineLabel(line, heat.label) : line === "ELIMINATED" ? "ELIM." : line}</span>
                             <span className="font-display text-base leading-none">{L.odds}</span>
                             <span className="text-[11px] font-bold">{euro(L.pays5Cents)}</span>
                           </Btn>
                         );
                       })}
                     </div>
+                    <MoneyOn plus={r.plusCents} minus={r.minusCents} />
                   </div>
                 </div>
               );
@@ -180,7 +178,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
           {heat.noBets ? (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">No betting on this race.</p>
           ) : (
-            <p className="px-4 pt-1.5 text-[11px] text-muted">Under the odds: what €5 pays.</p>
+            <p className="px-4 pt-1.5 text-[11px] text-muted">Speedo: Kart IQ, tap for history. Under the odds: what €5 pays.</p>
           )}
           {preRace && (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">{BETTING_OPENS}.</p>

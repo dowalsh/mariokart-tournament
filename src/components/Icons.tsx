@@ -102,3 +102,26 @@ export function LevelIcon({ level, size = 24 }: { level: Level; size?: number })
     );
   return <Glyph name="medal" fill={MEDAL[level]!} size={size} />;
 }
+
+/** Where a 0 to 100 value sits on the speedo, `r` out from its middle. */
+const dial = (value: number, r: number) => {
+  const a = Math.PI * (0.85 + (1.3 * value) / 100);
+  return { x: +(16 + r * Math.cos(a)).toFixed(2), y: +(17 + r * Math.sin(a)).toFixed(2) };
+};
+const sweep = (to: number) => {
+  const [a, b] = [dial(0, 13), dial(to, 13)];
+  return `M${a.x} ${a.y}A13 13 0 ${to > 100 / 1.3 ? 1 : 0} 1 ${b.x} ${b.y}`;
+};
+
+/** The Kart IQ symbol: a speedo reading that racer's number. No needle for someone who hasn't raced yet. */
+export function KartIqIcon({ value, size = 22 }: { value: number | null; size?: number }) {
+  const tip = value === null ? null : dial(value, 8.5);
+  return (
+    <svg aria-hidden viewBox="1 2 30 24" width={size} height={size * 0.8} className="shrink-0 fill-none" strokeLinecap="round">
+      <path d={sweep(100)} className="stroke-line2" strokeWidth="4" />
+      {value !== null && value > 0 && <path d={sweep(value)} className="stroke-cyan" strokeWidth="4" />}
+      {tip && <path d={`M16 17L${tip.x} ${tip.y}`} className="stroke-ink" strokeWidth="3" />}
+      {tip && <circle cx="16" cy="17" r="2.8" className="fill-ink" />}
+    </svg>
+  );
+}
