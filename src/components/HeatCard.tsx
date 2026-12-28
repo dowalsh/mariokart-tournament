@@ -8,7 +8,8 @@ import type { PublicState } from "@/lib/state";
 import { BetSheet, type BetPick } from "./BetSheet";
 import { Btn } from "./Btn";
 import { HeatThread } from "./FeedList";
-import { KartIqSheet, KartIqTag } from "./KartIqSheet";
+import { KartIqDial } from "./Icons";
+import { MatchupAnalysis } from "./MatchupAnalysis";
 import { MoneyTotal, rankColor } from "./HeatSummary";
 import { EditRacers } from "./admin/Rounds";
 import { ResultSheet } from "./ResultSheet";
@@ -43,8 +44,6 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   const racingHere = !!myRacer && heat.racers.some((r) => r.id === myRacer);
   const racer = (id: string) => board.racers.find((r) => r.id === id);
   const { data: profiles } = useRacers();
-  const [iqFor, setIqFor] = useState<string | null>(null);
-  const iqRacer = profiles?.find((p) => p.id === iqFor);
   const [pick, setPick] = useState<BetPick | null>(null);
   const [confirmLock, setConfirmLock] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
@@ -100,7 +99,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   return (
     <section className={bare ? "pb-3 pt-3" : "rounded-2xl bg-panel/60 pb-3"}>
       {!bare && (
-      <div className="flex items-end justify-between gap-3 px-4 pb-2 pt-2">
+      <div className="flex items-end justify-between gap-3 px-4 pb-1.5 pt-2">
         <div className="min-w-0">
           <span className="block text-[10px] font-extrabold leading-none tracking-[0.14em] text-cyan">{raceKicker(heat, slot && board.event.wiiNames[slot])}</span>
           <h2 className="mt-1 flex items-baseline gap-2">
@@ -138,12 +137,12 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                     </div>
                   )}
                   {/* One line per racer, so the title and all four fit on a phone without scrolling. */}
-                  <div className={`grid grid-cols-[minmax(0,1.15fr)_minmax(0,1.95fr)_34px] items-center gap-1.5 rounded-xl p-1.5 pl-2 ${mine ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
+                  <div className={`grid grid-cols-[minmax(0,1.15fr)_minmax(0,1.95fr)_34px] items-center gap-1.5 rounded-xl p-1 pl-2 ${mine ? "border-2 border-pink bg-cardhi" : "bg-card"}`}>
                     <div className="flex min-w-0 flex-col">
                       <NameLink user={u} className={`truncate font-extrabold leading-[18px] ${(u?.name.length ?? 0) > 12 ? "text-xs" : "text-sm"} ${mine ? "text-pinksoft" : ""}`} />
-                      <div className="mt-1 flex items-center gap-1.5">
-                        <AvatarLink user={u} size={32} />
-                        {profile && <KartIqTag racer={profile} onClick={() => setIqFor(r.id)} />}
+                      <div className="mt-0.5 flex h-[30px] items-center gap-1.5">
+                        <AvatarLink user={u} size={30} />
+                        {profile && <KartIqDial value={profile.kartIq} size={32} />}
                       </div>
                     </div>
                     <div className={`grid gap-1 ${through === 1 ? "grid-cols-2" : "grid-cols-3"}`}>
@@ -160,7 +159,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                             disabled={disabled}
                             onClick={() => tapBet(r.id, line)}
                             aria-label={`${lineLabel(line, heat.label)} ${u?.name}: ${L.odds}, €5 pays ${euro(L.pays5Cents)}`}
-                            className={`flex h-[54px] min-w-0 flex-col items-center justify-center gap-px rounded-[10px] ${style}`}
+                            className={`flex h-[50px] min-w-0 flex-col items-center justify-center gap-px rounded-[10px] ${style}`}
                           >
                             <span className="text-[9px] font-extrabold">{heat.label === "Final" ? lineLabel(line, heat.label) : line === "ELIMINATED" ? "ELIM." : line}</span>
                             <span className="font-display text-base leading-none">{L.odds}</span>
@@ -175,11 +174,10 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
               );
             })}
           </div>
-          {heat.noBets ? (
-            <p className="px-4 pt-2 text-xs font-bold text-cyan">No betting on this race.</p>
-          ) : (
-            <p className="px-4 pt-1.5 text-[11px] text-muted">Dial: Kart IQ, tap for history. Under the odds: what €5 pays.</p>
-          )}
+          <div className="flex items-center justify-between gap-3 pl-4 pr-2 pt-1">
+            <p className={`text-xs ${heat.noBets ? "font-bold text-cyan" : "text-muted"}`}>{heat.noBets ? "No betting on this race." : "Odds shown for a €5 bet"}</p>
+            <MatchupAnalysis heat={heat} board={board} />
+          </div>
           {preRace && (
             <p className="px-4 pt-2 text-xs font-bold text-cyan">{BETTING_OPENS}.</p>
           )}
@@ -234,7 +232,6 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
           setConfirmLock(false);
         }}
       />
-      {iqRacer && <KartIqSheet racer={iqRacer} onClose={() => setIqFor(null)} />}
       {pick && <BetSheet pick={pick} board={board} me={me} onClose={() => setPick(null)} />}
       {swapOpen && <SwapInSheet heat={heat} board={board} onClose={() => setSwapOpen(false)} />}
       {resultOpen && (
