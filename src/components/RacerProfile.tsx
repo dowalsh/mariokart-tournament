@@ -6,7 +6,7 @@ import type { RacerRow } from "@/lib/racers";
 import { ordinal } from "@/lib/format";
 import { Btn } from "./Btn";
 import { BadgeIcon, KartIqDial, LevelIcon } from "./Icons";
-import { KART_IQ_MEANING } from "./KartIqTip";
+import { KartIqPopup } from "./KartIqTip";
 import { KartIqChart } from "./KartIqChart";
 import { useBoard } from "@/lib/client";
 import { racedThisYear, RacerProgress } from "./RacerProgress";
@@ -91,13 +91,14 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
         </p>
       </section>
 
-      <Sheet open={!!info} onClose={() => setInfo(null)} title={info === "kartIq" ? "KART IQ" : info ? BADGE_NAME[info.kind].toUpperCase() : undefined} back={false}>
-        {info && info !== "kartIq" && <BadgeIcon kind={info.kind} size={56} />}
-        <p className="my-4 text-[15px] leading-relaxed">
-          {info === "kartIq"
-            ? KART_IQ_MEANING
-            : info && badgeText(info)}
-        </p>
+      {info === "kartIq" && <KartIqPopup value={racer.kartIq} onClose={() => setInfo(null)} />}
+      <Sheet open={!!info && info !== "kartIq"} onClose={() => setInfo(null)} title={info && info !== "kartIq" ? BADGE_NAME[info.kind].toUpperCase() : undefined} back={false}>
+        {info && info !== "kartIq" && (
+          <>
+            <BadgeIcon kind={info.kind} size={56} />
+            <p className="my-4 text-[15px] leading-relaxed">{badgeText(info)}</p>
+          </>
+        )}
         <Btn className="btn-gold w-full" onClick={() => setInfo(null)}>Got it</Btn>
       </Sheet>
     </div>

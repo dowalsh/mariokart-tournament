@@ -8,13 +8,14 @@ import { TvBracket } from "@/components/tv/TvBracket";
 import { TvComments } from "@/components/tv/TvComments";
 import { TvFinale } from "@/components/tv/TvFinale";
 import { TvRankings } from "@/components/tv/TvRankings";
+import { matchupsNow, TvMatchups } from "@/components/tv/TvMatchups";
 import { TvIqRow } from "@/components/tv/TvIqRow";
 import { TvLeaders } from "@/components/tv/TvLeaders";
 import { TvSpotlight } from "@/components/tv/TvSpotlight";
 import { TvTicker } from "@/components/tv/TvTicker";
 import { Avatar, byOdds } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
-import { useBoard, usePublicComments, useRacers } from "@/lib/client";
+import { useBoard, usePastFacts, usePublicComments, useRacers } from "@/lib/client";
 import { useSpotlight } from "@/lib/useSpotlight";
 import { beforeNight, BETTING_OPENS, inFinal } from "@/lib/phase";
 import { tvScreens } from "@/lib/tvScreens";
@@ -29,6 +30,10 @@ const rankColor = ["text-gold [text-shadow:3px_3px_0_#FF3D8B]", "text-[#C9C6F0] 
 export default function TvPage() {
   const { data: board } = useBoard();
   const { data: comments } = usePublicComments(board?.event.status === "NIGHT_OVER");
+  // Matchup history is for a race that's still to finish.
+  const facing = (["WII1", "WII2"] as const).map((s) => board?.heats.find((h) => h.wiiSlot === s && !h.result));
+  const facts1 = usePastFacts(facing[0]?.racers.map((r) => r.id)).data;
+  const facts2 = usePastFacts(facing[1]?.racers.map((r) => r.id)).data;
   const [i, setI] = useState(0);
   const [qr, setQr] = useState<string | null>(null);
   const [scale, setScale] = useState(1);
@@ -50,7 +55,12 @@ export default function TvPage() {
   }, []);
 
   if (!board) return <div className="h-screen bg-bg" />;
-  const avail = tvScreens(board, !!comments?.items.length);
+  const races = [facts1, facts2].flatMap((all, n) => {
+    const facts = all?.filter((f) => f.racerIds.length === 2);
+    return facing[n] && facts?.length ? [{ heat: facing[n], facts }] : [];
+  });
+  const avail = tvScreens(board, !!comments?.items.length, races.length > 0);
+  const matchups = matchupsNow(races, Math.floor(i / avail.length));
   const screen = avail[i % avail.length];
   const ending = screen === "FINALE" || screen === "COMMENTS"; // these two share the side panel
   const heat = screen === "WII1" || screen === "WII2" ? board.heats.find((h) => h.wiiSlot === screen) : undefined;
@@ -72,6 +82,11 @@ export default function TvPage() {
                   {board.event.wiiNames[heat.wiiSlot as "WII1" | "WII2"].toUpperCase()} · {/* "QF A" and "SF A" already say the round. */}
                   {heat.roundLabel === heat.label || /^[QS]F /.test(heat.label) ? "" : `${heat.roundLabel.toUpperCase()} · `}{heat.label.toUpperCase()}
                 </span>
+              </>
+            ) : screen === "MATCHUPS" && matchups && !beforeNight(board.event.status) ? (
+              <>
+                <span className="truncate pr-2 font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">{matchups.heat.label.toUpperCase()}</span>
+                <span className="shrink-0 font-display text-3xl text-go [text-shadow:0_0_18px_rgb(61_255_160/0.55)]">Matchup History</span>
               </>
             ) : (
               <span className="font-display text-3xl italic text-gold [text-shadow:3px_3px_0_#FF3D8B]">
@@ -113,6 +128,7 @@ export default function TvPage() {
                   <div key={s} className="h-full w-full shrink-0 overflow-hidden pr-1" aria-hidden={s !== screen}>
                     {h ? <TvHeat heat={h} board={board} />
                       : s === "FINALE" ? <TvFinale board={board} />
+                      : s === "MATCHUPS" ? matchups && <TvMatchups {...matchups} board={board} />
                       : s === "COMMENTS" ? <TvComments items={comments?.items ?? []} on={s === screen} />
                       : <TvBracket board={board} />}
                   </div>
