@@ -332,7 +332,7 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
           id="roundb"
           type="range"
           min={2}
-          max={40}
+          max={80}
           step={1}
           value={roundB}
           onChange={(e) => setRoundB(Number(e.target.value))}
