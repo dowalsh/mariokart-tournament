@@ -55,6 +55,9 @@ export function standings<T extends Entry>(racers: T[]): T[] {
   );
 }
 
+/** Where the expert staff time sits in the ranking: how many times are as fast or faster. `times` is fastest first. */
+export const staffPlace = (times: number[], staffMs: number) => times.filter((ms) => ms <= staffMs).length;
+
 /** Top seeds: as many as there are Round 1 heats, so 8 with 32 racing. None if it's straight to the final. */
 export function seedCount(racers: number): number {
   const heats = Math.ceil(Math.min(BRACKET, racers) / 4);

@@ -609,6 +609,7 @@ export async function updateSettings(
     wii2Name?: string;
     leaderboardBy?: LeaderboardBy;
     trialTrack?: string;
+    trialStaffTime?: string; // like "2:14.286"; blank = no line
     tvSeconds?: number;
   },
 ) {
@@ -619,7 +620,9 @@ export async function updateSettings(
     throw new ActionError("Rank the leaderboard by balance or by betting profit.");
   if (s.tvSeconds !== undefined && !(Number.isInteger(s.tvSeconds) && s.tvSeconds >= TV_SECONDS_MIN && s.tvSeconds <= TV_SECONDS_MAX))
     throw new ActionError(`Each TV screen can stay up for ${TV_SECONDS_MIN} to ${TV_SECONDS_MAX} seconds, in whole seconds.`);
-  const data = { ...s };
+  const { trialStaffTime, ...rest } = s;
+  const data: typeof rest & { trialStaffMs?: number | null } = { ...rest };
+  if (trialStaffTime !== undefined) data.trialStaffMs = String(trialStaffTime).trim() ? readTime(String(trialStaffTime)) : null;
   for (const k of ["wii1Name", "wii2Name"] as const) {
     if (data[k] === undefined) continue;
     data[k] = String(data[k]).trim();

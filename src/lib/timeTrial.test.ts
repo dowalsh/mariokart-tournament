@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cut, drawSeeded, plan, formatTime, parseTime, standings, trialView } from "./timeTrial";
+import { cut, drawSeeded, plan, formatTime, parseTime, staffPlace, standings, trialView } from "./timeTrial";
 
 const read = (s: string) => {
   const ms = parseTime(s);
@@ -95,4 +95,11 @@ it("marks the same top seeds as the draw uses", () => {
   expect(top(trialView(field.slice(0, 20), []))).toEqual(ids(5).map((i) => `r${i}`)); // 5 heats
   expect(top(trialView(field.slice(0, 4), []))).toEqual([]); // straight to the final
   expect(top(trialView([racer("a", 1), ...ids(8).map((i) => racer(`x${i}`, null))], []))).toEqual(["a"]); // no time, no seed
+});
+
+it("puts the expert staff time after everyone who matched or beat it", () => {
+  expect(staffPlace([], 134286)).toBe(0);
+  expect(staffPlace([134285, 134286, 134287], 134286)).toBe(2);
+  expect(staffPlace([140000], 134286)).toBe(0);
+  expect(staffPlace([120000, 130000], 134286)).toBe(2);
 });

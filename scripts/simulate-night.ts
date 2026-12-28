@@ -562,6 +562,12 @@ async function main() {
   await invariants("after the reset");
   const linked = usersBefore.find((x) => x.racerListEntryId)!;
   const me = await u(admin.id);
+  const staffMs = async () => (await prisma.event.findUniqueOrThrow({ where: { id: "default" } })).trialStaffMs;
+  await E.updateSettings(me, { trialStaffTime: "2:14.286" });
+  check((await staffMs()) === 134286, "expert staff time saved");
+  await expectError(E.updateSettings(me, { trialStaffTime: "fast" }), "a staff time that isn't a time");
+  await E.updateSettings(me, { trialStaffTime: "" });
+  check((await staffMs()) === null, "blank takes the staff time off");
   await E.approveSignup(me, me.id);
   await E.approveSignup(me, linked.id);
   check((await u(me.id)).status === "APPROVED" && (await u(me.id)).balanceCents === 1000, "the admin approves themselves again");

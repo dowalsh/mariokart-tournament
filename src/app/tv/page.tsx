@@ -1,4 +1,5 @@
 "use client";
+import { StaffTime } from "@/components/StaffTime";
 import { hotseatText } from "@/components/Hotseat";
 import { TestBanner } from "@/components/TestBanner";
 import QRCode from "qrcode";
@@ -19,7 +20,7 @@ import { useBoard, usePublicComments, useRacers } from "@/lib/client";
 import { useSpotlight } from "@/lib/useSpotlight";
 import { beforeNight, BETTING_OPENS, inFinal } from "@/lib/phase";
 import { tvScreens } from "@/lib/tvScreens";
-import { formatTime } from "@/lib/timeTrial";
+import { formatTime, staffPlace } from "@/lib/timeTrial";
 import { euro, lineLabel } from "@/lib/format";
 import { racerColor } from "@/lib/racerColors";
 import type { PublicState } from "@/lib/state";
@@ -442,6 +443,9 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
   const timed = t.rows.filter((r) => r.ms !== null);
   const waiting = t.rows.filter((r) => r.ms === null);
   const hot = t.open ? timed.filter((r) => t.hotseat.includes(r.racerId)) : [];
+  const staff = board.event.trialStaffMs;
+  const staffAt = staff === null ? -1 : staffPlace(timed.map((r) => r.ms!), staff);
+  const cells = timed.length + (staff === null ? 0 : 1);
   const color = { THROUGH: "text-go", SUDDEN_DEATH: "text-orange", OUT: "text-dim line-through" };
   return (
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-6 px-9 py-4">
@@ -462,14 +466,18 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
           <p className="flex shrink-0 items-center gap-3 text-lg font-extrabold"><span className="rounded-lg bg-cyan px-3 py-0.5 font-display text-xl italic text-bg">TOP SEEDS</span>{topSeedText(t)}</p>
         )}
         {timed.length === 0 && <p className="text-2xl font-bold text-muted">No times yet. Who&apos;s first?</p>}
-        <div className="grid min-h-0 flex-1 auto-cols-fr grid-flow-col gap-x-5" style={{ gridTemplateRows: `repeat(${Math.max(13, Math.ceil(timed.length / 3))}, minmax(0, 1fr))`, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+        <div className="grid min-h-0 flex-1 auto-cols-fr grid-flow-col gap-x-5" style={{ gridTemplateRows: `repeat(${Math.max(13, Math.ceil(cells / 3))}, minmax(0, 1fr))`, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
           {timed.map((r, i) => (
-            <div key={r.racerId} className={`flex min-w-0 items-center gap-2 border-b text-[17px] font-bold ${hot.includes(r) ? "border-hot/50 bg-hot/20" : r.top ? "border-cyan/50 bg-cyan/20" : "border-line"}`}>
+            <Fragment key={r.racerId}>
+            {i === staffAt && <StaffTime ms={staff!} tv />}
+            <div className={`flex min-w-0 items-center gap-2 border-b text-[17px] font-bold ${hot.includes(r) ? "border-hot/50 bg-hot/20" : r.top ? "border-cyan/50 bg-cyan/20" : "border-line"}`}>
               <span className="w-7 shrink-0 text-right font-display italic text-muted">{i + 1}</span>
               <span className={`min-w-0 flex-1 truncate ${hot.includes(r) ? "text-hot" : r.top ? "text-ink" : t.cut.races > 0 && r.status ? color[r.status] : ""}`}>{racer(r.racerId)?.name}</span>
               <span className="shrink-0 tabular-nums text-cyan">{formatTime(r.ms!)}</span>
             </div>
+            </Fragment>
           ))}
+          {staffAt === timed.length && <StaffTime ms={staff!} tv />}
         </div>
       </section>
       <aside className="flex min-h-0 flex-col gap-3">

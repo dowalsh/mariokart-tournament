@@ -4,6 +4,7 @@ import { Btn, Loading } from "@/components/Btn";
 import { Corrections } from "@/components/Corrections";
 import { topSeedText } from "@/components/Seed";
 import { Hotseat } from "@/components/Hotseat";
+import { StaffTime } from "@/components/StaffTime";
 import { Shell } from "@/components/Shell";
 import { SuddenDeathRound } from "@/components/admin/SuddenDeath";
 import { StaffBox, useAdminData } from "@/components/Staff";
@@ -11,7 +12,7 @@ import { toast } from "@/components/Toast";
 import { AvatarLink, Avatar, Confirm, Empty, NameLink, Sheet } from "@/components/ui";
 import { act, ApiError, useBoard, useMe } from "@/lib/client";
 import type { PublicState } from "@/lib/state";
-import { BRACKET, formatTime, parseTime } from "@/lib/timeTrial";
+import { BRACKET, formatTime, parseTime, staffPlace } from "@/lib/timeTrial";
 
 type Trial = PublicState["timeTrial"];
 const STATUS = {
@@ -74,10 +75,13 @@ export default function TimeTrialPage() {
   const hot = t.open ? timed.filter((r) => t.hotseat.includes(r.racerId)) : [];
   const top = timed.filter((r) => r.top);
   const safe = timed.filter((r) => !hot.includes(r) && !r.top);
+  const staff = board.event.trialStaffMs;
+  const staffAt = staff === null ? -1 : staffPlace(timed.map((r) => r.ms!), staff);
   const row = (r: Trial["rows"][number], i: number) => {
     const [label, cls] = r.status ? STATUS[r.status] : ["", ""];
     return (
       <li key={r.racerId}>
+        {i === staffAt && <StaffTime ms={staff!} />}
         <div className="flex items-center gap-2.5 border-b border-line py-2.5">
           <span className="w-6 shrink-0 text-center font-display italic text-muted">{i + 1}</span>
           <AvatarLink user={racer(r.racerId)} size={34} />
@@ -165,6 +169,7 @@ export default function TimeTrialPage() {
             )}
             {safe.length > 0 && <ol start={top.length + 1}>{safe.map((r, i) => row(r, top.length + i))}</ol>}
             {hot.length > 0 && <Hotseat board={board} me={user?.racerId}>{hot.map((r, i) => row(r, top.length + safe.length + i))}</Hotseat>}
+            {staffAt === timed.length && <StaffTime ms={staff!} />}
             {waiting.length > 0 && (
               <section className="mt-2">
                 <h2 className="label">NO TIME YET ({waiting.length})</h2>

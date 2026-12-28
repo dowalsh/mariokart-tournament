@@ -110,6 +110,7 @@ model Event {
   signupBalanceCents Int        @default(1000)
   startsAt          DateTime?   // unused since 24/12: the app never shows a fixed start time
   trialTrack        String      @default("") // the track everyone does their time trial on; blank = not set
+  trialStaffMs      Int?        // the expert staff ghost's time on that track, drawn as a line in the ranking; null = no line
   wii1Name          String      @default("") // what people see WII1 called, e.g. "Big TV"; blank = "Wii 1"
   wii2Name          String      @default("")
   leaderboardBy     LeaderboardBy @default(BALANCE) // what the leaderboard and TV rank by

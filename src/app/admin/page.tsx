@@ -17,6 +17,7 @@ import { nextUp, type Place } from "@/lib/nextUp";
 import { beforeNight, inFinal, PHASE, TRACK_MAX } from "@/lib/phase";
 import type { PublicState } from "@/lib/state";
 import { TV_SECONDS_MAX, TV_SECONDS_MIN } from "@/lib/tvScreens";
+import { formatTime, parseTime } from "@/lib/timeTrial";
 import { WII_NAME_MAX } from "@/lib/wii";
 
 // Most admin controls sit where they're used (profiles, heats, bets, the bracket). This panel is
@@ -358,8 +359,10 @@ function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
     wii2Name: ev.wii2Name,
     leaderboardBy: ev.leaderboardBy,
     trialTrack: ev.trialTrack,
+    trialStaffTime: ev.trialStaffMs === null ? "" : formatTime(ev.trialStaffMs),
     tvSeconds: ev.tvSeconds.toString(),
   });
+  const badStaff = s.trialStaffTime.trim() !== "" && parseTime(s.trialStaffTime) === null;
   const field = (label: string, value: string, on: (v: string) => void, id: string) => (
     <div>
       <label className="label" htmlFor={id}>{label}</label>
@@ -375,6 +378,13 @@ function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
         <div>
           <label className="label" htmlFor="trialTrack">TIME TRIAL TRACK (EVERYONE DOES THE SAME ONE)</label>
           <input id="trialTrack" className="input" placeholder="e.g. Rainbow Road" maxLength={TRACK_MAX} value={s.trialTrack} onChange={(e) => setS({ ...s, trialTrack: e.target.value })} />
+        </div>
+        <div>
+          <label className="label" htmlFor="staffTime">EXPERT STAFF TIME ON THAT TRACK</label>
+          <input id="staffTime" className="input tabular-nums" inputMode="decimal" autoComplete="off" placeholder="e.g. 2:14.286" value={s.trialStaffTime} onChange={(e) => setS({ ...s, trialStaffTime: e.target.value })} />
+          <p className={`mt-1 text-xs ${badStaff ? "text-pink" : "text-muted"}`}>
+            {badStaff ? "That doesn't look like a time." : "Shows as a dashed line in the ranking. Change it if you change the track, or leave it blank for no line."}
+          </p>
         </div>
         <div>
           <span className="label">WII NAMES (WHAT EVERYONE SEES, E.G. BIG TV)</span>
@@ -418,6 +428,7 @@ function SettingsTab({ data, startOpen }: { data: Admin; startOpen: boolean }) {
                     wii2Name: s.wii2Name,
                     leaderboardBy: s.leaderboardBy,
                     trialTrack: s.trialTrack,
+                    trialStaffTime: s.trialStaffTime,
                     tvSeconds: Number(s.tvSeconds),
                   },
                 },
