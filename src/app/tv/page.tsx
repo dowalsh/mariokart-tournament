@@ -12,7 +12,6 @@ import { TvRankings } from "@/components/tv/TvRankings";
 import { TvLeaders } from "@/components/tv/TvLeaders";
 import { TvSpotlight } from "@/components/tv/TvSpotlight";
 import { TvTicker } from "@/components/tv/TvTicker";
-import { topSeedText } from "@/components/Seed";
 import { KartIqDial } from "@/components/Icons";
 import { Avatar, byOdds } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
@@ -459,7 +458,7 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
           )}
         </div>
         {timed.some((r) => r.top) && (
-          <p className="flex shrink-0 items-center gap-3 text-lg font-extrabold"><span className="rounded-lg bg-cyan px-3 py-0.5 font-display text-xl italic text-bg">TOP SEEDS</span>{topSeedText(t)}</p>
+          <p className="w-fit shrink-0 rounded-lg bg-cyan px-3 py-0.5 font-display text-xl italic text-bg">TOP SEEDS</p>
         )}
         {timed.length === 0 && <p className="text-2xl font-bold text-muted">No times yet. Who&apos;s first?</p>}
         <div className="grid min-h-0 flex-1 auto-cols-fr grid-flow-col gap-x-5" style={{ gridTemplateRows: `repeat(${Math.max(13, Math.ceil(cells / 3))}, minmax(0, 1fr))`, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>

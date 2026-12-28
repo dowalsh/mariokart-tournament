@@ -2,7 +2,6 @@
 import { useId, useState } from "react";
 import { Btn, Loading } from "@/components/Btn";
 import { Corrections } from "@/components/Corrections";
-import { topSeedText } from "@/components/Seed";
 import { Hotseat } from "@/components/Hotseat";
 import { StaffTime } from "@/components/StaffTime";
 import { Shell } from "@/components/Shell";
@@ -162,7 +161,6 @@ export default function TimeTrialPage() {
               <section aria-labelledby="topseeds" className="overflow-hidden rounded-2xl border-2 border-cyan bg-cyan/10">
                 <div className="bg-cyan px-3 py-2 text-bg">
                   <h2 id="topseeds" className="font-display text-2xl italic leading-tight">TOP SEEDS</h2>
-                  <p className="text-sm font-extrabold">{topSeedText(t)}</p>
                 </div>
                 <ol className="px-2 [&>li:last-child>div]:border-0">{top.map(row)}</ol>
               </section>
