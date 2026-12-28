@@ -313,6 +313,7 @@ function TimelineTab({ data, board }: { data: Admin; board: PublicState }) {
       case "approve_signup": case "reject_signup": case "set_role": case "match_racer": case "set_racer": case "paid":
         return `${t.type.replace(/_/g, " ")}: ${name(p.userId)}${p.role ? ` → ${p.role}` : ""}${p.amountCents != null ? ` ${euro(p.amountCents)}` : ""}${p.oddsRating != null ? ` · odds rating ${p.oddsRating}` : ""}`;
       case "set_odds_rating": return `Odds rating for ${p.name}: ${p.oddsRating}`;
+      case "suggested_odds": return `Odds ratings from the time trial: ${p.changed?.join(", ")}`;
       case "set_kart_iq": return `Kart IQ for ${p.name}: ${p.kartIq ?? "back to past results"}`;
       default: return `${t.type.replace(/_/g, " ")} ${Object.keys(p).length ? JSON.stringify(p) : ""}`;
     }

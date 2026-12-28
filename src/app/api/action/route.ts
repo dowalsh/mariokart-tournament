@@ -35,7 +35,7 @@ export async function POST(req: Request) {
       case "addRacer": result = await E.addRacer(a, String(body.name ?? "")); break;
       case "updateRacer": await E.updateRacer(a, body.id, { name: body.name, racing: body.racing }); break;
       case "setKartIq": result = await E.setKartIq(a, String(body.id ?? ""), body.kartIq ?? null); break;
-      case "setOddsRating": result = await E.setOddsRating(a, String(body.id ?? ""), body.oddsRating); break;
+      case "setOddsRating": result = await E.setOddsRating(a, String(body.id ?? ""), body.oddsRating, body.inDraft === true); break;
       case "customRace": result = await E.createCustomRace(a, body.input); break;
       case "deleteRacerEntry": await E.deleteRacerEntry(a, body.id); break;
       case "requestTopUp": await E.requestTopUp(a, body.amountCents); break;

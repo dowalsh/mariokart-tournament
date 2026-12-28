@@ -580,6 +580,23 @@ async function main() {
   await expectError(E.setOddsRating(bettors[0], ron, 50), "only admins set odds ratings");
   await expectError(E.setKartIq(me, ron, 50), "a new racer can't be given a Kart IQ");
   await expectError(E.setOddsRating(me, niamh.id, 50), "a past racer can't be given an odds rating");
+  // Time trials: a new racer's time suggests a new rating, counted once, and undone with the times.
+  await prisma.timeTrial.deleteMany();
+  const others = (await prisma.racerListEntry.findMany({ where: { id: { not: ron } }, take: 5 })).map((r) => r.id);
+  await prisma.timeTrial.createMany({ data: [ron, ...others].map((racerId, i) => ({ racerId, ms: 80000 + i * 1000, enteredById: me.id })) });
+  const suggested = async () => (await publicSide.getAdminState()).racerList.find((r) => r.id === ron)!.odds!;
+  check((await suggested()).pending && (await suggested()).suggested === 70, "a new racer in the fastest third is suggested 10 more");
+  await E.setOddsRating(me, ron, 50, true);
+  check(!(await suggested()).pending && (await suggested()).suggested === 50, "an admin's own number replaces the suggestion");
+  await prisma.racerListEntry.update({ where: { id: ron }, data: { oddsRating: 60, oddsBefore: null, trialPoints: null } });
+  const testRound = await E.draftRound(me);
+  await E.publishRound(me, testRound.id);
+  check((await rated(ron)).kartIq === 70 && !(await suggested()).pending, "publishing the round takes the suggestion");
+  await E.cancelRound(me, testRound.id);
+  await E.publishRound(me, testRound.id);
+  check((await rated(ron)).kartIq === 70, "publishing it again doesn't add it twice");
+  await E.cancelRound(me, testRound.id);
+  await prisma.timeTrial.deleteMany();
   const setIq = async (id: string, v: number) => ((await rated(id)).worked === null ? E.setOddsRating : E.setKartIq)(me, id, v);
   const drawn = async () => (await prisma.heat.findMany({ where: { roundId: (await E.draftRound(me)).id } })).flatMap((h) => h.racerIds);
   const first = await drawn();

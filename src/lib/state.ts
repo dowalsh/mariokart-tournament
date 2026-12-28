@@ -4,8 +4,9 @@ import { shownNames } from "./shownName";
 import { loadShownNames } from "./shownNameDb";
 import { trialView } from "./timeTrial";
 import { finishing } from "./finishing";
-import { NEW_KART_IQ, thisYearsImproved } from "./kartIq";
+import { NEW_KART_IQ, ratingFromKartIq, thisYearsImproved } from "./kartIq";
 import { loadKartIqs } from "./kartIqDb";
+import { suggestOdds, trialPoints } from "./oddsReview";
 import { DRAW_USER, inDraw, racerLabel, racingCheck } from "./racing";
 import type { BetLine } from "@/generated/prisma/client";
 import { prisma } from "./db";
@@ -420,7 +421,17 @@ export async function getAdminState() {
   ]);
   const name = (id: string | null | undefined) => users.find((u) => u.id === id)?.displayName ?? "—";
   const iqs = await loadKartIqs();
+  const trials = await prisma.timeTrial.findMany({ select: { racerId: true, ms: true } });
+  const times = trials.map((t) => t.ms);
+  const trialMs = (id: string) => trials.find((t) => t.racerId === id)?.ms ?? null;
   const ratingOf = (id: string) => iqs.get(id)?.rating ?? DEFAULT_RATING;
+  // New racers' odds with what their time trial suggests. Null for anyone who has raced before.
+  const oddsOf = (e: (typeof list)[number]) => (iqs.get(e.id)?.worked != null ? null : { ...suggestOdds(e, trialPoints(trialMs(e.id), times)), ms: trialMs(e.id) });
+  const ratingWhenPublished = (id: string) => {
+    const e = list.find((x) => x.id === id);
+    const odds = e && oddsOf(e);
+    return odds ? ratingFromKartIq(odds.suggested) : ratingOf(id);
+  };
   const customHeats = await prisma.heat.findMany({ where: { roundId: null }, orderBy: { createdAt: "asc" } });
   const openBetIds = new Set(openBets.map((b) => b.id));
 
@@ -439,7 +450,7 @@ export async function getAdminState() {
       through: h.through,
       track: h.track,
       racerIds: h.racerIds,
-      worstCaseCents: h.racerIds.length >= 2 ? Math.round(L.worstCaseFromRatings(h.b, h.racerIds.map(ratingOf)) * 100) : 0,
+      worstCaseCents: h.racerIds.length >= 2 ? Math.round(L.worstCaseFromRatings(h.b, h.racerIds.map(r.status === "DRAFT" ? ratingWhenPublished : ratingOf)) * 100) : 0,
     })),
   }));
 
@@ -508,6 +519,7 @@ export async function getAdminState() {
       kartIq: Math.round((iqs.get(e.id)?.kartIq ?? NEW_KART_IQ) * 10) / 10,
       kartIqSet: iqs.get(e.id)?.set ?? false, // by an admin, not from past results or the usual 40
       raced: iqs.get(e.id)?.worked != null,
+      odds: oddsOf(e),
       racing: inDraw(e),
       linkedTo: linkedTo(e.id)?.displayName ?? null,
       linkedUserId: linkedTo(e.id)?.id ?? null,
