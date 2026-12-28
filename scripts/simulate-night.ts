@@ -429,6 +429,8 @@ async function main() {
       break;
     }
     const through = (await Promise.all(last!.heats.map((h) => prisma.result.findFirst({ where: { heatId: h.id, superseded: false, approvedAt: { not: null } }, orderBy: { version: "desc" } })))).flatMap((r) => r!.order.slice(0, 2));
+    // Fixed bracket: race A of the next round is A1 B2 C1 D2 when the races come in fours.
+    const orders = await Promise.all(last!.heats.slice().sort((a, b) => a.number - b.number).map(async (h) => (await prisma.result.findFirstOrThrow({ where: { heatId: h.id, superseded: false, approvedAt: { not: null } }, orderBy: { version: "desc" } })).order));
     const draws: string[] = [];
     let d = await E.draftRound(admin);
     for (let k = 0; k < 8; k++) {
@@ -437,8 +439,11 @@ async function main() {
       draws.push(ids.join());
       d = await E.draftRound(admin);
     }
-    // 4 racers have 24 orders, so 8 draws all matching is a 1 in billions chance.
-    check(new Set(draws).size > 1, `round ${round + 1} is shuffled on every draw`);
+    check(new Set(draws).size === 1, `round ${round + 1} is the same every time it's set up`);
+    if (orders.length % 4 === 0) {
+      const a = await prisma.heat.findFirstOrThrow({ where: { roundId: d.id }, orderBy: { number: "asc" } });
+      check(a.racerIds.join() === [orders[0][0], orders[1][1], orders[2][0], orders[3][1]].join(), `round ${round + 1} race A is A1, B2, C1, D2`);
+    }
     if (round === 1) {
       // Full flexibility: drop one qualifier, add Ghost Racer (who never raced) and a brand new name.
       const dh = await prisma.heat.findMany({ where: { roundId: d.id }, orderBy: { number: "asc" } });
@@ -745,7 +750,11 @@ async function main() {
   const winners = [s1.racerIds[0], ...s2.racerIds.slice(0, 2)];
   check(into.length === 32 && field.slice(1, 30).every((r) => into.includes(r.id)) && winners.every((id) => into.includes(id)), "Round 1 = the 29 straight through, 1 from the first race and 2 from the second");
   check(into.join() !== (await drawn()).join(), "and the draw is random");
-  await E.publishRound(me, (await E.draftRound(me)).id);
+  const seeded = await E.draftRound(me);
+  const top8 = (publicSide.invalidatePublicState(), await publicSide.getPublicState()).timeTrial.rows.filter((r) => r.top).map((r) => r.racerId);
+  const seededHeats = await prisma.heat.findMany({ where: { roundId: seeded.id } });
+  check(top8.length === 8 && seededHeats.length === 8 && seededHeats.every((h) => h.racerIds.filter((id) => top8.includes(id)).length === 1), "each heat has exactly one of the 8 top seeds");
+  await E.publishRound(me, seeded.id);
   const heat1 = await prisma.heat.findFirstOrThrow({ where: { round: { number: 1 } }, orderBy: { number: "asc" } });
   check(heat1.number === 1, "Round 1 still starts at Heat 1");
   check((await E.getEvent()).status === "LIVE", "publishing Round 1 after sudden death opens the heats");

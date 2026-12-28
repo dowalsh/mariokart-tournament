@@ -11,6 +11,7 @@ import { TvRankings } from "@/components/tv/TvRankings";
 import { TvLeaders } from "@/components/tv/TvLeaders";
 import { TvSpotlight } from "@/components/tv/TvSpotlight";
 import { TvTicker } from "@/components/tv/TvTicker";
+import { SeedTag, topSeedText } from "@/components/Seed";
 import { KartIqDial } from "@/components/Icons";
 import { Avatar, byOdds } from "@/components/ui";
 import { UpNext } from "@/components/UpNext";
@@ -276,6 +277,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
                 <span className={`truncate font-extrabold leading-tight ${(user(r.id)?.name.length ?? 0) > 12 ? "text-3xl" : "text-4xl"}`}>{user(r.id)?.name}</span>
                 <span className="flex h-9 items-center gap-3 whitespace-nowrap text-xl font-extrabold">
                   {profile && <KartIqDial value={profile.kartIq} size={44} />}
+                  {!heat.custom && <SeedTag board={board} id={r.id} full className="text-base" />}
                   <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span>
                   <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>
                 </span>
@@ -457,12 +459,15 @@ function TvTimeTrial({ board, qr, shortUrl }: { board: PublicState; qr: string |
             </div>
           )}
         </div>
+        {timed.some((r) => r.top) && (
+          <p className="flex shrink-0 items-center gap-3 text-lg font-extrabold"><span className="rounded-lg bg-cyan px-3 py-0.5 font-display text-xl italic text-bg">⚡ TOP SEEDS</span>{topSeedText(t)}</p>
+        )}
         {timed.length === 0 && <p className="text-2xl font-bold text-muted">No times yet. Who&apos;s first?</p>}
         <div className="grid min-h-0 flex-1 auto-cols-fr grid-flow-col gap-x-5" style={{ gridTemplateRows: `repeat(${Math.max(13, Math.ceil(timed.length / 3))}, minmax(0, 1fr))`, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
           {timed.map((r, i) => (
-            <div key={r.racerId} className={`flex min-w-0 items-center gap-2 border-b text-[17px] font-bold ${hot.includes(r) ? "border-hot/50 bg-hot/20" : "border-line"}`}>
+            <div key={r.racerId} className={`flex min-w-0 items-center gap-2 border-b text-[17px] font-bold ${hot.includes(r) ? "border-hot/50 bg-hot/20" : r.top ? "border-cyan/50 bg-cyan/20" : "border-line"}`}>
               <span className="w-7 shrink-0 text-right font-display italic text-muted">{i + 1}</span>
-              <span className={`min-w-0 flex-1 truncate ${hot.includes(r) ? "text-hot" : t.cut.races > 0 && r.status ? color[r.status] : ""}`}>{racer(r.racerId)?.name}</span>
+              <span className={`min-w-0 flex-1 truncate ${hot.includes(r) ? "text-hot" : r.top ? "text-ink" : t.cut.races > 0 && r.status ? color[r.status] : ""}`}>{racer(r.racerId)?.name}</span>
               <span className="shrink-0 tabular-nums text-cyan">{formatTime(r.ms!)}</span>
             </div>
           ))}

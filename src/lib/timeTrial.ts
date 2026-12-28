@@ -55,6 +55,28 @@ export function standings<T extends Entry>(racers: T[]): T[] {
   );
 }
 
+/** Top seeds: as many as there are Round 1 heats, so 8 with 32 racing. None if it's straight to the final. */
+export function seedCount(racers: number): number {
+  const heats = Math.ceil(Math.min(BRACKET, racers) / 4);
+  return heats > 1 ? heats : 0;
+}
+
+/**
+ * Draws Round 1: one top seed in each heat, everyone else at random. `ranked` is fastest first, and `timed` is how
+ * many of them have a time, as nobody is a top seed without one. Sizes are lib/engine's heatSizes.
+ */
+export function drawSeeded<T>(ranked: T[], timed: number, sizes: number[], shuffle: (xs: T[]) => T[]): T[][] {
+  const top = Math.min(seedCount(ranked.length), timed);
+  const rest = shuffle(ranked.slice(top));
+  const heats: T[][] = sizes.map(() => []);
+  shuffle(ranked.slice(0, top)).forEach((id, i) => heats[i].push(id));
+  heats.forEach((h, i) => h.push(...rest.splice(0, sizes[i] - h.length)));
+  return heats;
+}
+
+export const isTopSeed = (board: { timeTrial: { rows: { racerId: string; top: boolean }[] } }, racerId: string) =>
+  board.timeTrial.rows.some((r) => r.racerId === racerId && r.top);
+
 export type TrialStatus = "THROUGH" | "SUDDEN_DEATH" | "OUT" | null;
 type Race = { id: string; racerIds: string[]; through: number; order: string[] | null }; // order: the approved result
 
@@ -75,10 +97,15 @@ export function trialView<T extends Entry>(racers: T[], races: Race[]) {
     return hotseat.includes(id) ? "SUDDEN_DEATH" : "THROUGH";
   };
   const drawn = races.flatMap((h) => h.racerIds);
+  const seeds = seedCount(field.length);
+  // Can still be knocked off while times are coming in.
+  const top = field.filter((r) => r.ms !== null && status(r.id, r.ms) === "THROUGH").slice(0, seeds).map((r) => r.id);
   return {
     /** Once drawn, the real numbers: an admin may have changed the races by hand. */
     cut: races.length ? { through: field.filter((r) => !inRace(r.id)).length, races: races.length, places: races.reduce((s, h) => s + h.through, 0), suddenDeath: drawn.length } : c,
-    rows: field.map((r) => ({ racerId: r.id, ms: r.ms, by: "by" in r ? (r.by as string | null) : null, status: status(r.id, r.ms) })),
+    rows: field.map((r) => ({ racerId: r.id, ms: r.ms, by: "by" in r ? (r.by as string | null) : null, status: status(r.id, r.ms), top: top.includes(r.id) })),
+    /** How many top seeds there are once every time is in. */
+    seedCount: seeds,
     /** Racer ids, fastest first. Empty once the sudden death races are drawn. */
     hotseat,
     missing: field.filter((r) => r.ms === null).length,

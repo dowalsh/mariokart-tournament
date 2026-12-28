@@ -2,6 +2,7 @@
 import { useId, useState } from "react";
 import { Btn, Loading } from "@/components/Btn";
 import { Corrections } from "@/components/Corrections";
+import { topSeedText } from "@/components/Seed";
 import { Hotseat } from "@/components/Hotseat";
 import { Shell } from "@/components/Shell";
 import { SuddenDeathRound } from "@/components/admin/SuddenDeath";
@@ -71,7 +72,8 @@ export default function TimeTrialPage() {
   const racerId = waiting.some((r) => r.racerId === chosen) ? chosen : "";
   const fix = t.rows.find((r) => r.racerId === fixing);
   const hot = t.open ? timed.filter((r) => t.hotseat.includes(r.racerId)) : [];
-  const safe = timed.filter((r) => !hot.includes(r));
+  const top = timed.filter((r) => r.top);
+  const safe = timed.filter((r) => !hot.includes(r) && !r.top);
   const row = (r: Trial["rows"][number], i: number) => {
     const [label, cls] = r.status ? STATUS[r.status] : ["", ""];
     return (
@@ -81,7 +83,7 @@ export default function TimeTrialPage() {
           <AvatarLink user={racer(r.racerId)} size={34} />
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <NameLink user={racer(r.racerId)} className="truncate text-[15px] font-bold" />
-            {t.cut.races > 0 && !hot.includes(r) && <span className={`w-fit rounded-md border-[1.5px] px-1.5 text-[9px] font-extrabold tracking-[0.06em] ${cls}`}>{label}</span>}
+            {t.cut.races > 0 && !hot.includes(r) && !r.top && <span className={`w-fit rounded-md border-[1.5px] px-1.5 text-[9px] font-extrabold tracking-[0.06em] ${cls}`}>{label}</span>}
           </span>
           {t.open && approved ? (
             <button type="button" onClick={() => setFixing(r.racerId)} aria-label={`Correct ${racer(r.racerId)?.name}'s time, ${formatTime(r.ms!)}`} className="flex h-10 flex-col items-end justify-center">
@@ -152,8 +154,17 @@ export default function TimeTrialPage() {
               {t.open && t.missing > 0 && <b className="text-ink"> {t.missing} still to set a time{t.cut.races > 0 && ", so this can change"}.</b>}
             </p>
             {admin && (admin.suddenDeath || (t.open && t.cut.races > 0)) && <StaffBox role="ADMIN" title="Sudden death" fold={admin.suddenDeath?.status !== "DRAFT"}><SuddenDeathRound data={admin} board={board} /></StaffBox>}
-            {safe.length > 0 && <ol>{safe.map(row)}</ol>}
-            {hot.length > 0 && <Hotseat board={board} me={user?.racerId}>{hot.map((r, i) => row(r, safe.length + i))}</Hotseat>}
+            {top.length > 0 && (
+              <section aria-labelledby="topseeds" className="overflow-hidden rounded-2xl border-2 border-cyan bg-cyan/10">
+                <div className="bg-cyan px-3 py-2 text-bg">
+                  <h2 id="topseeds" className="font-display text-2xl italic leading-tight">⚡ TOP SEEDS</h2>
+                  <p className="text-sm font-extrabold">{topSeedText(t)}</p>
+                </div>
+                <ol className="px-2 [&>li:last-child>div]:border-0">{top.map(row)}</ol>
+              </section>
+            )}
+            {safe.length > 0 && <ol start={top.length + 1}>{safe.map((r, i) => row(r, top.length + i))}</ol>}
+            {hot.length > 0 && <Hotseat board={board} me={user?.racerId}>{hot.map((r, i) => row(r, top.length + safe.length + i))}</Hotseat>}
             {waiting.length > 0 && (
               <section className="mt-2">
                 <h2 className="label">NO TIME YET ({waiting.length})</h2>
