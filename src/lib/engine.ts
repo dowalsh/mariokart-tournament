@@ -1522,8 +1522,9 @@ export async function submitResult(actor: User, heatId: string, order: string[])
     if (heat.state !== "LOCKED" && heat.state !== "TENTATIVE")
       throw new ActionError("Lock the heat before submitting a result.", 409);
     if (!validOrder(heat, order)) throw new ActionError("Tap every racer once, 1st to last.");
-    const prev = await tx.result.findFirst({ where: { heatId, superseded: false }, orderBy: { version: "desc" } });
-    if (prev) await tx.result.update({ where: { id: prev.id }, data: { superseded: true } });
+    // An undone result is superseded but still counts towards the version.
+    const prev = await tx.result.findFirst({ where: { heatId }, orderBy: { version: "desc" } });
+    if (prev && !prev.superseded) await tx.result.update({ where: { id: prev.id }, data: { superseded: true } });
     await tx.result.create({
       data: { heatId, order, version: (prev?.version ?? 0) + 1, submittedById: actor.id },
     });
@@ -1642,6 +1643,36 @@ export async function editApprovedResult(actor: User, heatId: string, order: str
     if (round?.round) await tx.round.deleteMany({ where: { number: round.round.number + 1, status: "DRAFT" } });
     await timeline(tx, "result_edited", actor.id, heatId, { order, ...s, by: actor.displayName });
     return s;
+  });
+}
+
+/**
+ * A result went in for a race that hasn't finished (or started). The race goes back to racing with
+ * betting locked and its bets still on; "Unlock betting" then reopens them. A marshal can undo a
+ * result nobody has approved, as no money has moved. Undoing an approved one takes the payouts back,
+ * so it's admin only. `approved` is what they saw, so a stale screen can't reverse a payout.
+ */
+export async function undoResult(actor: User, heatId: string, approved: boolean) {
+  requireMarshal(actor);
+  if (approved) requireAdmin(actor);
+  return run(async (tx) => {
+    if ((await getEvent(tx)).status === "NIGHT_OVER") throw new ActionError("The night is over.");
+    const heat = await tx.heat.findUnique({ where: { id: heatId }, include: { round: true } });
+    if (heat?.state !== "TENTATIVE" && heat?.state !== "APPROVED") throw new ActionError("There's no result to undo.", 409);
+    if ((heat.state === "APPROVED") !== approved) throw new ActionError("That result has just changed. Check it and try again.", 409);
+    let back: { wiiSlot?: "NONE"; wiiOrder?: number } = {};
+    if (approved) {
+      if (await nextRoundPublished(tx, heatId)) throw new ActionError("The next round is published, so this result is frozen.");
+      await reverseSettlement(tx, heatId, actor.id);
+      await tx.bet.updateMany({ where: { heatId, status: { in: ["WON", "LOST"] } }, data: { status: "OPEN", payoutCents: 0, settledAt: null } });
+      // A next-round draft built from this result is now stale.
+      if (heat.round) await tx.round.deleteMany({ where: { number: heat.round.number + 1, status: "DRAFT" } });
+      // Already cleared off its Wii: it's next up again.
+      if (!isWii(heat.wiiSlot)) back = { wiiSlot: "NONE", wiiOrder: await frontOfQueue(tx) };
+    }
+    await tx.result.updateMany({ where: { heatId, superseded: false }, data: { superseded: true } });
+    await tx.heat.update({ where: { id: heatId }, data: { state: "LOCKED", ...back } });
+    await timeline(tx, "result_undone", actor.id, heatId, { approved, by: actor.displayName });
   });
 }
 

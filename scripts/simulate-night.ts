@@ -396,6 +396,28 @@ async function main() {
   await E.submitResult(bettors[5], A.id, order);
   await E.voteResult(bettors[6], A.id, "CONTEST");
   await E.voteResult(bettors[7], A.id, "CONFIRM");
+  // Undo: before approval no money moves; after it, everything goes back to how it was.
+  const money = async () => JSON.stringify([await charity(), await prisma.user.findMany({ select: { id: true, balanceCents: true }, orderBy: { id: "asc" } }),
+    await prisma.bet.findMany({ where: { heatId: A.id }, orderBy: { id: "asc" } }), (await prisma.heat.findUniqueOrThrow({ where: { id: A.id } })).q]);
+  const aNow = () => prisma.heat.findUniqueOrThrow({ where: { id: A.id } });
+  const start = await money();
+  await expectError(E.undoResult(bettors[5], A.id, false), "a normal user can't undo a result");
+  await expectError(E.undoResult(admin, A.id, true), "a stale screen can't undo the wrong kind of result");
+  await E.undoResult(marshal, A.id, false);
+  check((await aNow()).state === "LOCKED" && (await aNow()).wiiSlot === "WII1" && (await money()) === start, "an unapproved result is undone and no money moves");
+  await expectError(E.undoResult(marshal, A.id, false), "nothing left to undo");
+  await expectError(E.approveResult(marshal, A.id), "an undone result can't be approved");
+  await E.unlockHeat(marshal, A.id);
+  await E.lockHeat(marshal, A.id);
+  await E.submitResult(bettors[5], A.id, [...order].reverse());
+  await E.approveResult(marshal, A.id);
+  await expectError(E.undoResult(marshal, A.id, true), "a marshal can't undo an approved result");
+  await expectError(E.undoResult(admin, A.id, false), "a stale screen can't take payouts back");
+  await E.undoResult(admin, A.id, true);
+  check((await aNow()).state === "LOCKED" && (await money()) === start, "undoing an approved result puts every balance, bet and the charity back");
+  await invariants("after undoing an approved result");
+  await E.submitResult(bettors[5], A.id, order);
+  check((await prisma.result.findFirstOrThrow({ where: { heatId: A.id, superseded: false } })).version === 3, "the right result goes in after two undone ones");
   const before = await charity();
   const s = await E.approveResult(marshal, A.id);
   check((await charity()) - before === s.house, `house result €${s.house / 100} reached the charity`);

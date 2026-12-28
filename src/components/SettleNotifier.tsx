@@ -32,8 +32,9 @@ export function SettleNotifier() {
       });
       if (first.current && fresh.length > 1) setAway(lines);
       else lines.forEach((l) => (l.won ? toast.ok(`🏁 ${l.text}`) : toast.info(l.text)));
-      localStorage.setItem(KEY, JSON.stringify(settled.map(key)));
     }
+    // Also when a result is undone: its bets are open again, so settling them later is news.
+    if (fresh.length || seen.size !== settled.length) localStorage.setItem(KEY, JSON.stringify(settled.map(key)));
     first.current = false;
   }, [data, board]);
   return (

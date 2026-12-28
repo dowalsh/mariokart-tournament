@@ -51,6 +51,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
   const [askJoin, setAskJoin] = useState(false); // someone watching without an account tapped a bet
   const [oddsInfo, setOddsInfo] = useState(false);
   const [confirmLock, setConfirmLock] = useState(false);
+  const [confirmUndo, setConfirmUndo] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
   const onWii = isWii(heat.wiiSlot);
   const placed = byPlace(heat.label); // the final or a custom race: nobody goes through
@@ -97,6 +98,9 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
     ),
     heat.state === "TENTATIVE" && (
       <Btn key="approve" className="btn-staff w-full" disabled={busy} onClick={() => run("approveResult", { heatId: heat.id }, "Approved and settled")}>Approve result</Btn>
+    ),
+    heat.state === "TENTATIVE" && !nightOver && (
+      <Btn key="undo" className="btn-staff-ghost w-full" disabled={busy} onClick={() => setConfirmUndo(true)}>Undo result</Btn>
     ),
     heat.state === "APPROVED" && slot && (
       <Btn key="done" className="btn-staff w-full" disabled={busy} onClick={() => run("dismissWii", { slot }, `${board.event.wiiNames[slot]} cleared${more ? ", next race loaded" : ""}`)}>{more ? "Done · load the next race" : `Done · clear ${board.event.wiiNames[slot]}`}</Btn>
@@ -229,7 +233,10 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
         {canEdit && (
           <StaffBox role="ADMIN" title={heat.custom && !heat.suddenDeath ? "Edit this race" : "Edit this heat"} fold>
             {heat.state === "APPROVED" ? (
-              <Btn className="btn-staff w-full" onClick={() => setResultOpen("edit")}>Edit the approved result</Btn>
+              <div className="flex flex-col gap-2">
+                <Btn className="btn-staff w-full" onClick={() => setResultOpen("edit")}>Edit the approved result</Btn>
+                {!nightOver && <Btn className="btn-staff-ghost w-full" disabled={busy} onClick={() => setConfirmUndo(true)}>Undo the approved result</Btn>}
+              </div>
             ) : (
               adminData && heat.state !== "TENTATIVE" && <EditRacers key={heat.racers.map((r) => r.id).join()} heatId={heat.id} racerIds={heat.racers.map((r) => r.id)} data={adminData} />
             )}
@@ -250,6 +257,18 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
         onConfirm={async () => {
           await run("lock", { heatId: heat.id }, `${heat.label} started`);
           setConfirmLock(false);
+        }}
+      />
+      <Confirm
+        open={confirmUndo && !!showResult}
+        title={`Undo the ${heat.label} result?`}
+        body={`${heat.noBets ? "" : heat.state === "APPROVED" ? "Payouts are taken back and every bet is on again. " : "Nobody has been paid yet, and every bet stays on. "}The race goes back to racing. If it hasn't really started, tap ${heat.noBets ? "Unlock race" : "Unlock betting"} next.`}
+        confirmLabel="Undo result"
+        busy={busy}
+        onClose={() => setConfirmUndo(false)}
+        onConfirm={async () => {
+          await run("undoResult", { heatId: heat.id, approved: heat.state === "APPROVED" }, `${heat.label} result undone`);
+          setConfirmUndo(false);
         }}
       />
       <Sheet open={askJoin} onClose={() => setAskJoin(false)} title="You need to sign up to bet!">

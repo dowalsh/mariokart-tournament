@@ -210,7 +210,9 @@ async function buildPublicState() {
   const cancels = events
     .filter((e) => e.type === "cancel_round" || e.type === "call_off")
     .map((e) => ({ at: +e.createdAt, heatIds: ((e.payload ?? {}) as { heatIds?: string[] }).heatIds ?? [] }));
-  const current = events.filter((e) => !e.heatId || !cancels.some((c) => +e.createdAt <= c.at && c.heatIds.includes(e.heatId!)));
+  const current = events.filter((e) => !e.heatId || !cancels.some((c) => +e.createdAt <= c.at && c.heatIds.includes(e.heatId!)))
+    // A result that was undone isn't news any more.
+    .filter((e) => !e.type.startsWith("result_") || heats.find((h) => h.id === e.heatId)?.state === "APPROVED");
   const ticker = [
     ...current.map((e) => {
       const p = (e.payload ?? {}) as Record<string, unknown>;
