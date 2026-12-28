@@ -27,19 +27,6 @@ export function OddsStepper({ name, value, onChange }: { name: string; value: nu
   );
 }
 
-/** Asked when approving someone with no past results. */
-export function OddsRatingPrompt({ name, value, onChange }: { name: string; value: number; onChange: (value: number) => unknown }) {
-  return (
-    <div className="mt-3 rounded-xl border-2 border-violet p-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="font-extrabold text-ink">How good is {name}?</span>
-        <OddsStepper name={name} value={value} onChange={onChange} />
-      </div>
-      <p className="mt-2 text-xs text-muted">Odds rating, on the Kart IQ scale. {NEW_KART_IQ} is usual for a new racer. Only admins see it.</p>
-    </div>
-  );
-}
-
 /**
  * While drawing a round: new racers' ratings as they'll be once it's published. Publishing takes the time trial's
  * suggestions, so there's nothing to do here unless an admin disagrees with one.
@@ -59,6 +46,7 @@ export function OddsReview({ racers }: { racers: Admin["racerList"] }) {
       <p className="text-xs text-muted">Set when you publish. Change any you don&apos;t agree with.</p>
       {info && (
         <ul className="mt-2 list-disc rounded-lg bg-bg py-2 pl-7 pr-3 text-sm text-muted">
+          <li>Everyone new starts on <b className="text-ink">{NEW_KART_IQ}</b></li>
           <li>Fastest third of the time trial: <b className="text-ink">+{STEP}</b></li>
           <li>Middle third, or no time: <b className="text-ink">no change</b></li>
           <li>Slowest third: <b className="text-ink">−{STEP}</b></li>

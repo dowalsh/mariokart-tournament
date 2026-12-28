@@ -568,12 +568,12 @@ async function main() {
   check((await rated((await E.addRacer(me, "First Timer")).id)).kartIq === 40, "new racers start on 40");
   // A new racer's odds rating moves the odds and nothing anyone else can see.
   const rookie = await E.join("dev-rookie", null, { displayName: "Rookie Ron", isRacer: true }, false);
-  await expectError(E.approveSignup(me, rookie.id, "new", 110), "an odds rating stops at 100");
-  await E.approveSignup(me, rookie.id, "new", 70);
+  await E.approveSignup(me, rookie.id, "new");
   const ron = (await u(rookie.id)).racerListEntryId!;
-  check((await rated(ron)).kartIq === 70, "approving a new racer sets their odds rating");
+  check((await rated(ron)).kartIq === 40, "a new racer starts on an odds rating of 40");
   await E.setOddsRating(me, ron, 60);
-  check((await rated(ron)).kartIq === 60, "and an admin can change it later");
+  check((await rated(ron)).kartIq === 60, "and an admin can change it");
+  await expectError(E.setOddsRating(me, ron, 110), "an odds rating stops at 100");
   const publicSide = await import("../src/lib/state");
   const ronSeen = (await getRacers()).find((r) => r.id === ron)!;
   check(ronSeen.kartIq === null && ronSeen.kartIqExact === null && !JSON.stringify([ronSeen, await publicSide.getPublicState()]).includes("oddsRating"), "everyone else still sees them as new");

@@ -262,13 +262,9 @@ async function dropTime(tx: Tx, racerId: string) {
  * find their name, say), that racer takes the name on the account. It's the same
  * racer, so heats, Kart IQ and bets carry on. Someone who picked their own racer
  * leaves the list name as it is.
- *
- * `oddsRating` is the starting odds for a new racer. Someone who has raced
- * before goes by their Kart IQ, so it's ignored for them.
  */
-export async function approveSignup(actor: User, userId: string, racer?: string | null, oddsRating: number | null = null) {
+export async function approveSignup(actor: User, userId: string, racer?: string | null) {
   requireAdmin(actor);
-  if (oddsRating !== null && !isRating(oddsRating)) throw new ActionError(`An odds rating goes from 0 to ${MAX_KART_IQ}.`);
   return run(async (tx) => {
     const ev = await getEvent(tx);
     const u = await fresh(tx, userId);
@@ -300,17 +296,12 @@ export async function approveSignup(actor: User, userId: string, racer?: string 
         renamedFrom = entry.name;
       }
     }
-    const rated = link !== null && oddsRating !== null && !(await hasRaced(tx, link));
-    if (rated) {
-      await tx.racerListEntry.update({ where: { id: link! }, data: { oddsRating } });
-      await repriceHeats(tx, link!);
-    }
     const charity = ev.signupCents - ev.signupBalanceCents;
     await post(tx, [
       { userId, type: "SIGNUP_BALANCE", amountCents: ev.signupBalanceCents, actorId: actor.id },
       { userId: null, type: "SIGNUP_CHARITY", amountCents: charity, actorId: actor.id, note: `Sign-up ${userId}` },
     ]);
-    await timeline(tx, "approve_signup", actor.id, null, { userId, ...(renamedFrom && { renamedFrom, renamedTo: u.displayName }), ...(rated && { oddsRating }) });
+    await timeline(tx, "approve_signup", actor.id, null, { userId, ...(renamedFrom && { renamedFrom, renamedTo: u.displayName }) });
   });
 }
 
