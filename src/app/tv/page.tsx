@@ -283,7 +283,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
           </div>
         </Fragment>
       ))}
-      <p className="shrink-0 text-sm text-muted">Under each name: money staked to {name("WIN")}{one ? "" : ` or ${name("PROGRESS")}`} (+) and to {name("ELIMINATED")} (−). Odds for a €5 bet, after the 5% charity fee. Hollow dot: didn&apos;t race that year.</p>
+      <p className="shrink-0 text-sm text-muted">Under each name: money on {name("WIN")}{one ? "" : ` or ${name("PROGRESS")}`} (+) and {name("ELIMINATED")} (−). Odds for €5, after the 5% charity fee. Hollow dot: didn&apos;t race.</p>
     </div>
   );
 }
