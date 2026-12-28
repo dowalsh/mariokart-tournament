@@ -339,6 +339,17 @@ export function DraftEditor({ draft, data, sd }: { draft: Admin["rounds"][number
           className="w-full accent-[#FFD23D]"
         />
         <p className="text-sm text-muted">Worst case for this round: <b className="text-ink">{euro(Math.round(roundRisk))}</b> (budget {euro(data.risk.budgetCents)}{board && <>, charity balance {euro(board.event.charityCents)}</>})</p>
+        <div className="mt-3 rounded-xl bg-bg p-3 text-sm">
+          <p className="text-muted">Example: a racer with a 25% chance to win. The chance each bet really pays at, before the fee:</p>
+          <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+            {[200, 500, 1000].map((stake) => (
+              <div key={stake}>
+                <div className="text-xs text-muted">€{stake / 100} bet</div>
+                <b className="font-display text-lg">{(L.effectiveChance(0.25, roundB, stake) * 100).toFixed(1)}%</b>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>}
       {board && (
         <div className="mt-4">

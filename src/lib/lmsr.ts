@@ -146,6 +146,13 @@ export function quote(q: number[], b: number, idx: number[], stakeCents: number,
   return { shares, grossCents: gross, winningsCents, feeCents: fee, payoutCents: gross - fee };
 }
 
+/** The chance a bet really pays at, before the fee: stake ÷ payout. The bigger the stake next to b, the
+ *  further it sits above `chance`, the price before the bet. */
+export function effectiveChance(chance: number, b: number, stakeCents: number): number {
+  const q = [chance, 1 - chance].map((p) => b * Math.log(p));
+  return stakeCents / 100 / sharesFor(q, b, [0], stakeCents / 100);
+}
+
 // ---- Fractional odds (spec section 11) ----
 
 const FRACTIONS: [number, number][] = [

@@ -17,6 +17,7 @@ import {
   sharesFor,
   worstCase,
   worstCaseFromRatings,
+  effectiveChance,
 } from "./lmsr";
 
 const eq4 = () => openingQ([5, 5, 5, 5], 10);
@@ -182,5 +183,16 @@ describe("only the winner goes through", () => {
     const q = openingQ([30, 20, 10, 5], 10);
     for (const r of [0, 1, 2, 3])
       expect(bundlePrice(q, 10, bundle(4, r, "WIN", 1)) + bundlePrice(q, 10, bundle(4, r, "ELIMINATED", 1))).toBeCloseTo(1, 9);
+  });
+});
+
+describe("effectiveChance", () => {
+  it("matches the same bet on an even heat of 4", () => {
+    const n = sharesFor(openingQ([1, 1, 1, 1], 10), 10, bundle(4, 0, "WIN"), 5);
+    expect(effectiveChance(0.25, 10, 500)).toBeCloseTo(5 / n, 9);
+  });
+  it("rises with the stake and nears the real chance as b grows", () => {
+    expect(effectiveChance(0.25, 10, 1000)).toBeGreaterThan(effectiveChance(0.25, 10, 200));
+    expect(effectiveChance(0.25, 100000, 1000)).toBeCloseTo(0.25, 3);
   });
 });
