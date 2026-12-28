@@ -153,7 +153,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                         const disabled =
                           heat.state !== "OPEN" || nightOver || preRace || heat.noBets || blockedOwnGp || !open.includes(line);
                         const style =
-                          line === "WIN" ? "bg-gold text-bg" : line === "PROGRESS" ? "bg-go text-[#062014]" : "border-2 border-line2 text-ink";
+                          line === "WIN" ? "bg-gold text-bg" : line === "PROGRESS" ? "bg-go text-[#062014]" : "border-2 border-hot bg-hot/15 text-ink";
                         return (
                           <Btn
                             key={line}
@@ -162,7 +162,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                             aria-label={`${lineLabel(line, heat.label)} ${u?.name}: ${L.odds}, €5 pays ${euro(L.pays5Cents)}`}
                             className={`flex h-[50px] min-w-0 flex-col items-center justify-center gap-px rounded-[10px] ${style}`}
                           >
-                            <span className="text-[9px] font-extrabold">{heat.label === "Final" ? lineLabel(line, heat.label) : line === "ELIMINATED" ? "ELIM." : line}</span>
+                            <span className={`text-[9px] font-extrabold ${line === "ELIMINATED" ? "text-hot" : ""}`}>{heat.label === "Final" ? lineLabel(line, heat.label) : line === "ELIMINATED" ? "ELIM." : line}</span>
                             <span className="font-display text-base leading-none">{L.odds}</span>
                             <span className="text-[11px] font-bold">{euro(L.pays5Cents)}</span>
                           </Btn>

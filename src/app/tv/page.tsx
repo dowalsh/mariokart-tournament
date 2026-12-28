@@ -279,7 +279,7 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
             </span>
             <span className="text-center font-display text-2xl text-gold">{r.lines.WIN.odds}</span>
             {!one && <span className="text-center font-display text-2xl text-go">{r.lines.PROGRESS.odds}</span>}
-            <span className="text-center font-display text-2xl">{r.lines.ELIMINATED.odds}</span>
+            <span className="text-center font-display text-2xl text-hot">{r.lines.ELIMINATED.odds}</span>
             <TvIqRow racer={race.find((p) => p.id === r.id)} race={race} />
           </div>
         </Fragment>
@@ -389,7 +389,7 @@ function TvSdRace({ heat: h, board }: { heat: PublicState["heats"][number]; boar
     : live ? ["● LIVE", "bg-pink text-bg animate-pulse"]
     : h.state === "TENTATIVE" ? ["TENTATIVE", "bg-gold text-bg"] : ["FINAL", "bg-cyan text-bg"];
   const lines = h.noBets ? [] : h.through === 1 ? (["WIN", "ELIMINATED"] as const) : (["WIN", "PROGRESS", "ELIMINATED"] as const);
-  const tone = { WIN: "text-gold", PROGRESS: "text-go", ELIMINATED: "" };
+  const tone = { WIN: "text-gold", PROGRESS: "text-go", ELIMINATED: "text-hot" };
   const order = h.result ? h.result.order : h.racers.slice().sort((a, b) => a.lines.WIN.pays5Cents - b.lines.WIN.pays5Cents).map((r) => r.id);
   return (
     <div className={`flex h-full flex-col overflow-hidden rounded-2xl border-4 bg-panel ${h.result ? "p-5" : "px-5 py-3"} ${live ? "border-pink" : "border-orange"}`}>
