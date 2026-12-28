@@ -252,17 +252,17 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
   const lines = heat.noBets ? [] : openLines(heat.racers.length, heat.through);
   const name = (line: "WIN" | "PROGRESS" | "ELIMINATED") => lineLabel(line, heat.label, heat.racers.length);
   const live = heat.state === "LOCKED"; // betting is over: the odds step back and the money on each racer comes forward
-  const cols = live
-    ? ["grid-cols-[88px_minmax(0,1fr)]", "grid-cols-[88px_minmax(0,1fr)_120px]", "grid-cols-[88px_minmax(0,1fr)_120px_120px]", "grid-cols-[88px_minmax(0,1fr)_120px_120px_120px]"][lines.length]
-    : ["grid-cols-[88px_minmax(0,1fr)]", "grid-cols-[88px_minmax(0,1fr)_160px]", "grid-cols-[88px_minmax(0,1fr)_160px_160px]", "grid-cols-[88px_minmax(0,1fr)_140px_140px_140px]"][lines.length];
+  // Photo, name, the odds, then the money, as on phones.
+  const cols = heat.noBets ? "88px minmax(0,1fr)" : `88px minmax(0,1fr) repeat(${lines.length}, ${live ? 100 : 116}px) 140px`;
   const tone = { WIN: "text-gold", PROGRESS: "text-go", ELIMINATED: "text-hot" };
-  const odds = `text-center font-display leading-none ${live ? "text-[28px] opacity-70" : "text-[42px]"}`;
+  const odds = `text-center font-display leading-none ${live ? "text-[28px] opacity-70" : "text-[38px]"}`;
   return (
     <div className="flex h-full flex-col gap-2">
       {heat.suddenDeath && <p className="font-display text-xl italic text-orange">{heat.track && <span className="text-cyan">{heat.track.toUpperCase()} · </span>}{one ? "THE WINNER GOES" : "THE TOP 2 GO"} INTO ROUND 1. EVERYONE ELSE IS OUT.</p>}
-      <div className={`grid ${cols} gap-4 px-4 text-base font-extrabold tracking-wider text-muted`}>
+      <div className="grid items-end gap-3 px-4 text-base font-extrabold leading-tight tracking-wider text-muted" style={{ gridTemplateColumns: cols }}>
         <span className="col-span-2 text-cyan">THE FIELD</span>
         {lines.map((l) => <span key={l} className="text-center">{placed ? name(l) : l === "ELIMINATED" ? "ELIM." : l}</span>)}
+        {!heat.noBets && <span className="text-right">MONEY<br />FOR/AGAINST</span>}
       </div>
       {sorted.map((r, i) => {
         const profile = profiles?.find((p) => p.id === r.id);
@@ -275,22 +275,24 @@ function TvHeat({ heat, board }: { heat: PublicState["heats"][number]; board: Pu
                 <div className="flex-1 border-t-4 border-dashed border-gold" />
               </div>
             )}
-            <div className={`grid max-h-40 min-h-0 flex-1 ${cols} items-center gap-4 rounded-2xl bg-card px-4`}>
+            <div className="grid max-h-40 min-h-0 flex-1 items-center gap-3 rounded-2xl bg-card px-4" style={{ gridTemplateColumns: cols }}>
               <Avatar user={user(r.id)} size={88} color={racerColor(heat, r.id)} />
               <span className="flex min-w-0 flex-col gap-1">
                 <span className={`truncate font-extrabold leading-tight ${(user(r.id)?.name.length ?? 0) > 12 ? "text-3xl" : "text-4xl"}`}>{user(r.id)?.name}</span>
-                <span className={`flex h-9 items-center gap-3 whitespace-nowrap font-extrabold leading-none ${live ? "text-[32px]" : "text-xl"}`}>
-                  {profile && <KartIqDial value={profile.kartIq} size={44} />}
-                  {!heat.noBets && <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span>}
-                  {!heat.noBets && <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>}
-                </span>
+                <span className="flex h-9 items-center">{profile && <KartIqDial value={profile.kartIq} size={44} />}</span>
               </span>
               {lines.map((l) => <span key={l} className={`${odds} ${tone[l]}`}>{r.lines[l].odds}</span>)}
+              {!heat.noBets && (
+                <span className={`flex flex-col items-end gap-2 whitespace-nowrap font-extrabold leading-none ${live ? "text-[32px]" : "text-2xl"}`}>
+                  <span className="text-go">{euro(r.plusCents, { sign: true, whole: true })}</span>
+                  <span className="text-orange">−{euro(r.minusCents, { whole: true })}</span>
+                </span>
+              )}
             </div>
           </Fragment>
         );
       })}
-      <p className="shrink-0 text-sm text-muted">{heat.noBets ? "No betting on this race." : <>Under each name: money on {name("WIN")}{lines.includes("PROGRESS") ? ` or ${name("PROGRESS")}` : ""} (+){lines.includes("ELIMINATED") ? <> and {name("ELIMINATED")} (−)</> : ""}. Odds for a €5 bet, before the {board.event.feeBps / 100}% charity fee on winnings.</>}</p>
+      <p className="shrink-0 text-sm text-muted">{heat.noBets ? "No betting on this race." : <>Money for: bets on {name("WIN")}{lines.includes("PROGRESS") ? ` or ${name("PROGRESS")}` : ""}.{lines.includes("ELIMINATED") ? ` Against: bets on ${name("ELIMINATED")}.` : ""} Odds for a €5 bet, before the {board.event.feeBps / 100}% charity fee on winnings.</>}</p>
     </div>
   );
 }
