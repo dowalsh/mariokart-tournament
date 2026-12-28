@@ -143,7 +143,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
                       <NameLink user={u} className={`truncate font-extrabold leading-[18px] ${(u?.name.length ?? 0) > 12 ? "text-xs" : "text-sm"} ${mine ? "text-pinksoft" : ""}`} />
                       <div className="mt-0.5 flex h-[30px] items-center gap-1.5">
                         <AvatarLink user={u} size={30} color={racerColor(heat, r.id)} />
-                        {profile && <KartIqTip value={profile.kartIq} name={u?.name} />}
+                        {profile && <KartIqTip value={profile.kartIq} />}
                       </div>
                     </div>
                     <div className={`grid gap-1 ${through === 1 ? "grid-cols-2" : "grid-cols-3"}`}>

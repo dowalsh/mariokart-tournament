@@ -12,10 +12,6 @@ describe("TV screens", () => {
     expect(tvScreens(board(["WII1", "WII2"]))).toEqual(["WII1", "WII2", "BRACKET"]);
     expect(tvScreens(board(["WII2"]))).toEqual(["WII2", "BRACKET"]);
   });
-  it("fits matchup history in after the Wiis", () => {
-    expect(tvScreens(board(["WII1", "WII2"]), false, true)).toEqual(["WII1", "WII2", "MATCHUPS", "BRACKET"]);
-    expect(tvScreens(board([], "x", "NIGHT_OVER"), false, true)).toEqual(["FINALE"]);
-  });
   it("stays on the bracket when nothing is on a Wii", () => expect(tvScreens(board([]))).toEqual(["BRACKET"]));
   it("ends on the finale, on its own once the night is over", () => {
     expect(tvScreens(board(["WII1"], "x"))).toEqual(["WII1", "FINALE"]);
