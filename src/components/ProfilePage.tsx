@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useBoard, useRacers } from "@/lib/client";
-import { Loading } from "./Btn";
+import { useBoard, useMe, useRacers } from "@/lib/client";
+import { LinkBtn, Loading } from "./Btn";
 import { racedThisYear } from "./RacerProgress";
 import { Experience, RacerStats } from "./RacerProfile";
 import { PersonControls } from "./admin/People";
@@ -15,6 +15,7 @@ export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: st
   const { data: racers } = useRacers();
   const { data: board } = useBoard();
   const { data: admin } = useAdminData();
+  const { data: me } = useMe();
   if (!racers || !board) return <Shell><Loading /></Shell>;
   const racer = racers.find((r) => (racerId ? r.id === racerId : r.userId === userId));
   const person = racer ?? board.users.find((u) => u.id === userId);
@@ -41,6 +42,13 @@ export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: st
             <StaffBox role="ADMIN" title={`Manage ${person.name}`} fold className="mx-4 mb-5">
               <PersonControls person={{ racer: entry, user: account }} data={admin} />
             </StaffBox>
+          )}
+          {/* Pre-event, anyone who hasn't joined can claim a racer nobody's been approved as. An admin still checks it. */}
+          {racer && !racer.userId && board.event.status === "PRE_EVENT" && me && !me.me && (
+            <div className="mx-4 mb-5 rounded-2xl border-2 border-gold p-4 text-center">
+              <p className="mb-3 font-extrabold">Is this you?</p>
+              <LinkBtn href={`/join?racer=${racer.id}`} className="btn-gold w-full">Claim this profile and join</LinkBtn>
+            </div>
           )}
           {racer && <RacerStats racer={racer} />}
         </>
