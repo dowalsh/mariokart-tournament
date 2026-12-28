@@ -84,6 +84,10 @@ export function BetSheet({ pick, board, me, onClose }: { pick: BetPick; board: P
         </div>
       </div>
       {heat.state !== "OPEN" && <p className="mb-3 rounded-lg bg-pink p-2 text-center font-bold text-bg">Betting just closed on this heat.</p>}
+      <dl className="mb-3 flex items-baseline justify-between border-b border-line pb-3">
+        <dt className="label">CURRENT BALANCE</dt>
+        <dd className="font-display text-xl leading-tight">{euro(balance)}</dd>
+      </dl>
       <div className="mb-1 flex items-center justify-between">
         <span className="label">YOUR STAKE</span>
         <button type="button" onClick={() => setInfo(true)} className="-my-1 flex h-10 items-center gap-1.5 text-sm font-bold text-cyan">
