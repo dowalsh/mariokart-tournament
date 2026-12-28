@@ -16,6 +16,8 @@ export async function getLedger(userId: string) {
     loadRaceNamer(),
     loadShownNames(),
   ]);
+  // Redrawing deletes a race and its bets, which were refunded first. Only the ledger still knows about them.
+  const refunded = new Set(entries.filter((l) => l.type === "REFUND_STAKE").map((l) => l.betId));
   let balanceCents = 0;
   return entries
     .map((l) => {
@@ -24,7 +26,7 @@ export async function getLedger(userId: string) {
       const racer = racers.find((r) => r.id === bet?.racerId);
       const race = bet && raceNameOf(bet.heat);
       // Bets and results already say who did what elsewhere. Money moved by hand says which admin did it.
-      const by = !bet && l.actorId !== userId ? staff.find((u) => u.id === l.actorId) : undefined;
+      const by = !l.betId && l.actorId !== userId ? staff.find((u) => u.id === l.actorId) : undefined;
       return {
         id: l.id,
         type: l.type,
@@ -34,7 +36,9 @@ export async function getLedger(userId: string) {
         at: l.createdAt,
         bet: bet
           ? `${race}: ${racer ? names.racer(racer, racer.user?.status === "APPROVED" ? racer.user : null) : "?"}, ${lineLabel(bet.line, race, bet.heat.racerIds.length)}`
-          : null,
+          : l.betId && refunded.has(l.betId)
+            ? "Race redrawn, bet refunded"
+            : null,
         by: by ? names.person(by) : null,
       };
     })
