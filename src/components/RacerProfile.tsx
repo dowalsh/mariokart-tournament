@@ -6,6 +6,7 @@ import type { RacerRow } from "@/lib/racers";
 import { ordinal } from "@/lib/format";
 import { Btn } from "./Btn";
 import { BadgeIcon, KartIqDial, LevelIcon } from "./Icons";
+import { KART_IQ_MEANING } from "./KartIqTip";
 import { KartIqChart } from "./KartIqChart";
 import { useBoard } from "@/lib/client";
 import { racedThisYear, RacerProgress } from "./RacerProgress";
@@ -94,7 +95,7 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
         {info && info !== "kartIq" && <BadgeIcon kind={info.kind} size={56} />}
         <p className="my-4 text-[15px] leading-relaxed">
           {info === "kartIq"
-            ? "A Karting Performance Indicator (KPI) tracked by our analyst team, based on past tournaments participated in. More recent years are weighted higher."
+            ? KART_IQ_MEANING
             : info && badgeText(info)}
         </p>
         <Btn className="btn-gold w-full" onClick={() => setInfo(null)}>Got it</Btn>

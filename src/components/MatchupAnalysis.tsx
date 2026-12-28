@@ -23,7 +23,7 @@ export function MatchupAnalysis({ heat, board }: { heat: Heat; board: PublicStat
   const people = heat.racers.flatMap((r) => racer(r.id) ?? []);
   return (
     <>
-      <Btn type="button" className="flex h-8 shrink-0 items-center gap-1 px-2 text-xs font-bold text-go/75" onClick={() => setOpen(true)}>🔎 Matchup Analysis</Btn>
+      <Btn type="button" className="flex h-8 shrink-0 items-center gap-1 px-2 text-xs font-bold text-go" onClick={() => setOpen(true)}>🔎 Matchup Analysis</Btn>
       {open && (
         <Sheet
           open
