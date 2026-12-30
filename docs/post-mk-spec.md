@@ -1,6 +1,6 @@
 # Post-season mode: spec
 
-**Status: draft 2.** Dylan answered the five questions on 30/12/2026 (section 9). The mode switch (section 2) and the quiet screens (section 7, rule 1) are built on a branch, not live. The rest isn't built.
+**Status: draft 2.** Dylan answered the five questions on 30/12/2026 (section 9). The mode switch (section 2) and the quiet screens (section 7, rule 1) went live on 30/12/2026, with the new Kart IQ rule. The rest isn't built.
 Last updated: 30/12/2026.
 
 ## 1. Goal
