@@ -8,6 +8,7 @@ import { StaffBox, useStaff } from "@/components/Staff";
 import { AvatarLink, Empty, NameLink, OffGrid, Pill, Place } from "@/components/ui";
 import { useBoard, useRacers } from "@/lib/client";
 import { isOut } from "@/lib/finishing";
+import { mk } from "@/lib/format";
 import { plain } from "@/lib/names";
 import { kartIqRanks, sortRacers, type RacerSort } from "@/lib/racerSort";
 
@@ -24,6 +25,7 @@ export default function RacersPage() {
   if (!data || !board) return <Shell><Loading /></Shell>;
   const field = show === "all" ? data : data.filter((r) => r.racing && (show === "racing" || !isOut(board, r.id)));
   const ranks = sort === "kartIq" ? kartIqRanks(field) : null; // of everyone listed, so searching doesn't renumber
+  const latest = data.find((r) => r.results.length)?.results[0].year; // the same newest tournament for everyone
   const find = plain(search.trim());
   const rows = sortRacers(field.filter((r) => `${plain(r.name)} ${plain(r.realName)}`.includes(find)), sort);
   const heading = (key: RacerSort, label: string, side = "justify-center") => (
@@ -41,7 +43,7 @@ export default function RacersPage() {
         <div className="flex gap-2">{pill("racing", "Racing this year")}{pill("in", "Still in")}</div>
         <div className={`${COLS} mt-1 border-b border-line text-[11px] font-extrabold tracking-[0.06em] text-muted`}>
           {heading("name", "Racer", "justify-start")}
-          {heading("lastYear", "Last year")}
+          {heading("lastYear", latest ? mk(latest) : "Last year")}
           {heading("kartIq", "Kart IQ")}
         </div>
         {rows.length === 0 && <div className="pt-4"><Empty>{find && field.length > 0 ? `No racers match "${search.trim()}".` : show !== "all" ? "Nobody is in the draw yet." : "No racers yet."}</Empty></div>}

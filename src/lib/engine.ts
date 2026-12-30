@@ -16,6 +16,7 @@ import { sameName, similarRacers } from "./names";
 import { BRACKET, cut, drawSeeded, plan, formatTime, parseTime, standings } from "./timeTrial";
 import { beforeNight, canRace, TRACK_MAX } from "./phase";
 import { DRAW_USER, inDraw, racerLabel } from "./racing";
+import { recordTournament } from "./record";
 import { CHOSEN_NAME_MAX, shownNames, tidyName } from "./shownName";
 import { defaultWiis, isStale, isWii, pickWiis, WII_NAME_MAX, wiiNames, WIIS, type Wii } from "./wii";
 import { TV_SECONDS_MAX, TV_SECONDS_MIN } from "./tvScreens";
@@ -1640,6 +1641,9 @@ export async function editApprovedResult(actor: User, heatId: string, order: str
     // A next-round draft built from the old result is now stale.
     const round = await tx.heat.findUnique({ where: { id: heatId }, include: { round: true } });
     if (round?.round) await tx.round.deleteMany({ where: { number: round.round.number + 1, status: "DRAFT" } });
+    // Already on the record: a correction goes there too.
+    const saved = await recordTournament(tx, true);
+    if (!("problem" in saved) && (await tx.pastTournament.count({ where: { year: saved.year } }))) await recordTournament(tx);
     await timeline(tx, "result_edited", actor.id, heatId, { order, ...s, by: actor.displayName });
     return s;
   });

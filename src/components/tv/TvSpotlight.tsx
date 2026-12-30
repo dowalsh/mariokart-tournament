@@ -3,7 +3,7 @@ import { BadgeIcon, KartIqDial, LevelIcon } from "@/components/Icons";
 import { KartIqChart } from "@/components/KartIqChart";
 import { BADGE_NAME } from "@/components/RacerProfile";
 import { Avatar, OffGrid } from "@/components/ui";
-import { ordinal } from "@/lib/format";
+import { mk, ordinal } from "@/lib/format";
 import type { RacerRow } from "@/lib/racers";
 
 const label = "text-[13px] font-extrabold tracking-[0.12em] text-cyan";
@@ -29,7 +29,7 @@ export function TvSpotlight({ racer, scan }: { racer: RacerRow; scan: ReactNode 
             <KartIqDial value={racer.kartIq} size={94} className="mt-1" />
           </div>
           <div className="rounded-2xl border-2 border-line bg-card px-4 py-2">
-            <div className={label}>LAST YEAR</div>
+            <div className={label}>{last ? mk(last.year) : "LAST YEAR"}</div>
             {racer.lastYear ? (
               <div className="flex items-baseline gap-2 whitespace-nowrap">
                 <span className="font-display text-5xl leading-[1.5]">{ordinal(racer.lastYear)}</span>

@@ -21,6 +21,9 @@ export function timeIE(d: Date | string): string {
   return new Date(d).toLocaleTimeString("en-IE", { hour: "2-digit", minute: "2-digit" });
 }
 
+/** 2026 is "MK26". */
+export const mk = (year: number) => `MK${String(year).slice(-2)}`;
+
 export function ordinal(n: number): string {
   const teen = n % 100 > 10 && n % 100 < 14;
   return `${n}${(!teen && ["", "st", "nd", "rd"][n % 10]) || "th"}`;

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Badge } from "@/lib/kartIq";
 import type { RacerRow } from "@/lib/racers";
-import { ordinal } from "@/lib/format";
+import { mk, ordinal } from "@/lib/format";
 import { Btn } from "./Btn";
 import { BadgeIcon, KartIqDial, LevelIcon } from "./Icons";
 import { KartIqPopup } from "./KartIqTip";
@@ -16,13 +16,13 @@ export const BADGE_NAME: Record<Badge["kind"], string> = {
   crown: "Crown", champion: "Champion", finalist: "Finalist", improved: "Most Improved", unimproved: "Most Unimproved",
 };
 
-function badgeText(b: Badge): string {
+function badgeText(b: Badge, latest: string): string {
   switch (b.kind) {
-    case "crown": return "Reigning champ. Won last year's MK Tournament.";
+    case "crown": return `Reigning champ. Won ${latest}.`;
     case "champion": return `${b.years.length} MK Tournament ${b.years.length === 1 ? "Win" : "Wins"} (${b.years.join(", ")})`;
     case "finalist": return b.years.length === 1 ? "Made the final once." : `Made the final ${b.years.length} times.`;
-    case "improved": return "Biggest jump in Kart IQ in last year's tournament.";
-    case "unimproved": return "Biggest drop in Kart IQ in last year's tournament.";
+    case "improved": return `Biggest jump in Kart IQ at ${latest}.`;
+    case "unimproved": return `Biggest drop in Kart IQ at ${latest}.`;
   }
 }
 
@@ -55,7 +55,7 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
           <KartIqDial value={racer.kartIq} size={62} className="mt-1.5" />
         </button>
         <div className="rounded-2xl border border-line bg-card p-3.5">
-          <span className="label flex h-4 items-center">LAST YEAR</span>
+          <span className="label flex h-4 items-center">{last ? mk(last.year) : "LAST YEAR"}</span>
           {racer.lastYear ? (
             <span className="mt-1 flex items-baseline justify-between gap-1">
               <span className="font-display text-4xl">{ordinal(racer.lastYear)}</span>
@@ -96,7 +96,7 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
         {info && info !== "kartIq" && (
           <>
             <BadgeIcon kind={info.kind} size={56} />
-            <p className="my-4 text-[15px] leading-relaxed">{badgeText(info)}</p>
+            <p className="my-4 text-[15px] leading-relaxed">{badgeText(info, last ? mk(last.year) : "")}</p>
           </>
         )}
         <Btn className="btn-gold w-full" onClick={() => setInfo(null)}>Got it</Btn>

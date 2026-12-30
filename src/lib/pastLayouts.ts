@@ -19,6 +19,7 @@ const QF: Column = { kind: "races", title: "Quarter-finals", short: "QFs", tone:
 const SF: Column = { kind: "races", title: "Semi-finals", short: "SFs", tone: "pink", round: "SF" };
 const FINAL: Column = { kind: "races", title: "Final", short: "Final", tone: "green", round: "FINAL" };
 const HEATS: Column = { kind: "races", title: "Heats", short: "Heats", tone: "blue", round: "HEAT", wide: true };
+const SUDDEN: Column = { kind: "races", title: "Sudden death", short: "Sudden", tone: "orange", round: "SUDDEN_DEATH" };
 const POSITIONS: Column = { kind: "standings", title: "Final positions", short: "All", tone: "green" };
 
 const LAYOUTS: Record<number, Column[]> = {
@@ -39,7 +40,8 @@ const LAYOUTS: Record<number, Column[]> = {
     { ...FINAL, title: "150cc final", league: "150cc" },
   ],
   2024: [POSITIONS],
-  2025: [{ kind: "races", title: "Sudden death", short: "Sudden", tone: "orange", round: "SUDDEN_DEATH" }, HEATS, QF, SF, FINAL],
+  2026: [SUDDEN, HEATS, QF, SF, FINAL],
+  2025: [SUDDEN, HEATS, QF, SF, FINAL],
 };
 
 export const pastLayout = (year: number): Column[] => LAYOUTS[year] ?? [POSITIONS];
