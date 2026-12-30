@@ -4,8 +4,13 @@
 export type Tournament = { year: number; racers: number; estimated: boolean };
 export type Placing = { racerId: string; year: number; place: number };
 
-/** Newest tournament first. Years someone missed drop out and the rest scale up. */
-const WEIGHTS = [0.5, 0.25, 0.125, 0.0625, 0.0625];
+/**
+ * How much each tournament counts, newest first: each half of the one after it, and the oldest two the same, so they
+ * add up to 1. Every tournament counts, however old. A new one halves all the others alike, so Kart IQ never moves
+ * for someone who missed it.
+ */
+export const weights = (tournaments: number) =>
+  Array.from({ length: tournaments }, (_, i) => 0.5 ** Math.min(i + 1, Math.max(1, tournaments - 1)));
 
 export const LEVELS = ["Rookie", "N-Plates", "Regular", "Pro", "Veteran", "Legend"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -41,11 +46,11 @@ export function yearScore(place: number, places: number[], racers: number): numb
   return Math.max(0, Math.ceil(Number(share.toFixed(6))));
 }
 
-/** Weighted average of yearly scores, given newest tournament first (null = missed). */
+/** Weighted average of yearly scores, one for every tournament, newest first. Missed years (null) drop out and the rest scale up. */
 export function kartIq(scores: (number | null)[]): number | null {
   let sum = 0;
   let weight = 0;
-  WEIGHTS.forEach((w, i) => {
+  weights(scores.length).forEach((w, i) => {
     const s = scores[i];
     if (s == null) return;
     sum += w * s;

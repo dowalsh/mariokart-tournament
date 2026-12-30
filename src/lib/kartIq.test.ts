@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kartIq, parsePastCsv, pastStats, ratingFromKartIq, yearScore, thisYearsImproved } from "./kartIq";
+import { kartIq, parsePastCsv, pastStats, ratingFromKartIq, yearScore, thisYearsImproved, weights } from "./kartIq";
 
 const T = [
   { year: 2024, racers: 5, estimated: false },
@@ -18,10 +18,20 @@ describe("Kart IQ", () => {
     expect(yearScore(9, [5, 9], 11)).toBe(10); // last group: 9 to 11 = 10th
   });
   it("weights newer years more and skips missed ones", () => {
-    expect(kartIq([100, 0])).toBeCloseTo(66.67, 1);
+    expect(weights(6)).toEqual([0.5, 0.25, 0.125, 0.0625, 0.03125, 0.03125]);
+    expect(weights(2)).toEqual([0.5, 0.5]);
+    expect(kartIq([100, 0, 0])).toBe(50);
     expect(kartIq([null, 80])).toBe(80);
     expect(kartIq([null, null])).toBeNull();
     expect(kartIq([87, 98, 100, 80, 80])).toBeCloseTo(90.5, 1);
+  });
+  it("never moves for someone who misses a tournament, however many", () => {
+    let scores: (number | null)[] = [40, null, 90, 60, 10];
+    const before = kartIq(scores)!;
+    for (let i = 0; i < 10; i++) {
+      scores = [null, ...scores];
+      expect(kartIq(scores)).toBeCloseTo(before, 9);
+    }
   });
   it("puts a newcomer's 7.4 rating at a Kart IQ of 40", () => expect(ratingFromKartIq(40)).toBe(7.4));
 });

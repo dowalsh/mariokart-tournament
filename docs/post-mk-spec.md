@@ -160,6 +160,7 @@ MK26 becomes a permanent record, like 2021 to 2025 but with its bets too.
 4. MK26 counts in Kart IQ, badges and "last result" now.
 5. Anyone with the link can look, hidden from Google. Full names stop being sent where the app only shows short ones.
 6. RESET must never delete MK26's bets. They're part of the official record.
+7. Kart IQ never drops a year: each tournament counts half as much as the one after it, and the oldest two count the same. Missing a tournament never moves it.
 
 ## 10. Done when
 
