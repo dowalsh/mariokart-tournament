@@ -43,11 +43,11 @@ export function PostHome() {
 
       {known.length > 0 && (
         <section className="rounded-2xl bg-pink p-4 text-bg">
-          <h2 className="text-xs font-extrabold tracking-[0.12em]">{known.length === years.length ? "RAISED FOR CHARITY TO DATE" : `RAISED FOR CHARITY IN ${known.map((y) => y.year).reverse().join(", ")}`}</h2>
-          <p className="font-display text-4xl">{euro(known.reduce((s, y) => s + y.raisedCents!, 0), { total: true })}</p>
+          <h2 className="text-xs font-extrabold tracking-[0.12em]">RAISED FOR CHARITY TO DATE</h2>
+          <p className="font-display text-4xl">{euro(known.reduce((s, y) => s + y.raisedCents!, 0), { whole: true })}</p>
           {known.length > 1 && (
             <ul className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1 text-sm font-bold">
-              {known.map((y) => <li key={y.year} className="flex justify-between gap-1"><span>{y.year}</span><span className="tabular-nums">{euro(y.raisedCents!, { whole: true })}</span></li>)}
+              {known.map((y) => <li key={y.year} className="flex flex-col"><span className="text-xs">{y.year}</span><span className="tabular-nums">{euro(y.raisedCents!, { whole: true })}</span></li>)}
             </ul>
           )}
         </section>

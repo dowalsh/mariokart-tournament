@@ -63,7 +63,7 @@ export default function PastPage() {
         <>
           <div className="px-4 py-3 text-center">
             <p className="text-sm"><b className="text-gold">{past.racers.length} racers.</b> {past.summary}</p>
-            {past.raisedCents !== null && <p className="mt-1 text-sm"><b className="text-pink">{euro(past.raisedCents, { total: true })}</b> raised for charity.</p>}
+            {past.raisedCents !== null && <p className="mt-1 text-sm"><b className="text-pink">{euro(past.raisedCents, { whole: true })}</b> raised for charity.</p>}
             <p className="mt-1 text-sm font-bold text-cyan">See something wrong? Tap it and tell us.</p>
           </div>
           {/* The only year whose bets the app has: the one still on the board. */}
