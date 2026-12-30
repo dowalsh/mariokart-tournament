@@ -30,7 +30,6 @@ export type RacerStats = {
   lastYear: number | null; // place in the latest past tournament
   results: { year: number; place: number | null; racers: number }[]; // newest first
   badges: Badge[];
-  moved: number | null; // how far the latest tournament moved it, if they raced it and had raced before
   history: IqPoint[]; // oldest first, from the first year they raced
 };
 
@@ -47,14 +46,11 @@ export function yearScore(place: number, places: number[], racers: number): numb
   return Math.max(0, Math.ceil(Number(share.toFixed(6))));
 }
 
-// The rule until MK26. Its most improved and unimproved were called with these on the night, so they stay as called.
-const WEIGHTS_TO_MK26 = [0.5, 0.25, 0.125, 0.0625, 0.0625];
-
 /** Weighted average of yearly scores, one for every tournament, newest first. Missed years (null) drop out and the rest scale up. */
-export function kartIq(scores: (number | null)[], by = weights(scores.length)): number | null {
+export function kartIq(scores: (number | null)[]): number | null {
   let sum = 0;
   let weight = 0;
-  by.forEach((w, i) => {
+  weights(scores.length).forEach((w, i) => {
     const s = scores[i];
     if (s == null) return;
     sum += w * s;
@@ -78,7 +74,7 @@ export const oddsNumber = (r: { kartIqSet: number | null; oddsRating: number | n
 export const ratingFromKartIq = (iq: number) => Math.round(Math.exp(iq / 20) * 10) / 10;
 
 export const NEW_RACER: RacerStats = {
-  kartIq: null, kartIqExact: null, appearances: 0, level: "Rookie", lastYear: null, results: [], badges: [], moved: null, history: [],
+  kartIq: null, kartIqExact: null, appearances: 0, level: "Rookie", lastYear: null, results: [], badges: [], history: [],
 };
 
 /** Stats for everyone who has raced before, by racer id. */
@@ -95,10 +91,8 @@ export function pastStats(tournaments: Tournament[], placings: Placing[]): Map<s
       return place == null ? null : yearScore(place, placesIn.get(t.year)!, t.racers);
     });
     const exact = kartIq(scores);
-    const rule = latest <= 2026 ? WEIGHTS_TO_MK26 : undefined;
-    const [after, before] = [kartIq(scores, rule), kartIq(scores.slice(1), rule)]; // with and without the latest tournament
-    const moved = after !== null && before !== null && mine.has(latest) ? after - before : null;
-    if (moved !== null) change.push({ id, by: moved });
+    const before = kartIq(scores.slice(1)); // as it stood before the latest tournament
+    if (exact !== null && before !== null && mine.has(latest)) change.push({ id, by: exact - before });
     const yearsWhere = (ok: (place: number) => boolean) =>
       ts.filter((t) => mine.has(t.year) && ok(mine.get(t.year)!)).map((t) => t.year).reverse();
     const [won, finals] = [yearsWhere((p) => p === 1), yearsWhere((p) => p <= 4)];
@@ -115,7 +109,6 @@ export function pastStats(tournaments: Tournament[], placings: Placing[]): Map<s
       lastYear: mine.get(latest) ?? null,
       results: ts.map((t) => ({ year: t.year, place: mine.get(t.year) ?? null, racers: t.racers })),
       badges,
-      moved,
       // The same sum as today's Kart IQ, using only the tournaments up to each year.
       history: ts
         .flatMap((t, i) => {
@@ -146,7 +139,8 @@ export function thisYearsImproved(tournaments: Tournament[], placings: Placing[]
   const holders = (kind: "improved" | "unimproved") => {
     const racerIds = [...stats].filter(([, s]) => s.badges.some((b) => b.kind === kind)).map(([id]) => id);
     if (!racerIds.length) return null;
-    return { racerIds, by: Math.round(stats.get(racerIds[0])!.moved!) };
+    const [before, now] = stats.get(racerIds[0])!.history.slice(-2);
+    return { racerIds, by: Math.round(now.kartIq - before.kartIq) };
   };
   return { most: holders("improved"), least: holders("unimproved") };
 }
