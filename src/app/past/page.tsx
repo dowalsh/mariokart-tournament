@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LinkBtn, Loading } from "@/components/Btn";
 import { usePostSeason } from "@/components/Mode";
-import { PostTabs } from "@/components/Shell";
+import { PostHeader, PostTabs } from "@/components/Shell";
 import { euro } from "@/lib/format";
 import { FoldCard } from "@/components/admin/Card";
 import { ContestSheet } from "@/components/past/ContestSheet";
@@ -35,9 +35,11 @@ export default function PastPage() {
     past?.racers.some((r) => r.joint) && "= means joint.",
   ].filter(Boolean);
   return (
-    <div className="mx-auto min-h-screen max-w-md pb-28 lg:max-w-[1500px]">
-      <div className="checker h-[14px]" />
-      <header className="flex items-center justify-between gap-3 bg-panel px-4 py-3">
+    <>
+    {post && <div className="hidden md:block"><div className="checker h-[14px]" /><PostHeader /></div>}
+    <div className={`mx-auto min-h-screen max-w-md pb-28 lg:max-w-[1500px] ${post ? "md:pb-12" : ""}`}>
+      <div className={`checker h-[14px] ${post ? "md:hidden" : ""}`} />
+      <header className={`flex items-center justify-between gap-3 bg-panel px-4 py-3 ${post ? "md:bg-transparent" : ""}`}>
         {post ? <span className="w-[88px]" /> : <Link href="/" className="text-sm font-bold text-muted">← App</Link>}
         <h1 className="hud-title whitespace-nowrap text-2xl">{post ? "PAST RESULTS" : "PAST RACES"}</h1>
         <select
@@ -78,5 +80,6 @@ export default function PastPage() {
       )}
       {post && <PostTabs />}
     </div>
+    </>
   );
 }

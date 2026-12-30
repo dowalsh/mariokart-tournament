@@ -186,6 +186,7 @@ What was agreed and built, all of it only when the mode is post-season. Race sea
 - Racers: everyone, with appearances and level badge, last year and Kart IQ. Filters: Raced last year, 2+ appearances. The green "Compare racers" button takes 2 to 4 people.
 - Profiles: best finish and every race they've been in.
 - Bets, betting leaderboard and comments are behind a button on the newest year.
+- On a laptop or tablet the tabs move into the top bar and Home and profiles use two columns. The bar says "The MK Tournament".
 - Hidden: balance (unless it isn't zero), Join, Place bets, the banners, "Racing this year", "Still in".
 - Amounts raised are in `PastTournament.raisedCents`, set with `scripts/set-raised.ts`. Recording a tournament fills in its own.
 

@@ -15,7 +15,7 @@ import { plain } from "@/lib/names";
 import { kartIqRanks, sortRacers, type RacerSort } from "@/lib/racerSort";
 
 const SEASON_COLS = "grid grid-cols-[minmax(0,1fr)_92px_72px] items-center";
-const POST_COLS = "grid grid-cols-[minmax(0,1fr)_52px_66px_54px] items-center";
+const POST_COLS = "grid grid-cols-[minmax(0,1fr)_52px_66px_54px] items-center md:grid-cols-[minmax(0,1fr)_120px_130px_100px]";
 
 export default function RacersPage() {
   const { data: everyone } = useRacers();
@@ -95,7 +95,7 @@ export default function RacersPage() {
         </ul>
       </div>
       {ticked && ticked.length > 0 && (
-        <div className="sticky bottom-[84px] z-20 mx-4 mt-3">
+        <div className="sticky bottom-[84px] md:bottom-5 z-20 mx-4 mt-3">
           <Btn className="btn-gold w-full shadow-[0_0_0_6px_#0B0B1A]" disabled={ticked.length < 2} onClick={() => setComparing(true)}>{ticked.length < 2 ? "Pick one more" : `Compare ${ticked.length} racers`}</Btn>
         </div>
       )}

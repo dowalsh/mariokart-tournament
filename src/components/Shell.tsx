@@ -65,21 +65,49 @@ function Tabs({ tabs }: { tabs: { href: string; label: string; active: boolean; 
   );
 }
 
-/** The bottom tabs between tournaments. */
-export function PostTabs({ home }: { home?: boolean }) {
+/** The tabs between tournaments: along the bottom on a phone, in the top bar on anything wider. */
+function usePostTabs(home?: boolean) {
   const path = usePathname();
   const { data: me } = useMe();
   const inRacers = /^\/(racers|racer|u)(\/|$)/.test(path);
   const inMe = path === "/me";
+  return [
+    { href: "/", label: "Home", active: !!home, icon: <FlagIcon /> },
+    { href: "/past", label: "Years", active: !home && !inRacers && !inMe && path !== "/join", icon: <CupIcon /> },
+    { href: "/racers", label: "Racers", active: inRacers, icon: <HelmetIcon /> },
+    { href: "/me", label: "Me", active: inMe, icon: <FaceIcon initial={(me?.me?.user.name.trim()[0] ?? "M").toUpperCase()} /> },
+  ];
+}
+
+export function PostTabs({ home }: { home?: boolean }) {
+  const tabs = usePostTabs(home);
+  return <div className="md:hidden"><Tabs tabs={tabs} /></div>;
+}
+
+export function PostHeader({ home }: { home?: boolean }) {
+  const tabs = usePostTabs(home);
+  const { data: me } = useMe();
+  const { data: board } = useBoard();
+  const { data: admin } = useAdminData();
+  const todo = admin && board ? todoCount(admin, board) : 0;
   return (
-    <Tabs
-      tabs={[
-        { href: "/", label: "Home", active: !!home, icon: <FlagIcon /> },
-        { href: "/past", label: "Years", active: !home && !inRacers && !inMe && path !== "/join", icon: <CupIcon /> },
-        { href: "/racers", label: "Racers", active: inRacers, icon: <HelmetIcon /> },
-        { href: "/me", label: "Me", active: inMe, icon: <FaceIcon initial={(me?.me?.user.name.trim()[0] ?? "M").toUpperCase()} /> },
-      ]}
-    />
+    <header className="bg-panel">
+      <div className="mx-auto flex h-12 max-w-5xl items-center justify-between gap-4 px-4 md:h-16">
+        <Link href="/" className="hud-title whitespace-nowrap text-xl md:text-2xl">The MK Tournament</Link>
+        <div className="flex items-center gap-4">
+          <nav aria-label="Main" className="hidden gap-1 md:flex">
+            {tabs.map((t) => (
+              <Link key={t.label} href={t.href} aria-current={t.active ? "page" : undefined} className={`rounded-xl px-4 py-2 text-[15px] ${t.active ? "bg-cardhi font-extrabold text-gold" : "font-semibold text-muted hover:text-ink"}`}>{t.label}</Link>
+            ))}
+          </nav>
+          {me?.me?.user.role === "ADMIN" && (
+            <Link href="/admin" aria-label={todo ? `Admin, ${todo} to do` : "Admin"} className="flex items-center gap-1 rounded-lg bg-violet px-2 py-1.5 text-[11px] font-extrabold text-bg">
+              ADMIN{todo > 0 && <span className="rounded bg-pink px-1">{todo}</span>}
+            </Link>
+          )}
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -88,26 +116,19 @@ function PostShell({ children, home }: { children: React.ReactNode; home?: boole
   const path = usePathname();
   const { data: me } = useMe();
   const { data: board } = useBoard();
-  const { data: admin } = useAdminData();
-  const todo = admin && board ? todoCount(admin, board) : 0;
+  // Pages that lay out in two columns on a laptop. The rest are lists, which read better narrower.
+  const wide = home || /^\/(racer|u)\/|^\/me$/.test(path);
   const night = !home && NIGHT.find((x) => x.href.split("?")[0] === path);
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col md:max-w-none">
       <div className="checker h-[14px] shrink-0" />
       <div className="sticky top-0 z-30">
         <TestBanner />
-        <header className="flex h-12 items-center justify-between bg-panel px-4">
-          <Link href="/" className="hud-title text-xl">MK TOURNAMENT</Link>
-          {me?.me?.user.role === "ADMIN" && (
-            <Link href="/admin" aria-label={todo ? `Admin, ${todo} to do` : "Admin"} className="flex items-center gap-1 rounded-lg bg-violet px-2 py-1.5 text-[11px] font-extrabold text-bg">
-              ADMIN{todo > 0 && <span className="rounded bg-pink px-1">{todo}</span>}
-            </Link>
-          )}
-        </header>
+        <PostHeader home={home} />
         {/* Nobody is told the night is over any more, but anyone still owed money is. */}
         {canCashOut(board, me) && <CashOutBanner />}
       </div>
-      <main className="flex-1 pb-28">
+      <main className={`w-full flex-1 pb-28 md:mx-auto md:pb-12 md:pt-4 ${wide ? "md:max-w-5xl" : "md:max-w-3xl"}`}>
         {night && (
           <>
             <Link href="/past" className="block px-4 pt-4 text-sm font-bold text-cyan">‹ Back to the bracket</Link>

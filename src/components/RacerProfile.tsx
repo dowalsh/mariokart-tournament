@@ -51,7 +51,7 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
   // Between tournaments, their best ever takes the place of the latest one.
   const card = post ? best && { place: best.place, note: String(best.year) } : racer.lastYear ? { place: racer.lastYear, note: last?.racers ? `of ${last.racers}` : "" } : null;
   return (
-    <div className="flex flex-col gap-5 px-4">
+    <div className={`flex flex-col gap-5 px-4 ${post ? "md:grid md:grid-cols-2 md:items-start" : ""}`}>
       {!post && <RacerProgress racerId={racer.id} />}
       <div className="grid grid-cols-2 gap-2.5">
         <button type="button" aria-label="What is Kart IQ?" onClick={() => setInfo("kartIq")} className="rounded-2xl border border-line bg-card p-3.5 text-left">
