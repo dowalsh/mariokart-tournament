@@ -15,7 +15,7 @@ export function usePostSeason(): boolean | null {
   return mode === null ? null : mode === "POST_SEASON";
 }
 
-/** Colours the whole app by mode (see globals.css) and remembers it for next time. */
+/** Remembers the mode for next time, so the right tabs show straight away. */
 export function ModeLook() {
   const { data } = useSWR<PublicState>("/api/state", NEVER_ASKS);
   const mode = data?.event.mode;

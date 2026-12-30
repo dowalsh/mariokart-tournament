@@ -8,7 +8,7 @@ import type { HeatView } from "./HeatCard";
 import { Avatar, StateBadge, FoldArrow } from "./ui";
 
 /** Gold, silver and bronze: only ever for actual results. */
-export const rankColor = ["text-medal [text-shadow:2px_2px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:2px_2px_0_#3DE0FF]", "text-orange", "text-muted"];
+export const rankColor = ["text-gold [text-shadow:2px_2px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:2px_2px_0_#3DE0FF]", "text-orange", "text-muted"];
 
 /** Everything staked on a race, on every line. The folded and open cards both use this, so they always match. */
 export function MoneyTotal({ heat }: { heat: HeatView }) {

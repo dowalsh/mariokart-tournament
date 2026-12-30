@@ -88,7 +88,7 @@ function Races({ post }: { post: boolean }) {
   return (
     <Shell>
       {champ && (
-        <div className="m-3 rounded-2xl bg-medal p-4 text-center text-bg">
+        <div className="m-3 rounded-2xl bg-gold p-4 text-center text-bg">
           <div className="label text-bg">CHAMPION</div>
           <div className="font-display text-3xl italic">🏆 {champ.name}</div>
         </div>

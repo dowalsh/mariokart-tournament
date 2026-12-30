@@ -82,7 +82,7 @@ export default function RacersPage() {
       </div>
       {ticked && ticked.length > 0 && (
         <div className="sticky bottom-[84px] z-20 mx-4 mt-3">
-          <Btn className="btn-gold w-full shadow-[0_0_0_6px_rgb(var(--bg))]" disabled={ticked.length < 2} onClick={() => setComparing(true)}>{ticked.length < 2 ? "Pick one more" : `Compare ${ticked.length} racers`}</Btn>
+          <Btn className="btn-gold w-full shadow-[0_0_0_6px_#0B0B1A]" disabled={ticked.length < 2} onClick={() => setComparing(true)}>{ticked.length < 2 ? "Pick one more" : `Compare ${ticked.length} racers`}</Btn>
         </div>
       )}
       {comparing && ticked && <Compare racers={ticked.flatMap((id) => everyone!.find((r) => r.id === id) ?? [])} onClose={() => setComparing(false)} />}

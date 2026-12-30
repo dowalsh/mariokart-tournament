@@ -181,7 +181,7 @@ MK26 becomes a permanent record, like 2021 to 2025 but with its bets too.
 
 What was agreed and built, all of it only when the mode is post-season. Race season is as it was.
 
-- Tabs: Home, Years, Racers, Me. Teal and ice blue instead of purple and gold. Medals stay gold.
+- Tabs: Home, Years, Racers, Me. Same purple and gold as race season (Dylan tried a separate look and preferred this).
 - Home: View past results, View racer profiles, Compare racers, and what each tournament raised for charity.
 - Racers: everyone, sorted by Kart IQ, with the best place they've ever had. "Compare racers" takes 2 to 4 people.
 - Profiles: best finish and every race they've been in.

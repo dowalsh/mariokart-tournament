@@ -54,7 +54,7 @@ const NIGHT = [
 
 function Tabs({ tabs }: { tabs: { href: string; label: string; active: boolean; icon: React.ReactNode }[] }) {
   return (
-    <nav aria-label="Main" className={`fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md border-t border-line bg-nav pb-[max(12px,env(safe-area-inset-bottom))] pt-1.5 ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}>
+    <nav aria-label="Main" className={`fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md border-t border-line bg-[#10102A] pb-[max(12px,env(safe-area-inset-bottom))] pt-1.5 ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}>
       {tabs.map((t) => (
         <Link key={t.label} href={t.href} aria-current={t.active ? "page" : undefined} className={`flex flex-col items-center gap-0.5 pt-1 text-xs ${t.active ? "font-extrabold text-gold" : "font-semibold text-muted"}`}>
           <span className={t.active ? "" : "opacity-50 saturate-50"}>{t.icon}</span>

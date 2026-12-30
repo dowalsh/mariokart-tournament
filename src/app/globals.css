@@ -2,12 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* The colours that change with the mode (components/Mode.tsx). Race season is night purple and gold. */
-:root { --bg: 11 11 26; --panel: 20 20 58; --card: 23 23 58; --cardhi: 36 18 56; --line: 44 44 102; --line2: 74 74 138; --gold: 255 210 61; --nav: 16 16 42; --muted: 169 166 216; --title-shadow: #FF3D8B; }
-/* Post-season is deep teal and ice blue. Medals stay gold. */
-:root[data-mode="POST_SEASON"] { --bg: 5 22 27; --panel: 9 36 43; --card: 12 44 52; --cardhi: 16 60 70; --line: 27 73 83; --line2: 60 118 130; --gold: 94 234 255; --nav: 9 36 43; --muted: 151 190 200; --title-shadow: #0E6F86; }
-
-html, body { background: rgb(var(--bg)); color: #F4F3FF; }
+html, body { background: #0B0B1A; color: #F4F3FF; }
 body { font-family: Inter, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
@@ -15,12 +10,12 @@ button[aria-busy="true"] { cursor: progress; opacity: 1; }
 
 .checker {
   background-color: #F4F3FF;
-  background-image: linear-gradient(45deg, rgb(var(--bg)) 25%, transparent 25%, transparent 75%, rgb(var(--bg)) 75%),
-    linear-gradient(45deg, rgb(var(--bg)) 25%, transparent 25%, transparent 75%, rgb(var(--bg)) 75%);
+  background-image: linear-gradient(45deg, #0B0B1A 25%, transparent 25%, transparent 75%, #0B0B1A 75%),
+    linear-gradient(45deg, #0B0B1A 25%, transparent 25%, transparent 75%, #0B0B1A 75%);
   background-size: 14px 14px;
   background-position: 0 0, 7px 7px;
 }
-.hud-title { font-family: 'Russo One', sans-serif; font-style: italic; color: rgb(var(--gold)); text-shadow: 3px 3px 0 var(--title-shadow); }
+.hud-title { font-family: 'Russo One', sans-serif; font-style: italic; color: #FFD23D; text-shadow: 3px 3px 0 #FF3D8B; }
 .input { @apply w-full rounded-xl border-2 border-line bg-panel px-3 py-3 text-ink outline-none focus:border-cyan; }
 .btn { @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 font-extrabold; }
 .btn-gold { @apply btn bg-gold text-bg; }

@@ -15,7 +15,7 @@ const STATUS: Record<string, [string, string]> = {
 };
 
 // Plain gold, silver and bronze: the shadowed ones blur at this size.
-const TONE = ["text-medal", "text-[#C9C6F0]", "text-orange", "text-muted"];
+const TONE = ["text-gold", "text-[#C9C6F0]", "text-orange", "text-muted"];
 
 /** Set a time or raced this year, even if they didn't make the bracket. */
 export const racedThisYear = (board: PublicState | undefined, racerId: string) =>
