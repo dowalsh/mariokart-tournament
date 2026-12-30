@@ -183,7 +183,7 @@ What was agreed and built, all of it only when the mode is post-season. Race sea
 
 - Tabs: Home, Years, Racers, Me. Same purple and gold as race season (Dylan tried a separate look and preferred this).
 - Home: View past results, View racer profiles, Compare racers, and what each tournament raised for charity.
-- Racers: everyone, sorted by Kart IQ, with the best place they've ever had. "Compare racers" takes 2 to 4 people.
+- Racers: everyone, with appearances and level badge, last year and Kart IQ. Filters: Raced last year, 2+ appearances. The green "Compare racers" button takes 2 to 4 people.
 - Profiles: best finish and every race they've been in.
 - Bets, betting leaderboard and comments are behind a button on the newest year.
 - Hidden: balance (unless it isn't zero), Join, Place bets, the banners, "Racing this year", "Still in".
