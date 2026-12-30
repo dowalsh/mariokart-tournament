@@ -17,7 +17,7 @@ export function PostHome() {
   return (
     <div className="flex flex-col gap-4 px-4 pt-6">
       <div className="pb-1 text-center">
-        <h1 className="hud-title text-4xl leading-tight">MARIO KART TOURNAMENT</h1>
+        <h1 className="hud-title text-[min(36px,9.4vw)] leading-tight">THE MARIO KART TOURNAMENT</h1>
         <p className="mt-2 text-sm font-bold text-muted">{years.length} tournaments{raced.length > 0 && ` · ${raced.length} racers`} · {span}</p>
       </div>
 
