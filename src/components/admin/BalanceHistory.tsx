@@ -2,12 +2,13 @@
 import useSWR from "swr";
 import { Loading } from "@/components/Btn";
 import { Empty } from "@/components/ui";
+import { useEvery } from "@/lib/client";
 import { dateIE, euro, LEDGER_LABEL, timeIE } from "@/lib/format";
 import type { Ledger } from "@/lib/ledger";
 
 /** Everything that ever moved someone's balance, newest first. Admins only: the server refuses anyone else. */
 export function BalanceHistory({ userId }: { userId: string }) {
-  const { data, error } = useSWR<Ledger>(`/api/admin/ledger?user=${encodeURIComponent(userId)}`, { refreshInterval: 3000 });
+  const { data, error } = useSWR<Ledger>(`/api/admin/ledger?user=${encodeURIComponent(userId)}`, { refreshInterval: useEvery(3000) });
   if (!data) return error ? <Empty>Couldn&apos;t load it. Trying again.</Empty> : <Loading />;
   if (data.length === 0) return <Empty>Nothing yet.</Empty>;
   return (

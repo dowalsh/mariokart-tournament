@@ -87,6 +87,12 @@ enum LedgerType {
   SHOUT
 }
 
+// Admin > Night > Mode. Post-season is for the months between tournaments: a site to look around, with no live updates.
+enum EventMode {
+  RACE_SEASON
+  POST_SEASON
+}
+
 enum LeaderboardBy {
   BALANCE
   PROFIT // payouts minus stakes on settled bets
@@ -117,6 +123,7 @@ model Event {
   wii3Name          String      @default("") // the "fun Wii": custom races, and early heats if the round uses it
   leaderboardBy     LeaderboardBy @default(BALANCE) // what the leaderboard and TV rank by
   tvSeconds         Int         @default(15) // how long each TV screen stays up
+  mode              EventMode @default(RACE_SEASON) // can go back and forth once the night is over; changes no data
   testFrom          EventStatus? // set while a test run is on: the phase to go back to when it ends
   updatedAt         DateTime    @updatedAt
 }

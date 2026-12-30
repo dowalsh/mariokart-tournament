@@ -176,6 +176,7 @@ function NightTab({ data, board, goal }: { data: Admin; board: PublicState; goal
           </>
         )}
       </Card>
+      <ModeCard data={data} />
       <TestRun data={data} />
       <Emergency data={data} />
       <SettingsTab data={data} startOpen={goal === "track"} />
@@ -190,7 +191,8 @@ function NightTab({ data, board, goal }: { data: Admin; board: PublicState; goal
         ))}
       </FoldCard>
       <MoneyChecks data={data} />
-      <ResetCard data={data} charityCents={board.event.charityCents} />
+      {/* A finished tournament is on the record: the server refuses to reset it too. */}
+      {(!over || data.event.testFrom) && <ResetCard data={data} charityCents={board.event.charityCents} />}
       <Confirm
         open={confirm}
         title="End the night?"
@@ -209,6 +211,24 @@ function NightTab({ data, board, goal }: { data: Admin; board: PublicState; goal
         onConfirm={() => quiet(run("nightOver", {}, "Night over").then(() => setConfirm(false)))}
       />
     </>
+  );
+}
+
+/** Race season or post-season. Only offered once the night is over, and always there to switch back. */
+function ModeCard({ data }: { data: Admin }) {
+  const post = data.event.mode === "POST_SEASON";
+  if (!post && data.event.status !== "NIGHT_OVER") return null;
+  return (
+    <Card title={`Mode: ${post ? "Post-season" : "Race season"}`}>
+      <p className="mb-3 text-sm text-muted">
+        {post
+          ? "Screens load once and stop updating by themselves, so the app costs nothing to leave running. Race season puts everything back as it was."
+          : "For the months until the next tournament. Screens stop updating by themselves, which keeps the database inside its free limit. Nothing is deleted, and you can switch back any time."}
+      </p>
+      {post
+        ? <Btn className="btn-staff-ghost" onClick={() => quiet(run("setMode", { mode: "RACE_SEASON" }, "Back in race season"))}>Back to race season</Btn>
+        : <Btn className="btn-staff" onClick={() => quiet(run("setMode", { mode: "POST_SEASON" }, "Post-season is on"))}>Switch to post-season</Btn>}
+    </Card>
   );
 }
 

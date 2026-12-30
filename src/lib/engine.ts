@@ -1717,6 +1717,26 @@ export async function nightOver(actor: User) {
   });
 }
 
+/**
+ * Race season <-> post-season. Only a switch: every race, bet and balance stays exactly as it is, and going back to
+ * race season puts the app back where it was.
+ */
+export async function setMode(actor: User, mode: unknown) {
+  requireAdmin(actor);
+  if (mode !== "RACE_SEASON" && mode !== "POST_SEASON") throw new ActionError("Pick race season or post-season.");
+  return run(async (tx) => {
+    const ev = await getEvent(tx);
+    if (ev.mode === mode) return;
+    if (mode === "POST_SEASON") {
+      if (ev.testFrom) throw new ActionError("End the test run first.", 409);
+      if (ev.status !== "NIGHT_OVER") throw new ActionError("End the night first.", 409);
+      if (await tx.bet.count({ where: { status: "OPEN" } })) throw new ActionError("Some bets are still open. Settle or refund them first.", 409);
+    }
+    await tx.event.update({ where: { id: "default" }, data: { mode } });
+    await timeline(tx, "mode", actor.id, null, { mode });
+  });
+}
+
 /** What an admin has to type before a reset goes through. */
 export const RESET_WORD = "RESET";
 
@@ -1732,6 +1752,9 @@ export async function resetNight(actor: User, confirm: string) {
   requireAdmin(actor);
   if (confirm.trim().toUpperCase() !== RESET_WORD) throw new ActionError(`Type ${RESET_WORD} to confirm.`);
   return run(async (tx) => {
+    // A finished tournament is part of the record. Until it can be archived, nothing may wipe it.
+    const ev = await getEvent(tx);
+    if (ev.status === "NIGHT_OVER" && !ev.testFrom) throw new ActionError("This tournament is finished and on the record, so it can't be reset.", 409);
     await tx.bet.deleteMany();
     await tx.heat.deleteMany(); // results and votes go with their heat
     await tx.round.deleteMany();

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import useSWR from "swr";
-import { act, ApiError, useMe } from "@/lib/client";
+import { act, ApiError, useEvery, useMe } from "@/lib/client";
 import type { getAdminState } from "@/lib/state";
 import { toast } from "./Toast";
 import { FoldArrow } from "./ui";
@@ -23,7 +23,7 @@ export function useStaff() {
 /** Everything the admin panel knows. Undefined, and never fetched, for anyone who isn't an admin. */
 export function useAdminData() {
   const { admin } = useStaff();
-  return useSWR<Admin>(admin ? "/api/admin" : null, { refreshInterval: 3000 });
+  return useSWR<Admin>(admin ? "/api/admin" : null, { refreshInterval: useEvery(3000) });
 }
 
 /** Runs a write and says how it went. Throws if it failed, so a chain stops there. */

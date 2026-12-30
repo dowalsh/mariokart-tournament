@@ -77,6 +77,7 @@ export async function POST(req: Request) {
       case "editResult": result = await E.editApprovedResult(a, body.heatId, body.order); break;
       case "undoResult": await E.undoResult(a, String(body.heatId ?? ""), body.approved === true); break;
       case "nightOver": await E.nightOver(a); break;
+      case "setMode": await E.setMode(a, body.mode); break;
       case "startNight": await E.startNight(a); break;
       case "backToPreEvent": await E.backToPreEvent(a); break;
       case "resetNight": await E.resetNight(a, String(body.confirm ?? "")); break;

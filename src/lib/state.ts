@@ -295,6 +295,7 @@ async function buildPublicState() {
     upNext,
     event: {
       status: ev.status,
+      mode: ev.mode,
       test: ev.testFrom !== null,
       trialTrack: ev.trialTrack,
       trialStaffMs: ev.trialStaffMs,
