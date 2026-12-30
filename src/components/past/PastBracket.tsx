@@ -15,7 +15,7 @@ const TONE: Record<Tone, { head: string; body: string }> = {
   pink: { head: "bg-[#E03DDF] text-bg", body: "lg:bg-[#43184d]" },
   green: { head: "bg-go text-bg", body: "lg:bg-[#1a4a3c]" },
 };
-const PLACE = ["text-gold", "text-[#D5D8F0]", "text-[#E08A4E]", "text-muted"];
+const PLACE = ["text-medal", "text-[#D5D8F0]", "text-[#E08A4E]", "text-muted"];
 
 /** Something that can be contested. */
 export type Target = { id: string; about: string; confidence?: Confidence; source?: string | null };

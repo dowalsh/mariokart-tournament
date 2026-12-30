@@ -15,7 +15,7 @@ type Person = { id: string; name: string; photo: string | null };
 
 /** Race names are yellow on pink. Anything that's analysis is luminous green. */
 const GREEN = "text-go [text-shadow:0_0_14px_rgb(61_255_160/0.55)]";
-const heading = `mb-2 text-xs font-extrabold tracking-[0.14em] ${GREEN}`;
+export const analysisHeading = `mb-2 text-xs font-extrabold tracking-[0.14em] ${GREEN}`;
 
 /**
  * For any race, this year's or an old one: how its racers have got on against each other, where they finished each
@@ -23,34 +23,40 @@ const heading = `mb-2 text-xs font-extrabold tracking-[0.14em] ${GREEN}`;
  */
 export function MatchupAnalysis({ race, racers, className = "" }: { race: Race; racers: Person[]; className?: string }) {
   const [open, setOpen] = useState(false);
-  const people = race.racers.flatMap((r) => racers.find((p) => p.id === r.id) ?? []);
   return (
     <>
       <Btn type="button" className={`flex h-8 shrink-0 items-center gap-1 px-2 text-xs font-bold text-go ${className}`} onClick={() => setOpen(true)}>🔎 Matchup Analysis</Btn>
-      {open && (
-        <Sheet
-          open
-          onClose={() => setOpen(false)}
-          title={`${race.label}: Matchup Analysis`}
-          head={
-            <>
-              <h2 className="mt-3 flex flex-wrap items-baseline gap-x-3">
-                <span className="hud-title text-2xl">{race.label.toUpperCase()}</span>
-                <span className={`font-display text-xl ${GREEN}`}>Matchup Analysis</span>
-              </h2>
-              {/* Stays in view, so the colours never need a reminder further down. */}
-              <ul aria-label="Racer colours" className="mt-2.5 grid auto-cols-fr grid-flow-col gap-1.5">
-                {people.map((p) => (
-                  <li key={p.id} className="truncate rounded-md px-1 py-1 text-center text-xs font-extrabold text-bg" style={{ background: racerColor(race, p.id) }}>{firstName(p, people)}</li>
-                ))}
-              </ul>
-            </>
-          }
-        >
-          <Data race={race} people={people} />
-        </Sheet>
-      )}
+      {open && <MatchupSheet race={race} racers={racers} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** The analysis itself. `children` go above it. */
+export function MatchupSheet({ race, racers, onClose, children }: { race: Race; racers: Person[]; onClose: () => void; children?: React.ReactNode }) {
+  const people = race.racers.flatMap((r) => racers.find((p) => p.id === r.id) ?? []);
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={`${race.label}: Matchup Analysis`}
+      head={
+        <>
+          <h2 className="mt-3 flex flex-wrap items-baseline gap-x-3">
+            <span className="hud-title text-2xl">{race.label.toUpperCase()}</span>
+            <span className={`font-display text-xl ${GREEN}`}>Matchup Analysis</span>
+          </h2>
+          {/* Stays in view, so the colours never need a reminder further down. */}
+          <ul aria-label="Racer colours" className="mt-2.5 grid auto-cols-fr grid-flow-col gap-1.5">
+            {people.map((p) => (
+              <li key={p.id} className="truncate rounded-md px-1 py-1 text-center text-xs font-extrabold text-bg" style={{ background: racerColor(race, p.id) }}>{firstName(p, people)}</li>
+            ))}
+          </ul>
+        </>
+      }
+    >
+      {children}
+      <Data race={race} people={people} />
+    </Sheet>
   );
 }
 
@@ -67,7 +73,7 @@ function Data({ race, people }: { race: Race; people: Person[] }) {
   const matchups = facts?.filter((f) => f.racerIds.length === 2);
   return (
     <>
-      <h3 className={heading}>MATCHUP HISTORY</h3>
+      <h3 className={analysisHeading}>MATCHUP HISTORY</h3>
       {matchups?.length ? (
         <ul className="flex flex-col gap-1.5">{matchups.map((f) => <Matchup key={f.id} fact={f} race={race} people={people} />)}</ul>
       ) : matchups ? (
@@ -128,7 +134,7 @@ function ByYear({ race, racers }: { race: Race; racers: RacerRow[] }) {
   );
   return (
     <>
-      <h3 className={heading}>FINISHING PLACES</h3>
+      <h3 className={analysisHeading}>FINISHING PLACES</h3>
       {years}
       <ol className="mt-1 grid" style={grid}>
         {cols.map((year) => {
@@ -147,7 +153,7 @@ function ByYear({ race, racers }: { race: Race; racers: RacerRow[] }) {
           );
         })}
       </ol>
-      <h3 className={`${heading} mt-6`}>KART IQ OVER TIME</h3>
+      <h3 className={`${analysisHeading} mt-6`}>KART IQ OVER TIME</h3>
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`Kart IQ over time. ${lines.map((l) => `${racers.find((r) => r.id === l.id)!.name}: ${l.points.map((p) => `${p.year ?? "now"} ${Math.round(p.kartIq)}`).join(", ")}`).join(". ")}`}>
         {[0, 50, 100].map((v) => (
           <g key={v}>

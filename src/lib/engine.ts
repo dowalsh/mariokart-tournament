@@ -405,8 +405,7 @@ export async function loadPastResults(csv: string, check: boolean): Promise<Past
     if (check) return out;
 
     await tx.pastResult.deleteMany({ where: { year: { in: years } } });
-    await tx.pastTournament.deleteMany({ where: { year: { in: years } } });
-    await tx.pastTournament.createMany({ data: tournaments });
+    for (const t of tournaments) await tx.pastTournament.upsert({ where: { year: t.year }, create: t, update: t }); // keeps what each raised
     const results: { racerId: string; year: number; place: number }[] = [];
     for (const r of rows) {
       const racerId = r.found?.id ?? (await tx.racerListEntry.create({ data: { name: r.name } })).id;

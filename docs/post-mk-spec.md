@@ -175,3 +175,18 @@ MK26 becomes a permanent record, like 2021 to 2025 but with its bets too.
 7. RESET, and starting MK27, leave every MK26 race, bet and comment in place.
 8. Bets, balances, the ledger and the €821.71 charity total are the same before and after the switch.
 9. Switching to post-season and back leaves race season working exactly as before.
+
+
+## The post-season app (built 30/12/2026)
+
+What was agreed and built, all of it only when the mode is post-season. Race season is as it was.
+
+- Tabs: Home, Years, Racers, Me. Teal and ice blue instead of purple and gold. Medals stay gold.
+- Home: View past results, View racer profiles, Compare racers, and what each tournament raised for charity.
+- Racers: everyone, sorted by Kart IQ, with the best place they've ever had. "Compare racers" takes 2 to 4 people.
+- Profiles: best finish and every race they've been in.
+- Bets, betting leaderboard and comments are behind a button on the newest year.
+- Hidden: balance (unless it isn't zero), Join, Place bets, the banners, "Racing this year", "Still in".
+- Amounts raised are in `PastTournament.raisedCents`, set with `scripts/set-raised.ts`. Recording a tournament fills in its own.
+
+Still to do: a proper archive of the finished tournament with "Start the next tournament", and no full names in `/api/racers`.

@@ -55,7 +55,7 @@ export function AvatarLink({ user, size, color }: { user?: (Person & { photo: st
   );
 }
 
-const RANK = ["text-gold [text-shadow:2px_2px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:2px_2px_0_#3DE0FF]", "text-orange"];
+const RANK = ["text-medal [text-shadow:2px_2px_0_#FF3D8B]", "text-[#C9C6F0] [text-shadow:2px_2px_0_#3DE0FF]", "text-orange"];
 
 /** A finishing place in the racing style: 1ST, 2ND, 3RD. */
 export function Place({ n, className = "text-2xl" }: { n: number; className?: string }) {
@@ -84,7 +84,7 @@ export function Switch({ items, active }: { items: { href: string; label: string
           key={x.href}
           href={x.href}
           aria-current={x.href === active ? "page" : undefined}
-          className={`flex h-10 flex-1 items-center justify-center rounded-lg text-sm ${x.href === active ? "bg-gold font-extrabold text-bg" : "font-semibold text-muted"}`}
+          className={`flex h-10 items-center justify-center rounded-lg text-sm ${items.length > 3 ? "flex-auto px-1.5 text-[13px]" : "flex-1"} ${x.href === active ? "bg-gold font-extrabold text-bg" : "font-semibold text-muted"}`}
         >
           {x.label}
         </Link>

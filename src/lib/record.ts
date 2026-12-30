@@ -58,7 +58,8 @@ export async function recordTournament(tx: Prisma.TransactionClient, check = fal
 
   await tx.pastResult.deleteMany({ where: { year } });
   await tx.pastTournament.deleteMany({ where: { year } });
-  await tx.pastTournament.create({ data: { year, racers: ranking.length } });
+  const raised = await tx.ledgerEntry.aggregate({ where: { userId: null }, _sum: { amountCents: true } });
+  await tx.pastTournament.create({ data: { year, racers: ranking.length, raisedCents: raised._sum.amountCents ?? 0 } });
   await tx.pastResult.createMany({ data: ranking.map((r) => ({ ...r, year })) });
 
   await tx.pastYear.deleteMany({ where: { year } }); // its racers, races and places go with it

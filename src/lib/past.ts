@@ -33,7 +33,7 @@ export async function getPast(wanted?: number) {
   const years = (await prisma.pastYear.findMany({ orderBy: { year: "desc" }, select: { year: true } })).map((y) => y.year);
   const year = wanted && years.includes(wanted) ? wanted : years[0];
   if (!year) return null;
-  const [y, name] = await Promise.all([
+  const [y, name, tournament] = await Promise.all([
     prisma.pastYear.findUniqueOrThrow({
       where: { year },
       include: {
@@ -42,6 +42,7 @@ export async function getPast(wanted?: number) {
       },
     }),
     pastNamer(),
+    prisma.pastTournament.findUnique({ where: { year }, select: { raisedCents: true } }),
   ]);
   const count = new Map<number, number>();
   for (const r of y.racers) count.set(r.place, (count.get(r.place) ?? 0) + 1);
@@ -49,6 +50,7 @@ export async function getPast(wanted?: number) {
     years,
     year,
     summary: y.summary,
+    raisedCents: tournament?.raisedCents ?? null,
     racers: y.racers.map((r) => ({
       id: r.id, name: name(r), racerId: r.racerId, photo: r.racer?.user?.status === "APPROVED" ? photoUrl(r.racer.user) : null, place: r.place, joint: count.get(r.place)! > 1, confidence: r.confidence, source: r.source, league: r.league,
       trial: r.trialMs === null ? null : { ms: r.trialMs, text: r.trialText!, confidence: r.trialConfidence! },
@@ -61,6 +63,32 @@ export async function getPast(wanted?: number) {
     })),
   };
 }
+
+export type PastYearRow = Awaited<ReturnType<typeof getYears>>[number];
+/** Every tournament, newest first: who won and what it raised. */
+export async function getYears() {
+  const [years, champions, name] = await Promise.all([
+    prisma.pastTournament.findMany({ orderBy: { year: "desc" } }),
+    prisma.pastRacer.findMany({ where: { place: 1 }, include: WITH_ACCOUNT }),
+    pastNamer(),
+  ]);
+  return years.map((y) => ({ year: y.year, racers: y.racers, raisedCents: y.raisedCents, champion: champions.filter((c) => c.year === y.year).map(name).join(" and ") || null }));
+}
+
+export type PastRaceRow = Awaited<ReturnType<typeof getRaces>>[number];
+/** One racer's races, or with more, the races at least two of them were in. Newest year first, each year in the order it was raced. */
+export async function getRaces(racerIds: string[]) {
+  const races = await prisma.pastRace.findMany({
+    where: { finishes: { some: { pastRacer: { racerId: { in: racerIds } } } } },
+    include: { finishes: { where: { pastRacer: { racerId: { in: racerIds } } }, select: { place: true, through: true, pastRacer: { select: { racerId: true } } } } },
+  });
+  return races
+    .filter((r) => r.finishes.length >= Math.min(2, racerIds.length))
+    .sort((a, b) => b.year - a.year || stage(a.round) - stage(b.round) || a.order - b.order)
+    .map((r) => ({ id: r.id, year: r.year, label: r.label, finishes: r.finishes.map((f) => ({ racerId: f.pastRacer.racerId!, place: f.place, through: f.through })) }));
+}
+const ROUNDS = ["SUDDEN_DEATH", "QUALIFIER", "GROUP", "HEAT", "ELIMINATION", "QF", "SF", "FINAL"];
+const stage = (round: string) => ROUNDS.indexOf(round);
 
 // ---------- contesting ----------
 

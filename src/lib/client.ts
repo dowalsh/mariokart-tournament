@@ -2,7 +2,7 @@
 import useSWR, { mutate } from "swr";
 import type { Comments } from "./comments";
 import type { Feed } from "./feed";
-import type { Past } from "./past";
+import type { Past, PastRaceRow, PastYearRow } from "./past";
 import type { PastFact } from "./pastFacts";
 import type { RacerRow } from "./racers";
 import type { PublicState } from "./state";
@@ -14,7 +14,7 @@ export const fetcher = async (url: string) => {
 };
 
 // Keeps its fetcher: after a write, SWR refreshes a key through whichever hook on it mounted first, which can be this one.
-const NEVER_ASKS = { revalidateOnMount: false, revalidateIfStale: false, revalidateOnFocus: false, revalidateOnReconnect: false } as const;
+export const NEVER_ASKS = { revalidateOnMount: false, revalidateIfStale: false, revalidateOnFocus: false, revalidateOnReconnect: false } as const;
 
 /**
  * How often to ask again: `ms` in race season, never in post-season (0 is off), so a page left open costs nothing.
@@ -57,6 +57,12 @@ export function usePast(year: number | null) {
   useBoard(); // nothing else on /past loads it, and useEvery needs the mode
   return useSWR<Past | null>(year ? `/api/past?year=${year}` : "/api/past", { revalidateOnFocus: false, keepPreviousData: true });
 }
+
+/** Every past tournament, newest first. */
+export const useYears = () => useSWR<PastYearRow[]>("/api/years", { revalidateOnFocus: false });
+
+/** One racer's past races, or the ones at least two of these racers shared. */
+export const useRaces = (racerIds: string[]) => useSWR<PastRaceRow[]>(`/api/races?racers=${racerIds.join(",")}`, { revalidateOnFocus: false });
 
 /** Facts from past years about the racers in one race. Only new past results change them. */
 export function usePastFacts(racerIds: string[] | undefined) {

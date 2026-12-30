@@ -3,6 +3,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { createContext, useContext } from "react";
 import { SWRConfig } from "swr";
 import { fetcher } from "@/lib/client";
+import { ModeLook } from "./Mode";
 import { ToastHost } from "./Toast";
 
 const AuthMode = createContext<{ clerk: boolean; fakeAuth: boolean }>({ clerk: false, fakeAuth: false });
@@ -17,6 +18,7 @@ export function Providers({ clerk, fakeAuth, children }: { clerk: boolean; fakeA
   const inner = (
     <AuthMode.Provider value={{ clerk, fakeAuth }}>
       <SWRConfig value={{ fetcher, onErrorRetry: retrySoon }}>
+        <ModeLook />
         {children}
         <ToastHost />
       </SWRConfig>

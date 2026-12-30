@@ -4,9 +4,11 @@ import { usePathname } from "next/navigation";
 import { useBoard, useMe } from "@/lib/client";
 import { BETTING_OPENS } from "@/lib/phase";
 import { euro } from "@/lib/format";
-import { LinkBtn } from "./Btn";
+import { LinkBtn, Loading } from "./Btn";
+import { canCashOut } from "./CashOut";
 import { CashOutBanner } from "./CashOutBanner";
-import { CoinIcon, FaceIcon, HelmetIcon } from "./Icons";
+import { CoinIcon, CupIcon, FaceIcon, FlagIcon, HelmetIcon } from "./Icons";
+import { usePostSeason } from "./Mode";
 import { RaceBanner } from "./RaceBanner";
 import { TestBanner } from "./TestBanner";
 import { TimeTrialBanner } from "./TimeTrialBanner";
@@ -42,7 +44,90 @@ export function CharityPill({ compact }: { compact?: boolean }) {
   );
 }
 
-export function Shell({ children }: { children: React.ReactNode }) {
+/** This year's races and bets, which in post-season live inside that year's page. */
+const NIGHT = [
+  { href: "/?wii=all", label: "Races" },
+  { href: "/feed", label: "Bets" },
+  { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/comments", label: "Comments" },
+];
+
+function Tabs({ tabs }: { tabs: { href: string; label: string; active: boolean; icon: React.ReactNode }[] }) {
+  return (
+    <nav aria-label="Main" className={`fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md border-t border-line bg-nav pb-[max(12px,env(safe-area-inset-bottom))] pt-1.5 ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}>
+      {tabs.map((t) => (
+        <Link key={t.label} href={t.href} aria-current={t.active ? "page" : undefined} className={`flex flex-col items-center gap-0.5 pt-1 text-xs ${t.active ? "font-extrabold text-gold" : "font-semibold text-muted"}`}>
+          <span className={t.active ? "" : "opacity-50 saturate-50"}>{t.icon}</span>
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** The bottom tabs between tournaments. */
+export function PostTabs({ home }: { home?: boolean }) {
+  const path = usePathname();
+  const { data: me } = useMe();
+  const inRacers = /^\/(racers|racer|u)(\/|$)/.test(path);
+  const inMe = path === "/me";
+  return (
+    <Tabs
+      tabs={[
+        { href: "/", label: "Home", active: !!home, icon: <FlagIcon /> },
+        { href: "/past", label: "Years", active: !home && !inRacers && !inMe && path !== "/join", icon: <CupIcon /> },
+        { href: "/racers", label: "Racers", active: inRacers, icon: <HelmetIcon /> },
+        { href: "/me", label: "Me", active: inMe, icon: <FaceIcon initial={(me?.me?.user.name.trim()[0] ?? "M").toUpperCase()} /> },
+      ]}
+    />
+  );
+}
+
+/** Between tournaments: no balance, betting or race-night banners. `home` is the front page. */
+function PostShell({ children, home }: { children: React.ReactNode; home?: boolean }) {
+  const path = usePathname();
+  const { data: me } = useMe();
+  const { data: board } = useBoard();
+  const { data: admin } = useAdminData();
+  const todo = admin && board ? todoCount(admin, board) : 0;
+  const night = !home && NIGHT.find((x) => x.href.split("?")[0] === path);
+  return (
+    <div className="mx-auto flex min-h-screen max-w-md flex-col">
+      <div className="checker h-[14px] shrink-0" />
+      <div className="sticky top-0 z-30">
+        <TestBanner />
+        <header className="flex h-12 items-center justify-between bg-panel px-4">
+          <Link href="/" className="hud-title text-xl">MK TOURNAMENT</Link>
+          {me?.me?.user.role === "ADMIN" && (
+            <Link href="/admin" aria-label={todo ? `Admin, ${todo} to do` : "Admin"} className="flex items-center gap-1 rounded-lg bg-violet px-2 py-1.5 text-[11px] font-extrabold text-bg">
+              ADMIN{todo > 0 && <span className="rounded bg-pink px-1">{todo}</span>}
+            </Link>
+          )}
+        </header>
+        {/* Nobody is told the night is over any more, but anyone still owed money is. */}
+        {canCashOut(board, me) && <CashOutBanner />}
+      </div>
+      <main className="flex-1 pb-28">
+        {night && (
+          <>
+            <Link href="/past" className="block px-4 pt-4 text-sm font-bold text-cyan">‹ Back to the bracket</Link>
+            <Switch items={NIGHT} active={night.href} />
+          </>
+        )}
+        {children}
+      </main>
+      <PostTabs home={home} />
+    </div>
+  );
+}
+
+export function Shell(props: { children: React.ReactNode; home?: boolean }) {
+  const post = usePostSeason();
+  if (post === null) return <div className="mx-auto min-h-screen max-w-md"><div className="checker h-[14px]" /><Loading /></div>;
+  return post ? <PostShell {...props} /> : <SeasonShell>{props.children}</SeasonShell>;
+}
+
+function SeasonShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { data: me } = useMe();
   const { data: board } = useBoard();
@@ -118,14 +203,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {section && !(preEvent && path === "/" && !user) && <Switch items={section} active={path} />}
         {children}
       </main>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-3 border-t border-line bg-[#10102A] pb-[max(12px,env(safe-area-inset-bottom))] pt-1.5">
-        {tabs.map((t) => (
-          <Link key={t.label} href={t.href} aria-current={t.active ? "page" : undefined} className={`flex flex-col items-center gap-0.5 pt-1 text-xs ${t.active ? "font-extrabold text-gold" : "font-semibold text-muted"}`}>
-            <span className={t.active ? "" : "opacity-50 saturate-50"}>{t.icon}</span>
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <Tabs tabs={tabs} />
       {user && <SettleNotifier />}
       <TopUpHost />
     </div>

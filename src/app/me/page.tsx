@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { Btn, LinkBtn, Loading, usePending } from "@/components/Btn";
 import { canCashOut, CashOutStatus } from "@/components/CashOut";
+import { usePostSeason } from "@/components/Mode";
 import { PhotoCapture } from "@/components/PhotoCapture";
+import { useAuthMode } from "@/components/Providers";
 import { Experience, RacerStats } from "@/components/RacerProfile";
 import { Shell } from "@/components/Shell";
 import { SignOut } from "@/components/SignOut";
@@ -32,6 +34,9 @@ export default function MePage() {
       try { await act("chosenName", { name }); setNameOpen(false); toast.ok("Name saved"); } catch (x) { err(x); }
     });
 
+  const post = usePostSeason();
+  const { clerk } = useAuthMode();
+
   if (!data) return <Shell><Loading /></Shell>;
   const me = data.me;
   if (!me)
@@ -39,8 +44,17 @@ export default function MePage() {
       <Shell>
         <div className="flex flex-col items-center gap-4 p-8 text-center">
           <h1 className="hud-title text-3xl">ME</h1>
-          <p className="text-muted">Join to bet. Everything else is open to watch.</p>
-          <LinkBtn href="/join" className="btn-gold">Join!</LinkBtn>
+          {post ? (
+            <>
+              <p className="text-muted">Sign in to see your own profile and bets. Everything else is open to everyone.</p>
+              <LinkBtn href={clerk ? "/sign-in?redirect_url=/me" : "/dev"} className="btn-gold">Sign in</LinkBtn>
+            </>
+          ) : (
+            <>
+              <p className="text-muted">Join to bet. Everything else is open to watch.</p>
+              <LinkBtn href="/join" className="btn-gold">Join!</LinkBtn>
+            </>
+          )}
         </div>
       </Shell>
     );
@@ -64,7 +78,8 @@ export default function MePage() {
         </div>
       </div>
 
-      <div className="mx-4 mb-4 rounded-2xl bg-card p-4">
+      {/* Between tournaments, only if there's still money to sort out. */}
+      {(!post || u.balanceCents !== 0 || (me.cashOut && !me.cashOut.paidAt && me.cashOut.payoutCents > 0)) && <div className="mx-4 mb-4 rounded-2xl bg-card p-4">
         <div className="label">BALANCE</div>
         <div className={`font-display text-4xl ${u.balanceCents < 0 ? "text-pink" : ""}`}>{euro(u.balanceCents)}</div>
         {!me.canBet.ok && <p className="mt-1 text-sm font-bold text-orange">{me.canBet.reason}</p>}
@@ -78,7 +93,7 @@ export default function MePage() {
         {nightOver && (canCashOut(board, data)
           ? <LinkBtn href="/comments" className="btn-gold mt-3 flex w-full items-center justify-center">Cash out</LinkBtn>
           : <LinkBtn href="/comments" className="btn-ghost mt-3 flex w-full items-center justify-center">How was MK26? Leave a comment</LinkBtn>)}
-      </div>
+      </div>}
 
       <section className="mx-4 mb-5 rounded-2xl bg-card px-4 text-sm">
         <Link href="/feed?show=mine" className="flex justify-between border-b border-line py-3 font-bold text-cyan">My bets <span aria-hidden>›</span></Link>

@@ -6,6 +6,8 @@ import { HeatCard } from "@/components/HeatCard";
 import { HeatSummary } from "@/components/HeatSummary";
 import { CustomRace, NowRacing, QueueEditor } from "@/components/admin/Races";
 import { Btn } from "@/components/Btn";
+import { usePostSeason } from "@/components/Mode";
+import { PostHome } from "@/components/PostHome";
 import { Shell } from "@/components/Shell";
 import { quiet, run, StaffBox, useAdminData } from "@/components/Staff";
 import { Confirm, Empty, Sheet } from "@/components/ui";
@@ -34,6 +36,14 @@ export default function NowPage() {
 }
 
 function Now() {
+  const post = usePostSeason();
+  const params = useSearchParams();
+  // Links to this year's races (/?heat= and /?wii=) still work in post-season. Without one, it's the front page.
+  if (post && !params.get("heat") && !params.get("wii")) return <Shell home><PostHome /></Shell>;
+  return <Races post={!!post} />;
+}
+
+function Races({ post }: { post: boolean }) {
   const { data: board } = useBoard();
   const { data: me } = useMe();
   const params = useSearchParams();
@@ -78,12 +88,12 @@ function Now() {
   return (
     <Shell>
       {champ && (
-        <div className="m-3 rounded-2xl bg-gold p-4 text-center text-bg">
+        <div className="m-3 rounded-2xl bg-medal p-4 text-center text-bg">
           <div className="label text-bg">CHAMPION</div>
           <div className="font-display text-3xl italic">🏆 {champ.name}</div>
         </div>
       )}
-      {board.heats.length > 0 && <div role="tablist" className="grid gap-2 px-4 pt-2" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+      {board.heats.length > 0 && !post && <div role="tablist" className="grid gap-2 px-4 pt-2" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map((t) => {
           const h = t === "ALL" ? null : wii(t);
           const active = picked ? picked.wiiSlot === t : tab === t;
@@ -106,7 +116,7 @@ function Now() {
       <div className="flex flex-col gap-4 py-2">
         {picked ? (
           <HeatCard key={picked.id} heat={picked} board={board} me={me} />
-        ) : shown.length === 0 ? (
+        ) : shown.length === 0 ? post && past.length > 0 ? null : (
           <div className="px-4">
             <Empty>
               {board.heats.length === 0
@@ -121,7 +131,7 @@ function Now() {
         )}
         {!picked && tab === "ALL" && past.length > 0 && (
           <>
-            <h2 className="label px-4 pt-3">PAST ({past.length})</h2>
+            <h2 className="label px-4 pt-3">{post ? "RACES" : "PAST"} ({past.length})</h2>
             {past.map(fold)}
           </>
         )}
@@ -131,7 +141,7 @@ function Now() {
           <UpNext board={board} />
         </div>
       )}
-      <RaceControls board={board} />
+      {!post && <RaceControls board={board} />}
     </Shell>
   );
 }

@@ -35,6 +35,21 @@ export function CoinIcon({ size = 28 }: { size?: number }) {
   );
 }
 
+/** Home, between tournaments. */
+export function FlagIcon({ size = 28 }: { size?: number }) {
+  const squares = [0, 1, 2, 3].flatMap((x) => [0, 1, 2].flatMap((y) => ((x + y) % 2 ? [] : [[x, y]])));
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+      <rect x="8" y="5" width="6" height="55" rx="3" fill="#C98A4B" />
+      <rect x="14" y="9" width="44" height="33" rx="2" fill="#fff" />
+      {squares.map(([x, y]) => <rect key={`${x}${y}`} x={14 + x * 11} y={9 + y * 11} width="11" height="11" fill="#1B2430" />)}
+    </svg>
+  );
+}
+
+/** Past tournaments. */
+export const CupIcon = ({ size = 28 }: { size?: number }) => <Glyph name="trophy" fill="#FFD23D" size={size} />;
+
 export function HelmetIcon({ size = 28 }: { size?: number }) {
   return (
     <Glyph name="helmet" fill="#FF8A1F" size={size}>

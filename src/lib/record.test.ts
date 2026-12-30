@@ -19,6 +19,7 @@ function night(event = {}) {
     ] },
     heat: { findMany: async () => [race("sd", 1, ["g", "h"], { suddenDeath: true, through: 1 })] },
     timeTrial: { findMany: async () => [{ racerId: "e", ms: 90000 }, { racerId: "f", ms: 80000 }, { racerId: "g", ms: 85000 }] },
+    ledgerEntry: { aggregate: async () => ({ _sum: { amountCents: 12345 } }) },
     racerListEntry: { findMany: async () => [..."abcdefgh"].map((id) => ({ id, name: `Racer ${id}` })) },
     ...Object.fromEntries(["pastResult", "pastTournament", "pastYear", "pastRacer", "pastRace", "pastFinish"].map((n) => [n, table(n)])),
   };
@@ -33,6 +34,7 @@ describe("putting a tournament on the record", () => {
     expect(saved.pastResult.map((r) => r.racerId).join("")).toBe("badcfgeh"); // final, then time trial, then sudden death
     expect(saved.pastRace.map((r) => [r.round, r.label])).toEqual([["SUDDEN_DEATH", "Sudden death"], ["SF", "SF A"], ["SF", "SF B"], ["FINAL", "Final"]]);
     expect(saved.pastFinish.filter((f) => f.through).map((f) => f.id)).toEqual(["2026-sd-g", "2026-sa-a", "2026-sa-b", "2026-sb-c", "2026-sb-d"]);
+    expect(saved.pastTournament[0]).toEqual({ year: 2026, racers: 8, raisedCents: 12345 });
     expect(saved.pastRacer.find((r) => r.racerId === "a").name).toBe("Racer A"); // as spelled in earlier years
     expect(saved.pastRacer.find((r) => r.racerId === "f")).toMatchObject({ place: 5, trialText: "1:20.000" });
   });

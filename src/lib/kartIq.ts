@@ -59,6 +59,12 @@ export function kartIq(scores: (number | null)[]): number | null {
   return weight ? sum / weight : null;
 }
 
+/** Their best place in any year, the newest if they've matched it. Null if they've never raced. */
+export function bestResult(results: { year: number; place: number | null }[]) {
+  const raced = results.flatMap(({ year, place }) => (place ? [{ year, place }] : []));
+  return raced.sort((a, b) => a.place - b.place || b.year - a.year)[0] ?? null;
+}
+
 /** Where someone with no past results starts, for the odds. */
 export const NEW_KART_IQ = 40;
 export const MAX_KART_IQ = 100;

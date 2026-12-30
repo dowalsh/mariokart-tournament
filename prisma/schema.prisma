@@ -213,6 +213,7 @@ model PastTournament {
   year      Int     @id
   racers    Int     // how many raced
   estimated Boolean @default(false) // the total comes from last place and everyone tied there
+  raisedCents Int?  // for charity; null = not known
 }
 
 model PastResult {

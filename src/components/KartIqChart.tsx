@@ -29,7 +29,7 @@ export function KartIqChart({ points, results }: { points: IqPoint[]; results?: 
           if (!r) return null;
           return r.place ? (
             <g key={i}>
-              <text x={x(i)} y="15" textAnchor="middle" className={`font-display text-[15px] ${r.place === 1 ? "fill-gold" : "fill-ink"}`}>{ordinal(r.place)}</text>
+              <text x={x(i)} y="15" textAnchor="middle" className={`font-display text-[15px] ${r.place === 1 ? "fill-medal" : "fill-ink"}`}>{ordinal(r.place)}</text>
               <text x={x(i)} y="28" textAnchor="middle" className="fill-muted text-[10px]">of {r.racers}</text>
             </g>
           ) : (

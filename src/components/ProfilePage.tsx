@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useBoard, useMe, useRacers } from "@/lib/client";
 import { LinkBtn, Loading } from "./Btn";
+import { usePostSeason } from "./Mode";
 import { racedThisYear } from "./RacerProgress";
 import { Experience, RacerStats } from "./RacerProfile";
 import { BalanceHistory } from "./admin/BalanceHistory";
@@ -13,6 +14,7 @@ import { Avatar, Empty } from "./ui";
 /** Anyone's profile, by racer or by account. Only admins see balances on it. */
 export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: string }) {
   const router = useRouter();
+  const post = usePostSeason();
   const { data: racers } = useRacers();
   const { data: board } = useBoard();
   const { data: admin } = useAdminData();
@@ -33,7 +35,7 @@ export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: st
       ) : (
         <>
           <div className="flex items-center gap-3.5 p-4">
-            <span className={racer && !racer.racing && !racedThisYear(board, racer.id) ? "shrink-0 rounded-2xl border-2 border-dashed border-muted p-1 [&>*]:opacity-45" : "shrink-0"}><Avatar user={person} size={72} /></span>
+            <span className={!post && racer && !racer.racing && !racedThisYear(board, racer.id) ? "shrink-0 rounded-2xl border-2 border-dashed border-muted p-1 [&>*]:opacity-45" : "shrink-0"}><Avatar user={person} size={72} /></span>
             <div className="min-w-0">
               <h1 className="hud-title break-words text-[26px] leading-tight">{person.name.toUpperCase()}</h1>
               {racer ? <Experience racer={racer} /> : <p className="mt-1.5 text-sm text-muted">Here for the betting</p>}
