@@ -6,45 +6,48 @@ import { iqLines, spread } from "@/lib/iqLines";
 import { racerColor } from "@/lib/racerColors";
 import type { PastFact } from "@/lib/pastFacts";
 import type { RacerRow } from "@/lib/racers";
-import type { PublicState } from "@/lib/state";
 import { Btn, Loading } from "./Btn";
 import { Avatar, Empty, Sheet } from "./ui";
 
-type Heat = PublicState["heats"][number];
+type Race = { label: string; racers: { id: string }[] };
+/** Whoever is in the race, by racer id. Someone who was never put on the racers list has another id, and so nothing on record. */
+type Person = { id: string; name: string; photo: string | null };
 
 /** Race names are yellow on pink. Anything that's analysis is luminous green. */
 const GREEN = "text-go [text-shadow:0_0_14px_rgb(61_255_160/0.55)]";
 const heading = `mb-2 text-xs font-extrabold tracking-[0.14em] ${GREEN}`;
 
-/** Under a heat's racers: how they've got on against each other, where they finished each year, and their Kart IQ over time. */
-export function MatchupAnalysis({ heat, board }: { heat: Heat; board: PublicState }) {
+/**
+ * For any race, this year's or an old one: how its racers have got on against each other, where they finished each
+ * year, and their Kart IQ over time. Always everything on record, so an old race shows what came after it too.
+ */
+export function MatchupAnalysis({ race, racers, className = "" }: { race: Race; racers: Person[]; className?: string }) {
   const [open, setOpen] = useState(false);
-  const racer = (id: string) => board.racers.find((r) => r.id === id);
-  const people = heat.racers.flatMap((r) => racer(r.id) ?? []);
+  const people = race.racers.flatMap((r) => racers.find((p) => p.id === r.id) ?? []);
   return (
     <>
-      <Btn type="button" className="flex h-8 shrink-0 items-center gap-1 px-2 text-xs font-bold text-go" onClick={() => setOpen(true)}>🔎 Matchup Analysis</Btn>
+      <Btn type="button" className={`flex h-8 shrink-0 items-center gap-1 px-2 text-xs font-bold text-go ${className}`} onClick={() => setOpen(true)}>🔎 Matchup Analysis</Btn>
       {open && (
         <Sheet
           open
           onClose={() => setOpen(false)}
-          title={`${heat.label}: Matchup Analysis`}
+          title={`${race.label}: Matchup Analysis`}
           head={
             <>
               <h2 className="mt-3 flex flex-wrap items-baseline gap-x-3">
-                <span className="hud-title text-2xl">{heat.label.toUpperCase()}</span>
+                <span className="hud-title text-2xl">{race.label.toUpperCase()}</span>
                 <span className={`font-display text-xl ${GREEN}`}>Matchup Analysis</span>
               </h2>
               {/* Stays in view, so the colours never need a reminder further down. */}
               <ul aria-label="Racer colours" className="mt-2.5 grid auto-cols-fr grid-flow-col gap-1.5">
                 {people.map((p) => (
-                  <li key={p.id} className="truncate rounded-md px-1 py-1 text-center text-xs font-extrabold text-bg" style={{ background: racerColor(heat, p.id) }}>{firstName(p, people)}</li>
+                  <li key={p.id} className="truncate rounded-md px-1 py-1 text-center text-xs font-extrabold text-bg" style={{ background: racerColor(race, p.id) }}>{firstName(p, people)}</li>
                 ))}
               </ul>
             </>
           }
         >
-          <Data heat={heat} board={board} />
+          <Data race={race} people={people} />
         </Sheet>
       )}
     </>
@@ -57,8 +60,8 @@ function firstName(racer: { id: string; name: string }, race: { id: string; name
   return race.some((r) => r.id !== racer.id && first(r.name) === first(racer.name)) ? racer.name : first(racer.name);
 }
 
-function Data({ heat, board }: { heat: Heat; board: PublicState }) {
-  const ids = heat.racers.map((r) => r.id);
+function Data({ race, people }: { race: Race; people: Person[] }) {
+  const ids = race.racers.map((r) => r.id);
   const { data: profiles } = useRacers();
   const { data: facts, error } = usePastFacts(ids);
   const matchups = facts?.filter((f) => f.racerIds.length === 2);
@@ -66,35 +69,35 @@ function Data({ heat, board }: { heat: Heat; board: PublicState }) {
     <>
       <h3 className={heading}>MATCHUP HISTORY</h3>
       {matchups?.length ? (
-        <ul className="flex flex-col gap-1.5">{matchups.map((f) => <Matchup key={f.id} fact={f} heat={heat} board={board} />)}</ul>
+        <ul className="flex flex-col gap-1.5">{matchups.map((f) => <Matchup key={f.id} fact={f} race={race} people={people} />)}</ul>
       ) : matchups ? (
-        <p className="text-sm text-muted">Nothing on record between these racers.</p>
+        <p className="text-sm text-muted">No knockouts or finals on record between these racers.</p>
       ) : error ? (
         <p className="text-sm text-muted">Couldn&apos;t load the matchups. Try again in a minute.</p>
       ) : <Loading />}
       <div className="mt-6">
-        {profiles ? <ByYear heat={heat} racers={ids.flatMap((id) => profiles.find((p) => p.id === id) ?? [])} /> : <Loading />}
+        {profiles ? <ByYear race={race} racers={ids.flatMap((id) => profiles.find((p) => p.id === id) ?? [])} /> : <Loading />}
       </div>
     </>
   );
 }
 
-function Matchup({ fact, heat, board }: { fact: PastFact; heat: Heat; board: PublicState }) {
-  const racer = (id: string) => board.racers.find((r) => r.id === id);
+function Matchup({ fact, race, people }: { fact: PastFact; race: Race; people: Person[] }) {
+  const racer = (id: string) => people.find((r) => r.id === id);
   return (
     <li className="flex items-center gap-3 rounded-xl bg-card px-2.5 py-2 text-sm font-bold leading-snug">
       <span aria-hidden className="flex shrink-0 items-center gap-1.5">
         {fact.racerIds.map((id, k) => (
           <Fragment key={id}>
             {k > 0 && <span className="font-display text-xs text-muted">V</span>}
-            <Avatar user={racer(id)} size={36} color={racerColor(heat, id)} />
+            <Avatar user={racer(id)} size={36} color={racerColor(race, id)} />
           </Fragment>
         ))}
       </span>
       <span className="min-w-0 flex-1">
         {fact.text.split(/(\{\d\})/).map((part, k) => {
           const id = fact.racerIds[Number(/^\{(\d)\}$/.exec(part)?.[1])];
-          return id ? <span key={k} style={{ color: racerColor(heat, id) }}>{racer(id)?.name}</span> : part;
+          return id ? <span key={k} style={{ color: racerColor(race, id) }}>{racer(id)?.name}</span> : part;
         })}
       </span>
       {/* Some facts already say when. */}
@@ -106,12 +109,12 @@ function Matchup({ fact, heat, board }: { fact: PastFact; heat: Heat; board: Pub
 const W = 340, H = 180, TOP = 14, BOTTOM = 14;
 
 /** Finishing places and, under them, Kart IQ on a 0 to 100 scale. Both share one set of years, so each year reads straight down. */
-function ByYear({ heat, racers }: { heat: Heat; racers: RacerRow[] }) {
+function ByYear({ race, racers }: { race: Race; racers: RacerRow[] }) {
   const { axis, lines } = iqLines(racers);
   if (!lines.length) return <Empty>Nobody here has raced before.</Empty>;
   const all = racers.find((r) => r.results.length)!.results; // everyone with a past has every year, newest first
   // "Now" is only there if an admin has set someone's Kart IQ since the last tournament.
-  const cols: (number | null)[] = [...all.slice(0, 5).map((r) => r.year).reverse(), ...(axis.includes(null) ? [null] : [])];
+  const cols: (number | null)[] = [...all.slice(0, 6).map((r) => r.year).reverse(), ...(axis.includes(null) ? [null] : [])];
   const x = (year: number | null) => ((cols.indexOf(year) + 0.5) / cols.length) * W;
   const y = (iq: number) => TOP + (1 - iq / 100) * (H - TOP - BOTTOM);
   const shown = lines.map((l) => ({ ...l, points: l.points.filter((p) => cols.includes(p.year)) }));
@@ -136,7 +139,7 @@ function ByYear({ heat, racers }: { heat: Heat; racers: RacerRow[] }) {
             <li key={year ?? "now"} className="flex min-w-0 flex-col gap-1 px-0.5">
               {year && <span className="text-center text-[10px] leading-none text-muted">of {all.find((r) => r.year === year)?.racers}</span>}
               {placed.map(({ r, place }) => (
-                <span key={r.id} className="rounded-md py-1 text-center font-display text-[15px] leading-tight text-bg" style={{ background: racerColor(heat, r.id) }}>
+                <span key={r.id} className="rounded-md py-1 text-center font-display text-[15px] leading-tight text-bg" style={{ background: racerColor(race, r.id) }}>
                   <span className="sr-only">{r.name} </span>{ordinal(place)}
                 </span>
               ))}
@@ -153,7 +156,7 @@ function ByYear({ heat, racers }: { heat: Heat; racers: RacerRow[] }) {
           </g>
         ))}
         {shown.map((l, i) => {
-          const color = racerColor(heat, l.id);
+          const color = racerColor(race, l.id);
           return (
             <g key={l.id} stroke={color}>
               {l.points.slice(1).map((p, k) => (

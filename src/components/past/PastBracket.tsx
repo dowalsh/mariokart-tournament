@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ordinal } from "@/lib/format";
 import type { Past, PastFinishView, PastRacerView, PastRaceView } from "@/lib/past";
+import { MatchupAnalysis } from "../MatchupAnalysis";
 import { CONFIDENCE, pastLayout, type Column, type Confidence, type Tone } from "@/lib/pastLayouts";
 
 // The shared pieces of every past bracket. Which columns a year has is in lib/pastLayouts.ts.
@@ -41,7 +42,14 @@ function Row({ target, onContest, faded, className = "", children }: { target: T
   );
 }
 
-function RaceCard({ race, racers, seeding, onContest }: { race: PastRaceView; racers: Map<string, PastRacerView>; seeding?: boolean; onContest: Contest }) {
+/** Tapping a racer or the race's name is for contesting it, so this has its own button. Not for a race with nobody to compare. */
+function Matchup({ race, racers, year }: { race: PastRaceView; racers: Map<string, PastRacerView>; year: number }) {
+  const people = race.finishes.map((f) => { const r = racers.get(f.racerId)!; return { id: r.racerId ?? r.id, name: r.name, photo: r.photo, listed: !!r.racerId }; });
+  if (people.filter((p) => p.listed).length < 2) return null;
+  return <MatchupAnalysis race={{ label: `${year} ${race.label}`, racers: people }} racers={people} className="mt-0.5 w-full justify-center border-t border-line pt-1" />;
+}
+
+function RaceCard({ year, race, racers, seeding, onContest }: { year: number; race: PastRaceView; racers: Map<string, PastRacerView>; seeding?: boolean; onContest: Contest }) {
   const final = race.round === "FINAL";
   return (
     <div className={`min-w-0 rounded-xl border-2 bg-card p-1.5 ${final ? "border-gold" : "border-line"}`}>
@@ -49,6 +57,7 @@ function RaceCard({ race, racers, seeding, onContest }: { race: PastRaceView; ra
       <ol>
         {race.finishes.map((f) => <li key={f.id}><Finish f={f} race={race} racer={racers.get(f.racerId)!} final={final} seeding={seeding} onContest={onContest} /></li>)}
       </ol>
+      <Matchup race={race} racers={racers} year={year} />
     </div>
   );
 }
@@ -107,7 +116,7 @@ function ColumnBody({ col, past, racers, onContest }: { col: Column; past: Past;
     <>
       {winner && <Champion name={winner.name} />}
       <div className={`grid gap-2.5 ${races.length > 2 ? "grid-cols-2" : ""} ${col.wide ? "" : "lg:grid-cols-1"}`}>
-        {races.map((r) => <RaceCard key={r.id} race={r} racers={racers} seeding={col.seeding} onContest={onContest} />)}
+        {races.map((r) => <RaceCard key={r.id} year={past.year} race={r} racers={racers} seeding={col.seeding} onContest={onContest} />)}
       </div>
     </>
   );

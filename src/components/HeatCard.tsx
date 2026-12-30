@@ -132,7 +132,10 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
       </div>
       )}
       {showResult && heat.result ? (
-        <ResultView heat={heat} board={board} />
+        <>
+          <ResultView heat={heat} board={board} />
+          <div className="flex justify-end px-2 pt-1"><MatchupAnalysis race={heat} racers={board.racers} /></div>
+        </>
       ) : (
         <>
           {heat.suddenDeath && <p className="px-4 pb-2 text-sm font-bold text-orange">{through === 1 ? "The winner goes" : "The top 2 go"} into Round 1. Everyone else is out.</p>}
@@ -194,7 +197,7 @@ export function HeatCard({ heat, board, me, bare }: { heat: HeatView; board: Pub
               {/* The padding only makes it easier to tap: all 4 racers have to fit on screen. */}
               {!heat.noBets && <Btn type="button" className="-mb-3 pb-3 pr-3 font-bold text-cyan underline" onClick={() => setOddsInfo(true)}>How the odds work</Btn>}
             </div>
-            <MatchupAnalysis heat={heat} board={board} />
+            <MatchupAnalysis race={heat} racers={board.racers} />
           </div>
           {oddsInfo && (
             <Sheet open onClose={() => setOddsInfo(false)} title="How the odds work">

@@ -5,6 +5,7 @@ import { prisma } from "./db";
 import { ActionError } from "./engine";
 import { ordinal } from "./format";
 import { sameName } from "./names";
+import { photoUrl } from "./state";
 import { shownNames, tidyName } from "./shownName";
 
 export type Past = NonNullable<Awaited<ReturnType<typeof getPast>>>;
@@ -25,7 +26,7 @@ async function pastNamer() {
     return names.racer({ name: p.name, pretend: false }, u?.status === "APPROVED" ? u : null);
   };
 }
-const WITH_ACCOUNT = { racer: { select: { user: { select: { status: true, chosenName: true } } } } } as const;
+const WITH_ACCOUNT = { racer: { select: { user: { select: { id: true, status: true, chosenName: true, photoVersion: true } } } } } as const;
 
 /** One year, or the newest. Null if there's nothing to show. */
 export async function getPast(wanted?: number) {
@@ -49,7 +50,7 @@ export async function getPast(wanted?: number) {
     year,
     summary: y.summary,
     racers: y.racers.map((r) => ({
-      id: r.id, name: name(r), place: r.place, joint: count.get(r.place)! > 1, confidence: r.confidence, source: r.source, league: r.league,
+      id: r.id, name: name(r), racerId: r.racerId, photo: r.racer?.user?.status === "APPROVED" ? photoUrl(r.racer.user) : null, place: r.place, joint: count.get(r.place)! > 1, confidence: r.confidence, source: r.source, league: r.league,
       trial: r.trialMs === null ? null : { ms: r.trialMs, text: r.trialText!, confidence: r.trialConfidence! },
     })),
     races: y.races.map((r) => ({

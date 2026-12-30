@@ -3,6 +3,8 @@
 **Status: draft 2.** Dylan answered the five questions on 30/12/2026 (section 9). The mode switch (section 2) and the quiet screens (section 7, rule 1) went live on 30/12/2026, with the new Kart IQ rule. The rest isn't built.
 Last updated: 30/12/2026.
 
+**Change of direction, Dylan, 30/12/2026:** post-season should be less about MK26 and more a general home for every MK tournament: dig into previous years and racers, with a stronger switch between the two modes. Where the sections below put MK26 first, this wins. The new layout (tabs, front page, records, racer v racer) is with Dylan to decide.
+
 ## 1. Goal
 
 From now until the next tournament (December 2027), the app is a results site you can poke around in. It answers, in this order:
@@ -110,7 +112,7 @@ Today the button disappears once a race has a result. That's the only reason it'
 
 Edge cases:
 - **A past racer who isn't on the racers list:** shown by name, with "No other results on record".
-- **Nobody has met before or since:** "Nothing on record between these racers", as now.
+- **Nobody has met before or since:** "No knockouts or finals on record between these racers".
 - **A guessed result** never decides who beat who, as now.
 
 ## 6. MK26 is part of the record
