@@ -11,57 +11,60 @@ export function PostHome() {
   const { data: racers } = useRacers();
   if (!years) return error ? <div className="p-4"><Empty>Couldn&apos;t load the tournaments. Try again in a minute.</Empty></div> : <Loading />;
   const raced = racers?.filter((r) => r.appearances) ?? [];
-  const faces = raced.filter((r) => r.photo).sort((a, b) => (b.kartIqExact ?? 0) - (a.kartIqExact ?? 0)).slice(0, 7);
+  const faces = raced.filter((r) => r.photo).sort((a, b) => (b.kartIqExact ?? 0) - (a.kartIqExact ?? 0)).slice(0, 8);
   const known = years.filter((y) => y.raisedCents !== null);
   const span = years.length > 1 ? `${years[years.length - 1].year} to ${years[0].year}` : years[0]?.year;
+  // Sized so all three sections fit on a normal phone, with the browser's own bars showing.
   return (
-    <div className="flex flex-col gap-4 px-4 pt-6">
-      <div className="pb-1 text-center">
-        <h1 className="hud-title text-[min(36px,9.4vw)] leading-tight">THE MARIO KART TOURNAMENT</h1>
-        <p className="mt-2 text-sm font-bold text-muted">{years.length} tournaments{raced.length > 0 && ` · ${raced.length} racers`} · {span}</p>
+    <div className="flex flex-col gap-2.5 px-4 pt-3">
+      <div className="text-center">
+        <h1 className="hud-title whitespace-nowrap text-[min(23px,5.3vw)] leading-tight">THE MARIO KART TOURNAMENT</h1>
+        <p className="mt-1 text-xs font-bold text-muted">{years.length} tournaments{raced.length > 0 && ` · ${raced.length} racers`} · {span}</p>
       </div>
 
-      <section className="rounded-2xl border border-line bg-card p-4">
+      {known.length > 0 && (
+        <section className="rounded-2xl bg-pink px-4 py-2.5 text-bg">
+          <h2 className="text-[11px] font-extrabold tracking-[0.12em]">RAISED FOR CHARITY TO DATE</h2>
+          <div className="flex items-end justify-between gap-3">
+            <p className="font-display text-[28px] leading-tight">{euro(known.reduce((s, y) => s + y.raisedCents!, 0), { whole: true })}</p>
+            {known.length > 1 && (
+              <ul className="flex gap-2.5 pb-1 text-right text-[11px] font-bold leading-tight">
+                {known.slice(0, 3).map((y) => <li key={y.year}><span className="block">{y.year}</span>{euro(y.raisedCents!, { whole: true })}</li>)}
+              </ul>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="rounded-2xl border border-line bg-card px-4 py-3">
         <Go href="/past" title="View past results" sub="Every bracket, place and time trial" />
-        <ul className="mt-3 grid grid-cols-2 gap-2">
+        <ul className="mt-2 grid grid-cols-3 gap-1.5">
           {years.map((y) => (
             <li key={y.year}>
-              <Link href={`/past?year=${y.year}`} className="flex h-full flex-col rounded-xl bg-panel px-3 py-2 active:scale-[0.98]">
-                <span className="font-display text-lg text-gold">{y.year}</span>
-                <span className="truncate text-sm font-bold">{y.champion && <><span aria-hidden>🏆 </span><span className="sr-only">Won by </span>{y.champion}</>}</span>
+              <Link href={`/past?year=${y.year}`} className="flex h-full flex-col rounded-xl bg-panel px-2.5 py-1.5 leading-tight active:scale-[0.98]">
+                <span className="font-display text-base leading-tight text-gold">{y.year}</span>
+                <span className="truncate text-xs font-bold">{y.champion && <><span aria-hidden>🏆 </span><span className="sr-only">Won by </span>{y.champion}</>}</span>
               </Link>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-4">
+      <section className="rounded-2xl border border-line bg-card px-4 py-3">
         <Go href="/racers" title="View racer profiles" sub="Places, Kart IQ, badges and every race" />
-        {faces.length > 0 && <div aria-hidden className="mt-3 flex gap-1.5 overflow-hidden">{faces.map((r) => <Avatar key={r.id} user={r} size={42} />)}</div>}
-        <div className="mt-3 border-t border-line pt-3"><Go href="/racers?compare=1" title="Compare racers" sub="Who has the better of who?" small /></div>
+        {faces.length > 0 && <div aria-hidden className="mt-2 flex gap-1.5 overflow-hidden">{faces.map((r) => <Avatar key={r.id} user={r} size={36} />)}</div>}
+        <Link href="/racers?compare=1" className="mt-2.5 flex items-center justify-between border-t border-line pt-2.5 font-display text-base">Compare racers <span aria-hidden className="font-sans text-xl font-extrabold leading-none text-gold">›</span></Link>
       </section>
-
-      {known.length > 0 && (
-        <section className="rounded-2xl bg-pink p-4 text-bg">
-          <h2 className="text-xs font-extrabold tracking-[0.12em]">RAISED FOR CHARITY TO DATE</h2>
-          <p className="font-display text-4xl">{euro(known.reduce((s, y) => s + y.raisedCents!, 0), { whole: true })}</p>
-          {known.length > 1 && (
-            <ul className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1 text-sm font-bold">
-              {known.map((y) => <li key={y.year} className="flex flex-col"><span className="text-xs">{y.year}</span><span className="tabular-nums">{euro(y.raisedCents!, { whole: true })}</span></li>)}
-            </ul>
-          )}
-        </section>
-      )}
     </div>
   );
 }
 
-function Go({ href, title, sub, small }: { href: string; title: string; sub: string; small?: boolean }) {
+function Go({ href, title, sub }: { href: string; title: string; sub: string }) {
   return (
     <Link href={href} className="flex items-center justify-between gap-3">
       <span>
-        <span className={`block font-display ${small ? "text-base" : "text-xl"}`}>{title}</span>
-        <span className="block text-sm text-muted">{sub}</span>
+        <span className="block font-display text-lg leading-tight">{title}</span>
+        <span className="block text-[13px] text-muted">{sub}</span>
       </span>
       <span aria-hidden className="text-2xl font-extrabold text-gold">›</span>
     </Link>
