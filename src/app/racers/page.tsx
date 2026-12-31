@@ -22,11 +22,19 @@ export default function RacersPage() {
   const post = usePostSeason();
   const [picked, setSort] = useState<RacerSort | null>(null);
   const sort = picked ?? (post ? "kartIq" : "lastYear");
-  // Racers ticked for comparing, or null when not comparing. The front page links here with it on.
+  // Racers ticked for comparing, or null when not comparing. The front page links here with it on (?compare=1),
+  // and a profile with that racer already ticked (?compare=<their id>).
   const [ticks, setTicked] = useState<string[] | null>(null);
   const ticked = post ? ticks : null;
   const [comparing, setComparing] = useState(false);
-  useEffect(() => { if (new URLSearchParams(window.location.search).has("compare")) setTicked([]); }, []);
+  useEffect(() => {
+    const who = new URLSearchParams(window.location.search).get("compare");
+    if (who !== null) setTicked(who && who !== "1" ? [who] : []);
+  }, []);
+  const toggleCompare = () => {
+    if (ticks) window.history.replaceState(null, "", "/racers"); // so coming back here doesn't start it again
+    setTicked(ticks ? null : []);
+  };
   const tick = (id: string) => setTicked((t) => t && (t.includes(id) ? t.filter((x) => x !== id) : t.length < COMPARE_MAX ? [...t, id] : t));
   const { admin } = useStaff();
   const { data: board } = useBoard();
@@ -38,6 +46,7 @@ export default function RacersPage() {
   const [search, setSearch] = useState("");
   const data = everyone;
   if (!data || !board) return <Shell><Loading /></Shell>;
+  const only = ticked?.length === 1 && data.find((r) => r.id === ticked[0]);
   const COLS = post ? POST_COLS : SEASON_COLS;
   const field = post ? data.filter((r) => (!racedLast || r.lastYear !== null) && (!regulars || r.appearances >= 2)) : show === "all" ? data : data.filter((r) => r.racing && (show === "racing" || !isOut(board, r.id)));
   const ranks = sort === "kartIq" ? kartIqRanks(field) : null; // of everyone listed, so searching doesn't renumber
@@ -58,13 +67,13 @@ export default function RacersPage() {
       <div className="px-4 pt-3">
         <div className="mb-2 flex gap-2">
           <input type="search" aria-label="Search racers" className="input min-w-0" placeholder="Search racers" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} />
-          {post && <Btn className={`${ticked ? "btn-ghost" : "btn-go"} !h-[52px] shrink-0 whitespace-nowrap text-sm`} onClick={() => setTicked(ticked ? null : [])}>{ticked ? "Cancel" : "Compare racers"}</Btn>}
+          {post && <Btn className={`${ticked ? "btn-ghost" : "btn-go"} !h-[52px] shrink-0 whitespace-nowrap text-sm`} onClick={toggleCompare}>{ticked ? "Cancel" : "Compare racers"}</Btn>}
         </div>
         <div className="flex flex-wrap gap-2">
           {!post && <>{pill("racing", "Racing this year")}{pill("in", "Still in")}</>}
           {post && <><Pill on={racedLast} onClick={() => setRacedLast(!racedLast)}>Raced last year</Pill><Pill on={regulars} onClick={() => setRegulars(!regulars)}>2+ appearances</Pill></>}
         </div>
-        {ticked && <p className="pt-2 text-sm font-bold text-cyan">Tap 2 to {COMPARE_MAX} racers to compare.</p>}
+        {ticked && <p className="pt-2 text-sm font-bold text-cyan">{only ? `Who do you want to compare ${only.name.replace(/\.$/, "")} with? Tap up to ${COMPARE_MAX - 1}.` : `Tap 2 to ${COMPARE_MAX} racers to compare.`}</p>}
         <div className={`${COLS} mt-1 border-b border-line text-[11px] font-extrabold tracking-[0.06em] text-muted`}>
           {heading("name", "Racer", "justify-start")}
           {post && heading("appearances", "MKs", "justify-center", "appearances")}

@@ -58,6 +58,7 @@ export function ProfilePage({ racerId, userId }: { racerId?: string; userId?: st
               <LinkBtn href={`/join?racer=${racer.id}`} className="btn-gold w-full">Claim this profile and join</LinkBtn>
             </div>
           )}
+          {post && racer && <div className="px-4 pb-5"><LinkBtn href={`/racers?compare=${racer.id}`} className="btn-go w-full md:w-auto">Compare with another racer</LinkBtn></div>}
           {racer && <RacerStats racer={racer} />}
         </>
       )}
