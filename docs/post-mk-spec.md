@@ -183,7 +183,7 @@ What was agreed and built, all of it only when the mode is post-season. Race sea
 
 - Tabs: Home, Years, Racers, Me. Same purple and gold as race season (Dylan tried a separate look and preferred this).
 - Home: View past results, View racer profiles, Compare racers, and what each tournament raised for charity.
-- Racers: everyone, with appearances and level badge, last year and Kart IQ. Filters: Raced last year, 2+ appearances. The green "Compare racers" button takes 2 people.
+- Racers: everyone, with appearances and level badge, last year and Kart IQ. Filters: Raced last year, 2+ appearances. The green "Compare racers" button takes 2 to 4 people. The whole row opens a profile.
 - Profiles: best finish and every race they've been in.
 - Bets, betting leaderboard and comments are behind a button on the newest year.
 - On a laptop or tablet the tabs move into the top bar and Home and profiles use two columns. The bar says "The MK Tournament".
@@ -193,6 +193,6 @@ What was agreed and built, all of it only when the mode is post-season. Race sea
 - Years: tapping a racer opens their profile. Results can no longer be contested, except a race with asterisks in it, which has a small flag by its title.
 - Places: how far they got, then place in their last race, then time trial. `scripts/rerank-past.ts` checks every year against that.
 
-- Racer profiles: "Compare with another racer" goes to the Racers list with that racer already picked. Comparing is two racers: two empty spots at the top of the list that they pop into (31/12/2026).
+- Racer profiles: "Compare with another racer" goes to the Racers list with that racer already picked. Comparing starts with two empty spots at the top of the list that racers pop into; once both are full a small + makes room for a third and fourth, always in one row (31/12/2026).
 
 Still to do: a proper archive of the finished tournament with "Start the next tournament", and no full names in `/api/racers`.

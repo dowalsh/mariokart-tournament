@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Btn, Loading } from "@/components/Btn";
 import { AddRacer } from "@/components/admin/People";
-import { Compare, CompareSpots } from "@/components/Compare";
+import { Compare, COMPARE_MAX, CompareSpots } from "@/components/Compare";
 import { KartIqDial, LevelIcon } from "@/components/Icons";
 import { usePostSeason } from "@/components/Mode";
 import { Shell } from "@/components/Shell";
@@ -23,7 +23,7 @@ export default function RacersPage() {
   const post = usePostSeason();
   const [picked, setSort] = useState<RacerSort | null>(null);
   const sort = picked ?? (post ? "kartIq" : "lastYear");
-  // The two spots for comparing (null = empty), or null when not comparing. The front page links here with it on (?compare=1),
+  // The spots for comparing: two (null = empty), growing to four as more are picked. Or null when not comparing. The front page links here with it on (?compare=1),
   // and a profile with that racer already in the first (?compare=<their id>).
   const [spots, setSpots] = useState<(string | null)[] | null>(null);
   const [comparing, setComparing] = useState(false);
@@ -43,15 +43,17 @@ export default function RacersPage() {
   const [racedLast, setRacedLast] = useState(false);
   const [regulars, setRegulars] = useState(false);
   const [search, setSearch] = useState("");
+  const searchBox = useRef<HTMLInputElement>(null);
   const data = everyone;
   if (!data || !board) return <Shell><Loading /></Shell>;
   const inSpots = post && spots ? spots.map((id) => data.find((r) => r.id === id) ?? null) : null;
   const ticked = inSpots?.flatMap((r) => r ?? []) ?? null;
-  const fill = (at: number, id: string | null) => setSpots(inSpots!.map((r, i) => (i === at ? id : r?.id ?? null)));
+  const ids = inSpots?.map((r) => r?.id ?? null) ?? [];
+  const empty = (at: number) => setSpots(ids.length > 2 ? ids.filter((_, i) => i !== at) : ids.map((id, i) => (i === at ? null : id)));
   const tick = (id: string) => {
-    const at = inSpots!.findIndex((r) => r?.id === id);
-    if (at >= 0) fill(at, null);
-    else if (inSpots!.includes(null)) fill(inSpots!.indexOf(null), id);
+    if (ids.includes(id)) empty(ids.indexOf(id));
+    else if (ids.includes(null)) setSpots(ids.map((x, i) => (i === ids.indexOf(null) ? id : x)));
+    else if (ids.length < COMPARE_MAX) setSpots([...ids, id]);
   };
   const COLS = post ? POST_COLS : SEASON_COLS;
   const field = post ? data.filter((r) => (!racedLast || r.lastYear !== null) && (!regulars || r.appearances >= 2)) : show === "all" ? data : data.filter((r) => r.racing && (show === "racing" || !isOut(board, r.id)));
@@ -72,7 +74,7 @@ export default function RacersPage() {
       {admin && !post && <StaffBox role="ADMIN" title="Add a racer" fold className="mx-4 mt-3"><AddRacer /></StaffBox>}
       <div className="px-4 pt-3">
         <div className="mb-2 flex gap-2">
-          <input type="search" aria-label="Search racers" className="input min-w-0" placeholder="Search racers" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input ref={searchBox} type="search" aria-label="Search racers" className="input min-w-0" placeholder="Search racers" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} />
           {post && <Btn className={`${ticked ? "btn-ghost" : "btn-go"} !h-[52px] shrink-0 whitespace-nowrap text-sm`} onClick={toggleCompare}>{ticked ? "Cancel" : "Compare racers"}</Btn>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -80,7 +82,7 @@ export default function RacersPage() {
           {post && <><Pill on={racedLast} onClick={() => setRacedLast(!racedLast)}>Raced last year</Pill><Pill on={regulars} onClick={() => setRegulars(!regulars)}>2+ appearances</Pill></>}
         </div>
         {/* Stays in view under the top bar (h-12, md:h-16) while they scroll for the next one. */}
-        {inSpots && <div className="sticky top-12 z-20 -mx-4 mt-1 bg-bg px-4 py-2 md:top-16"><CompareSpots spots={inSpots} onEmpty={(at) => fill(at, null)} /></div>}
+        {inSpots && <div className="sticky top-12 z-20 -mx-4 mt-1 bg-bg px-4 py-2 md:top-16"><CompareSpots spots={inSpots} onEmpty={empty} onMore={() => searchBox.current?.focus()} /></div>}
         <div className={`${COLS} mt-1 border-b border-line text-[11px] font-extrabold tracking-[0.06em] text-muted`}>
           {heading("name", "Racer", "justify-start")}
           {post && heading("appearances", "MKs", "justify-center", "appearances")}
@@ -91,7 +93,7 @@ export default function RacersPage() {
         <ul>
           {rows.map((r) => (
             <li key={r.id} className={`${COLS} border-b py-2.5 ${post || r.racing || ticked ? "border-line" : "border-dashed border-line2 opacity-45"} ${ticked?.includes(r) ? "rounded-xl bg-cardhi" : ""} relative`}>
-                {ticked && <button type="button" aria-pressed={ticked.includes(r)} aria-label={`Compare ${r.name}`} disabled={!ticked.includes(r) && ticked.length === 2} onClick={() => tick(r.id)} className={`absolute inset-0 z-10 rounded-xl ${ticked.includes(r) ? "ring-2 ring-inset ring-cyan" : ""}`} />}
+                {ticked && <button type="button" aria-pressed={ticked.includes(r)} aria-label={`Compare ${r.name}`} disabled={!ticked.includes(r) && ticked.length === COMPARE_MAX} onClick={() => tick(r.id)} className={`absolute inset-0 z-10 rounded-xl ${ticked.includes(r) ? "ring-2 ring-inset ring-cyan" : ""}`} />}
               {/* The whole row opens their profile. The name inside is the link for keyboards and screen readers. */}
               {post && !ticked && <Link href={`/racer/${r.id}`} aria-hidden tabIndex={-1} className="absolute inset-0 z-10 rounded-xl hover:bg-ink/5 active:bg-ink/10" />}
               <span className={`flex min-w-0 items-center ${post ? "gap-1.5" : "gap-2.5"}`}>
@@ -112,7 +114,7 @@ export default function RacersPage() {
           ))}
         </ul>
       </div>
-      {ticked?.length === 2 && (
+      {ticked && ticked.length > 1 && (
         <div className="sticky bottom-[84px] md:bottom-5 z-20 mx-4 mt-3">
           <Btn className="btn-gold w-full shadow-[0_0_0_6px_#0B0B1A]" onClick={() => setComparing(true)}>Compare them</Btn>
         </div>

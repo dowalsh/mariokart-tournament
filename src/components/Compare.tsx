@@ -11,30 +11,35 @@ import { Loading } from "./Btn";
 import { analysisHeading, MatchupSheet } from "./MatchupAnalysis";
 import { Avatar } from "./ui";
 
-/** The two spots at the top of the Racers list: empty until a racer is tapped, then they pop in. Tapping a filled one empties it. */
-export function CompareSpots({ spots, onEmpty }: { spots: (RacerRow | null)[]; onEmpty: (at: number) => void }) {
+export const COMPARE_MAX = 4;
+
+/** The spots at the top of the Racers list: two empty ones until racers are tapped and pop in, then a + for a third and fourth. Tapping a filled one empties it. */
+export function CompareSpots({ spots, onEmpty, onMore }: { spots: (RacerRow | null)[]; onEmpty: (at: number) => void; onMore: () => void }) {
   const next = spots.indexOf(null); // the one the next tap fills
+  const more = next < 0 && spots.length < COMPARE_MAX;
+  const small = spots.length > 2; // photo over name on a phone, so they stay in one row
   return (
-    <div role="group" aria-label="Racers to compare" className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+    <div role="group" aria-label="Racers to compare" className={`flex items-center md:gap-2 ${small ? "gap-1.5" : "gap-2"}`}>
       {spots.map((r, i) => (
-        <Fragment key={i}>
-          {i > 0 && <span aria-hidden className="font-display italic text-pink">VS</span>}
+        <Fragment key={r?.id ?? `empty${i}`}>
+          {i === 1 && !small && <span aria-hidden className="font-display italic text-pink">VS</span>}
           {r ? (
-            <button key={r.id} type="button" aria-label={`Take out ${r.name}`} onClick={() => onEmpty(i)} className="relative flex h-16 min-w-0 animate-pop items-center gap-2 rounded-2xl border-2 border-cyan bg-cardhi px-2.5 text-left motion-reduce:animate-none">
-              <Avatar user={r} size={36} />
-              <span className="min-w-0 flex-1 break-words pr-2 text-sm font-bold leading-tight line-clamp-2 md:text-[15px]">{r.name}</span>
-              <span aria-hidden className="absolute right-2 top-1 text-xs text-muted">✕</span>
+            <button type="button" aria-label={`Take out ${r.name}`} onClick={() => onEmpty(i)} className={`relative flex h-16 min-w-0 flex-1 animate-pop items-center rounded-2xl border-2 border-cyan bg-cardhi motion-reduce:animate-none ${small ? "flex-col justify-center gap-1 px-0.5 md:flex-row md:justify-start md:gap-2 md:px-2.5" : "gap-2 px-2 text-left md:px-2.5"}`}>
+              <Avatar user={r} size={small ? 28 : more ? 30 : 36} />
+              <span className={`min-w-0 font-bold leading-tight md:text-[15px] ${small ? "max-w-full truncate text-[11px] tracking-tight" : "flex-1 break-words text-sm line-clamp-2"}`}>{r.name}</span>
+              <span aria-hidden className="absolute right-1.5 top-0.5 text-xs text-muted">✕</span>
             </button>
           ) : (
-            <div className={`flex h-16 items-center justify-center rounded-2xl border-2 border-dashed text-sm font-bold ${i === next ? "border-cyan text-cyan" : "border-line2 text-muted"}`}>{i === next ? "Tap a racer" : <span className="sr-only">Empty</span>}</div>
+            <div className={`flex h-16 min-w-0 flex-1 items-center justify-center rounded-2xl border-2 border-dashed text-sm font-bold ${i === next ? "border-cyan text-cyan" : "border-line2 text-muted"}`}>{i === next ? "Tap a racer" : <span className="sr-only">Empty</span>}</div>
           )}
         </Fragment>
       ))}
+      {more && <button type="button" aria-label="Find another racer to add" onClick={onMore} className="flex h-16 w-9 shrink-0 animate-pop items-center justify-center rounded-2xl border-2 border-dashed border-line2 text-xl font-bold text-muted motion-reduce:animate-none md:w-14">+</button>}
     </div>
   );
 }
 
-/** Two racers side by side: their records, the races they've shared, then the same analysis a race gets. */
+/** Two to four racers side by side: their records, the races they've shared, then the same analysis a race gets. */
 export function Compare({ racers, onClose }: { racers: RacerRow[]; onClose: () => void }) {
   const race = { label: "Compare", racers };
   const grid = { gridTemplateColumns: `84px repeat(${racers.length}, minmax(0, 1fr))` };
