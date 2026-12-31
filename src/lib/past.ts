@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { User } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { ActionError } from "./engine";
-import { ordinal } from "./format";
 import { sameName } from "./names";
 import { photoUrl } from "./state";
 import { shownNames, tidyName } from "./shownName";
@@ -99,17 +98,10 @@ const WAITING_MAX = 300;
 
 const contestInput = z.object({ targetId: z.string().max(80), text: z.string(), name: z.string().optional() });
 
-/** What they tapped, in words. Built here, never taken from the browser. */
+/** The race they flagged, in words. Built here, never taken from the browser. Only a race with a place we're not certain of (an asterisk). */
 async function describe(id: string): Promise<{ year: number; about: string } | null> {
-  const name = await pastNamer();
-  const time = id.endsWith(":time");
-  const racer = await prisma.pastRacer.findUnique({ where: { id: time ? id.slice(0, -5) : id }, include: WITH_ACCOUNT });
-  if (racer && time) return { year: racer.year, about: `Time trial: ${name(racer)}, ${racer.trialText ?? "no time"}` };
-  if (racer) return { year: racer.year, about: `${name(racer)}, ${ordinal(racer.place)} overall` };
-  const race = await prisma.pastRace.findUnique({ where: { id } });
-  if (race) return { year: race.year, about: race.label };
-  const f = await prisma.pastFinish.findUnique({ where: { id }, include: { race: true, pastRacer: { include: WITH_ACCOUNT } } });
-  return f && { year: f.race.year, about: `${f.race.label}: ${name(f.pastRacer)}, ${f.place ? ordinal(f.place) : "place not known"}` };
+  const race = await prisma.pastRace.findFirst({ where: { id, finishes: { some: { confidence: { in: ["LIKELY", "GUESS"] } } } } });
+  return race && { year: race.year, about: race.label };
 }
 
 export async function contestPast(viewer: User | null, body: unknown) {
@@ -121,7 +113,7 @@ export async function contestPast(viewer: User | null, body: unknown) {
   const byName = viewer ? viewer.displayName : tidyName(parsed.data.name ?? "").slice(0, NAME_MAX);
   if (!byName) throw new ActionError("Add your name, so we know who to ask.");
   const target = await describe(parsed.data.targetId);
-  if (!target) throw new ActionError("That result has changed. Refresh and try again.", 409);
+  if (!target) throw new ActionError("That one can't be changed any more.", 409);
   if ((await prisma.pastContest.count({ where: { handledAt: null } })) >= WAITING_MAX) throw new ActionError("Too many are waiting right now. Tell an admin instead.", 429);
   await prisma.pastContest.create({ data: { ...target, targetId: parsed.data.targetId, text, byName, userId: viewer?.id ?? null } });
 }

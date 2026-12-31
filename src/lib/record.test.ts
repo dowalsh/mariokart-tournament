@@ -31,12 +31,12 @@ describe("putting a tournament on the record", () => {
   it("saves places, times and every race", async () => {
     const { tx, saved } = night();
     expect(await recordTournament(tx)).toEqual({ year: 2026, racers: 8, races: 4, times: 3 });
-    expect(saved.pastResult.map((r) => r.racerId).join("")).toBe("badcfgeh"); // final, then time trial, then sudden death
+    expect(saved.pastResult.map((r) => r.racerId).join("")).toBe("badcgefh"); // final, then 3rds before 4ths, then sudden death
     expect(saved.pastRace.map((r) => [r.round, r.label])).toEqual([["SUDDEN_DEATH", "Sudden death"], ["SF", "SF A"], ["SF", "SF B"], ["FINAL", "Final"]]);
     expect(saved.pastFinish.filter((f) => f.through).map((f) => f.id)).toEqual(["2026-sd-g", "2026-sa-a", "2026-sa-b", "2026-sb-c", "2026-sb-d"]);
     expect(saved.pastTournament[0]).toEqual({ year: 2026, racers: 8, raisedCents: 12345 });
     expect(saved.pastRacer.find((r) => r.racerId === "a").name).toBe("Racer A"); // as spelled in earlier years
-    expect(saved.pastRacer.find((r) => r.racerId === "f")).toMatchObject({ place: 5, trialText: "1:20.000" });
+    expect(saved.pastRacer.find((r) => r.racerId === "f")).toMatchObject({ place: 7, trialText: "1:20.000" });
   });
   it("only looks when checking, and waits for the night to be over", async () => {
     const { tx, saved } = night();

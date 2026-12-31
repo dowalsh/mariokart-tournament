@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ordinal } from "@/lib/format";
 import type { Past, PastFinishView, PastRacerView, PastRaceView } from "@/lib/past";
@@ -17,9 +18,9 @@ const TONE: Record<Tone, { head: string; body: string }> = {
 };
 const PLACE = ["text-gold", "text-[#D5D8F0]", "text-[#E08A4E]", "text-muted"];
 
-/** Something that can be contested. */
-export type Target = { id: string; about: string; confidence?: Confidence; source?: string | null };
-type Contest = (t: Target) => void;
+/** A race with asterisks in it: places nobody is certain of. It's the only thing on the record that can still be questioned. */
+export type Doubt = { id: string; label: string; places: { name: string; place: number | null; confidence: Confidence; source: string | null }[] };
+type Flag = (d: Doubt) => void;
 
 const placed = (r: PastRacerView) => `${r.joint ? "=" : ""}${ordinal(r.place)}`;
 
@@ -28,46 +29,51 @@ function Mark({ c }: { c: Confidence }) {
   return mark ? <sup className="ml-px text-[0.7em] leading-none text-cyan"><span aria-hidden>{mark}</span><span className="sr-only"> ({label.toLowerCase()})</span></sup> : null;
 }
 
-/** Every past result is one of these: tap it to say it's wrong. */
-function Row({ target, onContest, faded, className = "", children }: { target: Target; onContest: Contest; faded?: boolean; className?: string; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      onClick={() => onContest(target)}
-      className={`flex min-h-9 w-full items-center gap-1.5 rounded-lg px-1.5 text-left hover:bg-line active:bg-line ${faded ? "text-muted" : "font-bold text-ink"} ${className}`}
-    >
-      {children}
-    </button>
-  );
+/** A racer: tap to open their profile. A few from years ago aren't on the racers list, so there's nothing to open. */
+function Row({ racer, faded, className = "", children }: { racer: PastRacerView; faded?: boolean; className?: string; children: React.ReactNode }) {
+  const look = `flex min-h-9 w-full items-center gap-1.5 rounded-lg px-1.5 text-left ${faded ? "text-muted" : "font-bold text-ink"} ${className}`;
+  return racer.racerId ? <Link href={`/racer/${racer.racerId}`} className={`${look} hover:bg-line active:bg-line`}>{children}</Link> : <div className={look}>{children}</div>;
 }
 
-/** Tapping a racer or the race's name is for contesting it, so this has its own button. Not for a race with nobody to compare. */
+/** Not for a race with nobody to compare. */
 function Matchup({ race, racers, year }: { race: PastRaceView; racers: Map<string, PastRacerView>; year: number }) {
   const people = race.finishes.map((f) => { const r = racers.get(f.racerId)!; return { id: r.racerId ?? r.id, name: r.name, photo: r.photo, listed: !!r.racerId }; });
   if (people.filter((p) => p.listed).length < 2) return null;
   return <MatchupAnalysis race={{ label: `${year} ${race.label}`, racers: people }} racers={people} className="mt-0.5 w-full justify-center border-t border-line pt-1" />;
 }
 
-function RaceCard({ year, race, racers, seeding, onContest }: { year: number; race: PastRaceView; racers: Map<string, PastRacerView>; seeding?: boolean; onContest: Contest }) {
+function RaceCard({ year, race, racers, seeding, onFlag }: { year: number; race: PastRaceView; racers: Map<string, PastRacerView>; seeding?: boolean; onFlag: Flag }) {
   const final = race.round === "FINAL";
+  const doubts = race.finishes.filter((f) => CONFIDENCE[f.confidence].mark);
   return (
     <div className={`min-w-0 rounded-xl border-2 bg-card p-1.5 ${final ? "border-gold" : "border-line"}`}>
-      <Row target={{ id: race.id, about: race.label }} onContest={onContest} className="font-display !font-normal !text-gold">{race.label.replace(/^150cc /, "").toUpperCase()}</Row>
+      <div className="flex min-h-9 items-center justify-between gap-1 pl-1.5">
+        <h3 className="font-display text-gold">{race.label.replace(/^150cc /, "").toUpperCase()}</h3>
+        {doubts.length > 0 && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`${race.label} looks wrong?`}
+            onClick={() => onFlag({ id: race.id, label: race.label, places: doubts.map((f) => ({ name: racers.get(f.racerId)!.name, place: f.place, confidence: f.confidence, source: f.source })) })}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-base text-cyan hover:bg-line active:bg-line"
+          >
+            <span aria-hidden>⚑</span>
+          </button>
+        )}
+      </div>
       <ol>
-        {race.finishes.map((f) => <li key={f.id}><Finish f={f} race={race} racer={racers.get(f.racerId)!} final={final} seeding={seeding} onContest={onContest} /></li>)}
+        {race.finishes.map((f) => <li key={f.id}><Finish f={f} race={race} racer={racers.get(f.racerId)!} final={final} seeding={seeding} /></li>)}
       </ol>
       <Matchup race={race} racers={racers} year={year} />
     </div>
   );
 }
 
-function Finish({ f, race, racer, final, seeding, onContest }: { f: PastFinishView; race: PastRaceView; racer: PastRacerView; final: boolean; seeding?: boolean; onContest: Contest }) {
+function Finish({ f, race, racer, final, seeding }: { f: PastFinishView; race: PastRaceView; racer: PastRacerView; final: boolean; seeding?: boolean }) {
   const out = !seeding && !final && f.through === false;
   const tag = out ? placed(racer) : race.round === "GROUP" ? racer.league : null;
-  const about = `${race.label}: ${racer.name}, ${f.place ? ordinal(f.place) : "place not known"}`;
   return (
-    <Row target={{ id: f.id, about, confidence: f.confidence, source: f.source }} onContest={onContest} faded={out} className={final ? "py-1.5" : "text-[13px] lg:text-sm"}>
+    <Row racer={racer} faded={out} className={final ? "py-1.5" : "text-[13px] lg:text-sm"}>
       <span className={`shrink-0 text-center font-display font-normal ${final ? "w-11 text-xl lg:text-lg" : "w-4"} ${f.place ? PLACE[f.place - 1] : f.through ? "text-go" : "text-muted"}`}>
         {f.place ? (final ? ordinal(f.place) : f.place) : <><span aria-hidden>•</span><span className="sr-only">Place not known{f.through ? ", went through" : ""}</span></>}
       </span>
@@ -80,14 +86,14 @@ function Finish({ f, race, racer, final, seeding, onContest }: { f: PastFinishVi
   );
 }
 
-function Standings({ racers, note, onContest }: { racers: PastRacerView[]; note?: string; onContest: Contest }) {
+function Standings({ racers, note }: { racers: PastRacerView[]; note?: string }) {
   return (
     <div className="min-w-0 rounded-xl border-2 border-line bg-card p-1.5">
       {note && <p className="px-1.5 pb-1 pt-1.5 text-xs font-semibold text-muted">{note}</p>}
       <ol>
         {racers.map((r) => (
           <li key={r.id}>
-            <Row target={{ id: r.id, about: `${r.name}, ${ordinal(r.place)} overall`, confidence: r.confidence, source: r.source }} onContest={onContest} className="text-sm !font-semibold">
+            <Row racer={r} className="text-sm !font-semibold">
               <span className={`w-11 shrink-0 font-display text-[13px] font-normal ${PLACE[r.place - 1] ?? "text-muted"}`}>{placed(r)}</span>
               <span className="min-w-0 flex-1 break-words leading-tight">{r.name}</span>
             </Row>
@@ -108,22 +114,22 @@ function Champion({ name }: { name: string }) {
   );
 }
 
-function ColumnBody({ col, past, racers, onContest }: { col: Column; past: Past; racers: Map<string, PastRacerView>; onContest: Contest }) {
-  if (col.kind === "standings") return <Standings racers={past.racers.filter((r) => !col.league || r.league === col.league)} note={col.note} onContest={onContest} />;
+function ColumnBody({ col, past, racers, onFlag }: { col: Column; past: Past; racers: Map<string, PastRacerView>; onFlag: Flag }) {
+  if (col.kind === "standings") return <Standings racers={past.racers.filter((r) => !col.league || r.league === col.league)} note={col.note} />;
   const races = past.races.filter((r) => r.round === col.round && r.league === (col.league ?? null));
   const winner = col.round === "FINAL" && past.racers.find((r) => r.place === 1);
   return (
     <>
       {winner && <Champion name={winner.name} />}
       <div className={`grid gap-2.5 ${races.length > 2 ? "grid-cols-2" : ""} ${col.wide ? "" : "lg:grid-cols-1"}`}>
-        {races.map((r) => <RaceCard key={r.id} year={past.year} race={r} racers={racers} seeding={col.seeding} onContest={onContest} />)}
+        {races.map((r) => <RaceCard key={r.id} year={past.year} race={r} racers={racers} seeding={col.seeding} onFlag={onFlag} />)}
       </div>
     </>
   );
 }
 
 /** One round at a time on a phone (swipe, or use the arrows), all side by side on a big screen. Opens on the final. */
-export function PastBracket({ past, onContest }: { past: Past; onContest: Contest }) {
+export function PastBracket({ past, onFlag }: { past: Past; onFlag: Flag }) {
   const cols = pastLayout(past.year);
   const last = cols.length - 1;
   const [at, setAt] = useState(last);
@@ -186,7 +192,7 @@ export function PastBracket({ past, onContest }: { past: Past; onContest: Contes
         {cols.map((c, i) => (
           <div key={c.title} inert={!big && i !== at} className={`w-full shrink-0 snap-start snap-always p-4 pt-3 lg:w-auto lg:min-w-0 lg:shrink lg:overflow-hidden lg:rounded-2xl lg:p-0 ${TONE[c.tone].body} ${c.kind === "races" && c.wide ? "lg:flex-[2]" : "lg:flex-1"} ${last === 0 ? "lg:mx-auto lg:max-w-md" : ""}`}>
             <h2 className={`hidden py-2 text-center font-display text-sm italic lg:block ${TONE[c.tone].head}`}>{c.title.toUpperCase()}</h2>
-            <div className="lg:p-2"><ColumnBody col={c} past={past} racers={racers} onContest={onContest} /></div>
+            <div className="lg:p-2"><ColumnBody col={c} past={past} racers={racers} onFlag={onFlag} /></div>
           </div>
         ))}
       </div>
@@ -205,14 +211,14 @@ function Arrow({ to, dir, onClick }: { to?: Column; dir: "back" | "next"; onClic
 }
 
 /** Everyone's time that year, quickest first. */
-export function PastTimes({ racers, onContest }: { racers: PastRacerView[]; onContest: Contest }) {
+export function PastTimes({ racers }: { racers: PastRacerView[] }) {
   const timed = racers.filter((r) => r.trial).sort((a, b) => a.trial!.ms - b.trial!.ms);
   const rank = (ms: number) => timed.findIndex((r) => r.trial!.ms === ms) + 1;
   return (
     <ol className="gap-x-4 sm:columns-2 lg:columns-3">
       {timed.map((r) => (
         <li key={r.id} className="break-inside-avoid">
-          <Row target={{ id: `${r.id}:time`, about: `Time trial: ${r.name}, ${r.trial!.text}`, confidence: r.trial!.confidence, source: r.trial!.text.includes("X") ? "X is a digit nobody caught. It counts as a 9." : null }} onContest={onContest} className="text-sm !font-semibold">
+          <Row racer={r} className="text-sm !font-semibold">
             <span className="w-7 shrink-0 text-right font-display text-xs font-normal text-muted">{rank(r.trial!.ms)}</span>
             <span className="min-w-0 flex-1 truncate">{r.name}</span>
             <span className="shrink-0 tabular-nums text-muted">{r.trial!.text}</span>

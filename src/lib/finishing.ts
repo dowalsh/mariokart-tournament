@@ -1,4 +1,4 @@
-// Where everyone finished: by the last round they raced in, then by time trial.
+// Where everyone finished: by the last round they raced in, then by their place in it, then by time trial.
 
 // Spelled out, not taken from PublicState, because lib/state.ts uses this too.
 type Heat = {
@@ -26,7 +26,7 @@ export type Finishing = {
 
 /**
  * A round's places are settled once all its races are approved, because its losers are ranked against
- * each other: fastest time trial first, then place in their race. The final goes by its own result.
+ * each other: place in their race first, so every 3rd is ahead of every 4th, then fastest time trial. The final goes by its own result.
  * Someone put back in by an admin counts from their last round, and so does someone taken out.
  */
 export function finishing(board: FinishingBoard): Finishing {
@@ -51,7 +51,7 @@ export function finishing(board: FinishingBoard): Finishing {
     const still = newest ? races.flatMap((h) => h.racers).length - out.length : 0;
     const ahead = [...lastRound.values()].filter((n) => n > i).length + still;
     out
-      .sort((a, b) => (isFinal ? a.at - b.at : (time(a.id) === time(b.id) ? 0 : time(a.id) - time(b.id)) || a.at - b.at || a.id.localeCompare(b.id)))
+      .sort((a, b) => a.at - b.at || (time(a.id) === time(b.id) ? 0 : time(a.id) - time(b.id)) || a.id.localeCompare(b.id))
       .forEach((x, n) => of.set(x.id, { place: ahead + n + 1, heatId: x.heatId }));
   });
   const ranking = [...of].map(([racerId, { place }]) => ({ racerId, place })).sort((a, b) => a.place - b.place);

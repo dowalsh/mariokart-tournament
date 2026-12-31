@@ -93,7 +93,7 @@ export function RacerStats({ racer }: { racer: RacerRow }) {
         <h2 className="label mb-2">{racer.history.length ? "PLACES AND KART IQ" : "PAST RESULTS"}</h2>
         {racer.history.length ? <KartIqChart points={racer.history} results={racer.results} /> : <Empty>First tournament. No results yet.</Empty>}
         <p className="mt-2.5 text-xs text-muted">
-          Want to view previous brackets in full (and contest the results)?{" "}
+          Want to view previous brackets in full?{" "}
           <Link href="/past" className="font-bold text-cyan underline">View past tournaments here</Link>
         </p>
       </section>

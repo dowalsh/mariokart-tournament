@@ -14,19 +14,19 @@ const board = (heats: FinishingBoard["heats"], ...rounds: string[][]): Finishing
 const list = (b: FinishingBoard) => finishing(b).ranking.map((r) => `${r.place}${r.racerId}`).join(" ");
 
 describe("finishing places", () => {
-  it("ranks a round's losers by time trial once the whole round is in", () => {
+  it("ranks a round's losers by place in their race, then time trial, once the whole round is in", () => {
     expect(list(board([race("1", "hgfa"), race("2", "edcb", false)], ["1", "2"]))).toBe("");
-    expect(list(board([race("1", "hgfa"), race("2", "edcb")], ["1", "2"]))).toBe("5a 6b 7c 8f");
+    expect(list(board([race("1", "hgfa"), race("2", "edcb")], ["1", "2"]))).toBe("5c 6f 7a 8b");
   });
   it("keeps those places in later rounds, and the final goes by its result", () => {
     const heats = [race("1", "hgfa"), race("2", "edcb")];
-    expect(list(board([...heats, race("3", "hged", false)], ["1", "2"], ["3"]))).toBe("5a 6b 7c 8f");
-    expect(list(board([...heats, race("3", "hged")], ["1", "2"], ["3"]))).toBe("1h 2g 3e 4d 5a 6b 7c 8f");
+    expect(list(board([...heats, race("3", "hged", false)], ["1", "2"], ["3"]))).toBe("5c 6f 7a 8b");
+    expect(list(board([...heats, race("3", "hged")], ["1", "2"], ["3"]))).toBe("1h 2g 3e 4d 5c 6f 7a 8b");
   });
   it("counts someone put back in from their last round, and the one they replaced as out", () => {
     const f = finishing(board([race("1", "hgfa"), race("2", "edcb"), race("3", "ahge")], ["1", "2"], ["3"]));
     expect(f.of.get("a")).toEqual({ place: 1, heatId: "3" });
-    expect(f.of.get("d")).toEqual({ place: 7, heatId: "2" });
+    expect(f.of.get("d")).toEqual({ place: 5, heatId: "2" });
   });
   it("puts sudden death's losers last, no time behind any time", () => {
     const sd = race("s", "ghij", true, true);

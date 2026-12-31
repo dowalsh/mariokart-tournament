@@ -7,20 +7,20 @@ import { PostHeader, PostTabs } from "@/components/Shell";
 import { euro } from "@/lib/format";
 import { FoldCard } from "@/components/admin/Card";
 import { ContestSheet } from "@/components/past/ContestSheet";
-import { PastBracket, PastTimes, type Target } from "@/components/past/PastBracket";
+import { PastBracket, PastTimes, type Doubt } from "@/components/past/PastBracket";
 import { PastContests } from "@/components/past/PastContests";
 import { StaffBox, useAdminData } from "@/components/Staff";
 import { Empty } from "@/components/ui";
 import { useBoard, usePast } from "@/lib/client";
 
-/** Past years' brackets. Anyone can look, and tap any result to say it's wrong. */
+/** Past years' brackets. Tapping a racer opens their profile. Only a race with asterisks in it can be flagged as wrong. */
 export default function PastPage() {
   const [year, setYear] = useState<number | null | undefined>(); // undefined until the address has been read, null = newest
   const { data: past, error } = usePast(year ?? null);
   const { data: admin } = useAdminData();
   const post = usePostSeason();
   const { data: board } = useBoard();
-  const [target, setTarget] = useState<Target | null>(null);
+  const [target, setTarget] = useState<Doubt | null>(null);
   useEffect(() => setYear(Number(new URLSearchParams(window.location.search).get("year")) || null), []);
   const pick = (y: number) => {
     setYear(y);
@@ -31,6 +31,7 @@ export default function PastPage() {
   const legend = [
     marks.includes("LIKELY") && "* worked out from what we know.",
     marks.includes("GUESS") && "** best guess, such as time trial order.",
+    (marks.includes("LIKELY") || marks.includes("GUESS")) && "Think one of those is wrong? Tap its race's ⚑.",
     past?.races.some((r) => r.finishes.some((f) => f.place === null && f.through !== null)) && "A dot means nobody knows the order.",
     past?.racers.some((r) => r.joint) && "= means joint.",
   ].filter(Boolean);
@@ -66,15 +67,15 @@ export default function PastPage() {
           <div className="px-4 py-3 text-center">
             <p className="text-sm"><b className="text-gold">{past.racers.length} racers.</b> {past.summary}</p>
             {past.raisedCents !== null && <p className="mt-1 text-sm"><b className="text-pink">{euro(past.raisedCents, { whole: true })}</b> raised for charity.</p>}
-            <p className="mt-1 text-sm font-bold text-cyan">See something wrong? Tap it and tell us.</p>
+            <p className="mt-1 text-sm font-bold text-cyan">Tap a racer to see their profile.</p>
           </div>
           {/* The only year whose bets the app has: the one still on the board. */}
           {post && past.year === past.years[0] && !!board?.heats.length && (
             <div className="mx-auto max-w-md px-4 pb-4"><LinkBtn href="/feed" className="btn-ghost w-full">MK26 bets and leaderboard</LinkBtn></div>
           )}
-          <PastBracket key={past.year} past={past} onContest={setTarget} />
+          <PastBracket key={past.year} past={past} onFlag={setTarget} />
           {legend.length > 0 && <p className="px-4 pt-3 text-xs text-muted">{legend.join(" ")}</p>}
-          {past.racers.some((r) => r.trial) && <div className="px-4 pt-5"><FoldCard key={past.year} title="Time trials"><PastTimes racers={past.racers} onContest={setTarget} /></FoldCard></div>}
+          {past.racers.some((r) => r.trial) && <div className="px-4 pt-5"><FoldCard key={past.year} title="Time trials"><PastTimes racers={past.racers} /></FoldCard></div>}
           <ContestSheet year={past.year} target={target} onClose={() => setTarget(null)} />
         </>
       )}
