@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Fragment } from "react";
 import { useRaces } from "@/lib/client";
 import { ordinal } from "@/lib/format";
 import { bestResult } from "@/lib/kartIq";
@@ -8,10 +9,32 @@ import { racerColor } from "@/lib/racerColors";
 import type { RacerRow } from "@/lib/racers";
 import { Loading } from "./Btn";
 import { analysisHeading, MatchupSheet } from "./MatchupAnalysis";
+import { Avatar } from "./ui";
 
-export const COMPARE_MAX = 4;
+/** The two spots at the top of the Racers list: empty until a racer is tapped, then they pop in. Tapping a filled one empties it. */
+export function CompareSpots({ spots, onEmpty }: { spots: (RacerRow | null)[]; onEmpty: (at: number) => void }) {
+  const next = spots.indexOf(null); // the one the next tap fills
+  return (
+    <div role="group" aria-label="Racers to compare" className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+      {spots.map((r, i) => (
+        <Fragment key={i}>
+          {i > 0 && <span aria-hidden className="font-display italic text-pink">VS</span>}
+          {r ? (
+            <button key={r.id} type="button" aria-label={`Take out ${r.name}`} onClick={() => onEmpty(i)} className="relative flex h-16 min-w-0 animate-pop items-center gap-2 rounded-2xl border-2 border-cyan bg-cardhi px-2.5 text-left motion-reduce:animate-none">
+              <Avatar user={r} size={36} />
+              <span className="min-w-0 flex-1 break-words pr-2 text-sm font-bold leading-tight line-clamp-2 md:text-[15px]">{r.name}</span>
+              <span aria-hidden className="absolute right-2 top-1 text-xs text-muted">✕</span>
+            </button>
+          ) : (
+            <div className={`flex h-16 items-center justify-center rounded-2xl border-2 border-dashed text-sm font-bold ${i === next ? "border-cyan text-cyan" : "border-line2 text-muted"}`}>{i === next ? "Tap a racer" : <span className="sr-only">Empty</span>}</div>
+          )}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
 
-/** Two to four racers side by side: their records, the races they've shared, then the same analysis a race gets. */
+/** Two racers side by side: their records, the races they've shared, then the same analysis a race gets. */
 export function Compare({ racers, onClose }: { racers: RacerRow[]; onClose: () => void }) {
   const race = { label: "Compare", racers };
   const grid = { gridTemplateColumns: `84px repeat(${racers.length}, minmax(0, 1fr))` };

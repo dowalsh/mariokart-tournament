@@ -5,6 +5,8 @@ const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      keyframes: { pop: { "0%": { transform: "scale(0.6)", opacity: "0" }, "65%": { transform: "scale(1.06)", opacity: "1" }, "100%": { transform: "scale(1)" } } },
+      animation: { pop: "pop 220ms ease-out" },
       colors: {
         bg: "#0B0B1A",
         panel: "#14143A",
