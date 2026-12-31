@@ -7,8 +7,9 @@ import { bestResult } from "@/lib/kartIq";
 import type { PastRaceRow } from "@/lib/past";
 import { racerColor } from "@/lib/racerColors";
 import type { RacerRow } from "@/lib/racers";
-import { Loading } from "./Btn";
+import { Btn, Loading } from "./Btn";
 import { analysisHeading, MatchupSheet } from "./MatchupAnalysis";
+import { toast } from "./Toast";
 import { Avatar } from "./ui";
 
 export const COMPARE_MAX = 4;
@@ -40,7 +41,7 @@ export function CompareSpots({ spots, onEmpty, onMore }: { spots: (RacerRow | nu
 }
 
 /** Two to four racers side by side: their records, the races they've shared, then the same analysis a race gets. */
-export function Compare({ racers, onClose }: { racers: RacerRow[]; onClose: () => void }) {
+export function Compare({ racers, path, onClose }: { racers: RacerRow[]; path: string; onClose: () => void }) {
   const race = { label: "Compare", racers };
   const grid = { gridTemplateColumns: `84px repeat(${racers.length}, minmax(0, 1fr))` };
   const best = (r: RacerRow) => { const b = bestResult(r.results); return b ? `${ordinal(b.place)} ’${String(b.year).slice(2)}` : "–"; };
@@ -52,8 +53,22 @@ export function Compare({ racers, onClose }: { racers: RacerRow[]; onClose: () =
     ["Best finish", best],
     ["Tournaments", (r) => r.appearances],
   ];
+  // The phone's own share menu where there is one, otherwise the link is copied.
+  const share = async () => {
+    const url = window.location.origin + path;
+    try {
+      if (navigator.share) await navigator.share({ text: `${racers.map((r) => r.name).join(" v ")} Who wins?`, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.ok("Link copied");
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") toast.err(`Couldn't share it. The link is ${url}`); // AbortError: they closed the menu
+    }
+  };
   return (
     <MatchupSheet race={race} racers={racers} onClose={onClose}>
+      <Btn className="btn-go mb-5 w-full" onClick={share}>Share this matchup</Btn>
       <h3 className={analysisHeading}>SIDE BY SIDE</h3>
       <dl className="mb-6">
         {rows.map(([name, value]) => (

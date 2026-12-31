@@ -10,6 +10,7 @@ import { Shell } from "@/components/Shell";
 import { StaffBox, useStaff } from "@/components/Staff";
 import { AvatarLink, Empty, NameLink, OffGrid, Pill, Place } from "@/components/ui";
 import { useBoard, useRacers } from "@/lib/client";
+import { comparedIn, comparePath } from "@/lib/compareLink";
 import { isOut } from "@/lib/finishing";
 import { mk } from "@/lib/format";
 import { plain } from "@/lib/names";
@@ -24,16 +25,24 @@ export default function RacersPage() {
   const [picked, setSort] = useState<RacerSort | null>(null);
   const sort = picked ?? (post ? "kartIq" : "lastYear");
   // The spots for comparing: two (null = empty), growing to four as more are picked. Or null when not comparing. The front page links here with it on (?compare=1),
-  // and a profile with that racer already in the first (?compare=<their id>).
+  // and a profile with that racer already in the first. The address follows who's picked, and a link to two or more opens their comparison.
   const [spots, setSpots] = useState<(string | null)[] | null>(null);
   const [comparing, setComparing] = useState(false);
+  const loaded = !!everyone;
   useEffect(() => {
+    if (!loaded) return;
     const who = new URLSearchParams(window.location.search).get("compare");
-    if (who !== null) setSpots([who && who !== "1" ? who : null, null]);
-  }, []);
+    if (who === null) return;
+    const ids = comparedIn(who, everyone, COMPARE_MAX);
+    setSpots([...ids, null, null].slice(0, Math.max(2, ids.length)));
+    setComparing(ids.length > 1);
+    // Only as the page opens, not each time the list refreshes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
   const toggleCompare = () => {
-    if (spots) window.history.replaceState(null, "", "/racers"); // so coming back here doesn't start it again
+    window.history.replaceState(null, "", spots ? "/racers" : "/racers?compare=1"); // so coming back here doesn't start it again
     setSpots(spots ? null : [null, null]);
+    setComparing(false);
   };
   const { admin } = useStaff();
   const { data: board } = useBoard();
@@ -49,11 +58,16 @@ export default function RacersPage() {
   const inSpots = post && spots ? spots.map((id) => data.find((r) => r.id === id) ?? null) : null;
   const ticked = inSpots?.flatMap((r) => r ?? []) ?? null;
   const ids = inSpots?.map((r) => r?.id ?? null) ?? [];
-  const empty = (at: number) => setSpots(ids.length > 2 ? ids.filter((_, i) => i !== at) : ids.map((id, i) => (i === at ? null : id)));
+  const pick = (next: (string | null)[]) => {
+    setSpots(next);
+    setComparing(false);
+    window.history.replaceState(null, "", comparePath(next.flatMap((id) => id ?? []), data));
+  };
+  const empty = (at: number) => pick(ids.length > 2 ? ids.filter((_, i) => i !== at) : ids.map((id, i) => (i === at ? null : id)));
   const tick = (id: string) => {
     if (ids.includes(id)) empty(ids.indexOf(id));
-    else if (ids.includes(null)) setSpots(ids.map((x, i) => (i === ids.indexOf(null) ? id : x)));
-    else if (ids.length < COMPARE_MAX) setSpots([...ids, id]);
+    else if (ids.includes(null)) pick(ids.map((x, i) => (i === ids.indexOf(null) ? id : x)));
+    else if (ids.length < COMPARE_MAX) pick([...ids, id]);
   };
   const COLS = post ? POST_COLS : SEASON_COLS;
   const field = post ? data.filter((r) => (!racedLast || r.lastYear !== null) && (!regulars || r.appearances >= 2)) : show === "all" ? data : data.filter((r) => r.racing && (show === "racing" || !isOut(board, r.id)));
@@ -119,7 +133,7 @@ export default function RacersPage() {
           <Btn className="btn-gold w-full shadow-[0_0_0_6px_#0B0B1A]" onClick={() => setComparing(true)}>Compare them</Btn>
         </div>
       )}
-      {comparing && ticked && <Compare racers={ticked} onClose={() => setComparing(false)} />}
+      {comparing && ticked && ticked.length > 1 && <Compare racers={ticked} path={comparePath(ticked.map((r) => r.id), data)} onClose={() => setComparing(false)} />}
     </Shell>
   );
 }

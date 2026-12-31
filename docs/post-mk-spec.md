@@ -193,6 +193,6 @@ What was agreed and built, all of it only when the mode is post-season. Race sea
 - Years: tapping a racer opens their profile. Results can no longer be contested, except a race with asterisks in it, which has a small flag by its title.
 - Places: how far they got, then place in their last race, then time trial. `scripts/rerank-past.ts` checks every year against that.
 
-- Racer profiles: "Compare with another racer" goes to the Racers list with that racer already picked. Comparing starts with two empty spots at the top of the list that racers pop into; once both are full a small + makes room for a third and fourth, always in one row (31/12/2026).
+- Racer profiles: "Compare with another racer" goes to the Racers list with that racer already picked. Comparing starts with two empty spots at the top of the list that racers pop into; once both are full a small + makes room for a third and fourth, always in one row (31/12/2026). The address names who is picked (`/racers?compare=will-a,peter-l`), a link to two or more opens straight on their comparison, and "Share this matchup" sends it.
 
 Still to do: a proper archive of the finished tournament with "Start the next tournament", and no full names in `/api/racers`.
