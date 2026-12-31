@@ -24,13 +24,35 @@ const ROUND: Record<string, { name: string; score: number }> = {
   HEAT: { name: "heats", score: 70 },
   SUDDEN_DEATH: { name: "sudden death", score: 66 },
 };
-const inRound = (r: string) => (r === "SUDDEN_DEATH" ? "in sudden death" : `in the ${ROUND[r].name}`);
+const OTHER: Record<string, string> = { GROUP: "group stage", QUALIFIER: "qualifiers" };
+const inRound = (r: string) => (r === "SUDDEN_DEATH" ? "in sudden death" : `in the ${ROUND[r]?.name ?? OTHER[r]}`);
 const times = (n: number) => (n === 2 ? "twice" : `${n} times`);
 const list = (years: number[]) => {
   const ys = [...new Set(years)].sort((a, b) => a - b).map(String);
   return ys.length > 1 ? `${ys.slice(0, -1).join(", ")} and ${ys[ys.length - 1]}` : ys[0];
 };
 const CLOSE_MS = 500;
+
+type Finish = { place: number | null; through: boolean | null; confidence: Confidence };
+
+/** Who finished ahead in a race they shared: 0 or 1, or null if we can't be sure. Going through beats going out, then it's places, but never a guessed one. */
+export function ahead(f: Finish, g: Finish): 0 | 1 | null {
+  if (f.through !== null && g.through !== null && f.through !== g.through) return f.through ? 0 : 1;
+  const sure = (p: Finish) => p.place !== null && (p.confidence === "CONFIRMED" || p.confidence === "LIKELY");
+  return sure(f) && sure(g) && f.place !== g.place ? (f.place! < g.place! ? 0 : 1) : null;
+}
+
+/** The score between two racers over the races they shared. `unknown`: races where we can't be sure who was ahead. */
+export function headToHead(races: { finishes: (Finish & { racerId: string })[] }[], a: string, b: string) {
+  const score = { a: 0, b: 0, unknown: 0 };
+  for (const r of races) {
+    const [f, g] = [a, b].map((id) => r.finishes.find((x) => x.racerId === id));
+    if (!f || !g) continue;
+    const first = ahead(f, g);
+    score[first === null ? "unknown" : first ? "b" : "a"]++;
+  }
+  return score;
+}
 
 type Meeting = { year: number; round: string; ahead: string | null; knockedOut: boolean };
 
@@ -43,9 +65,8 @@ function meetings(a: PastEntry[], b: PastEntry[]): Meeting[] {
       const g = y.finishes.find((o) => o.raceId === f.raceId);
       if (!g) continue;
       const split = f.through !== null && g.through !== null && f.through !== g.through;
-      const sure = (p: typeof f) => p.place !== null && (p.confidence === "CONFIRMED" || p.confidence === "LIKELY");
-      const ahead = split ? (f.through ? x.racerId : y.racerId) : sure(f) && sure(g) && f.place !== g.place ? (f.place! < g.place! ? x.racerId : y.racerId) : null;
-      out.push({ year: x.year, round: f.round, ahead, knockedOut: split && f.round in ROUND });
+      const first = ahead(f, g);
+      out.push({ year: x.year, round: f.round, ahead: first === null ? null : [x, y][first].racerId, knockedOut: split && f.round in ROUND });
     }
   }
   return out.sort((p, q) => p.year - q.year);
@@ -81,6 +102,14 @@ function pairFacts(a: PastEntry[], b: PastEntry[]): Scored[] {
     }
   } else if (outs.length > 1) add("outs", outs[0].ahead!, list(outs.map((o) => o.year)), `{0} has knocked {1} out ${times(outs.length)}`, 94);
   else if (outs.length) add("out", outs[0].ahead!, String(outs[0].year), `{0} knocked {1} out ${inRound(outs[0].round)}`, ROUND[outs[0].round].score);
+
+  // Every other race where one beat the other: both went through, or both went out.
+  const rest = met.filter((m) => m.ahead && !m.knockedOut && m.round !== "FINAL");
+  const same = (m: Meeting) => `${m.ahead}:${m.round}`;
+  for (const key of new Set(rest.map(same))) {
+    const of = rest.filter((m) => same(m) === key);
+    add(`ahead-${of[0].round}`, of[0].ahead!, list(of.map((m) => m.year)), `{0} finished ahead of {1} ${inRound(of[0].round)}${of.length > 1 ? ` ${times(of.length)}` : ""}`, 50);
+  }
 
   // A clean sweep, only when we know how every race we have between them went.
   if (met.length > 2 && met.every((m) => m.ahead && m.ahead === met[0].ahead))

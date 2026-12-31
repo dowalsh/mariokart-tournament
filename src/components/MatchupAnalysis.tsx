@@ -77,7 +77,7 @@ function Data({ race, people }: { race: Race; people: Person[] }) {
       {matchups?.length ? (
         <ul className="flex flex-col gap-1.5">{matchups.map((f) => <Matchup key={f.id} fact={f} race={race} people={people} />)}</ul>
       ) : matchups ? (
-        <p className="text-sm text-muted">No knockouts or finals on record between these racers.</p>
+        <p className="text-sm text-muted">No races on record where we know which of these racers finished ahead.</p>
       ) : error ? (
         <p className="text-sm text-muted">Couldn&apos;t load the matchups. Try again in a minute.</p>
       ) : <Loading />}

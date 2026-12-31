@@ -5,6 +5,7 @@ import { useRaces } from "@/lib/client";
 import { ordinal } from "@/lib/format";
 import { bestResult } from "@/lib/kartIq";
 import type { PastRaceRow } from "@/lib/past";
+import { headToHead } from "@/lib/pastFacts";
 import { racerColor } from "@/lib/racerColors";
 import type { RacerRow } from "@/lib/racers";
 import { Btn, Loading } from "./Btn";
@@ -69,6 +70,7 @@ export function Compare({ racers, path, onClose }: { racers: RacerRow[]; path: s
   return (
     <MatchupSheet race={race} racers={racers} onClose={onClose}>
       <Btn className="btn-go mb-5 w-full" onClick={share}>Share this matchup</Btn>
+      <Score racers={racers} />
       <h3 className={analysisHeading}>SIDE BY SIDE</h3>
       <dl className="mb-6">
         {rows.map(([name, value]) => (
@@ -84,6 +86,35 @@ export function Compare({ racers, path, onClose }: { racers: RacerRow[]; path: s
 }
 
 const place = (f: PastRaceRow["finishes"][number]) => (f.place ? ordinal(f.place) : f.through === null ? "?" : f.through ? "through" : "out");
+
+/** How many times each has finished ahead of the other: one big score for two racers, a row for each pair with more. */
+function Score({ racers }: { racers: RacerRow[] }) {
+  const { data: races } = useRaces(racers.map((r) => r.id));
+  const race = { racers };
+  const big = racers.length === 2;
+  const pairs = racers.flatMap((a, i) => racers.slice(i + 1).map((b) => ({ a, b, score: headToHead(races ?? [], a.id, b.id) }))).filter((p) => p.score.a + p.score.b + p.score.unknown > 0);
+  if (!pairs.length) return null; // Races together says so
+  return (
+    <div className="mb-6">
+      <h3 className={analysisHeading}>HEAD TO HEAD</h3>
+      <ul className="flex flex-col gap-1.5">
+        {pairs.map(({ a, b, score }) => (
+          <li key={`${a.id}:${b.id}`} className={`rounded-xl bg-card px-3 ${big ? "py-3" : "py-2"}`}>
+            <div className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 font-bold leading-tight ${big ? "text-base" : "text-sm"}`}>
+              <span className="break-words text-right" style={{ color: racerColor(race, a.id) }}>{a.name}</span>
+              <span className={`whitespace-nowrap font-display ${big ? "text-4xl" : "text-xl"}`}>
+                <span style={{ color: racerColor(race, a.id) }}>{score.a}</span><span className="text-muted"> – </span><span style={{ color: racerColor(race, b.id) }}>{score.b}</span>
+              </span>
+              <span className="break-words" style={{ color: racerColor(race, b.id) }}>{b.name}</span>
+            </div>
+            {score.unknown > 0 && <p className="mt-1 text-center text-xs text-muted">Plus {score.unknown} where we don&apos;t know who was ahead</p>}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-xs text-muted">Races where each finished ahead of the other.</p>
+    </div>
+  );
+}
 
 function Together({ racers }: { racers: RacerRow[] }) {
   const { data: races } = useRaces(racers.map((r) => r.id));

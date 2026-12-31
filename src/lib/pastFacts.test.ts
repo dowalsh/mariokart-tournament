@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pastFacts, type PastEntry } from "./pastFacts";
+import { headToHead, pastFacts, type PastEntry } from "./pastFacts";
 
 type Finish = PastEntry["finishes"][number];
 const entry = (racerId: string, year: number, finishes: Partial<Finish>[] = [], more: Partial<PastEntry> = {}): PastEntry => ({
@@ -14,6 +14,22 @@ describe("facts from past years", () => {
     const race = (through: boolean) => [{ round: "QF", through, confidence: "UNKNOWN" as const }];
     expect(say([entry("Ann", 2022, race(false)), entry("Bob", 2022, race(true))])).toEqual(["2022: Bob knocked Ann out in the quarter-finals"]);
   });
+  it("says who was ahead when both went through", () => {
+    const sf = (place: number) => [{ round: "SF", place, through: true }];
+    expect(say([entry("Ann", 2022, sf(2)), entry("Bob", 2022, sf(1))])).toEqual(["2022: Bob finished ahead of Ann in the semi-finals"]);
+    expect(say([entry("Ann", 2022, sf(2)), entry("Bob", 2022, sf(1)), entry("Ann", 2023, sf(2)), entry("Bob", 2023, sf(1))])).toEqual(["2022 and 2023: Bob finished ahead of Ann in the semi-finals twice"]);
+  });
+  it("keeps score, leaving out races we can't be sure of", () => {
+    const race = (a: Partial<Finish>, b: Partial<Finish>) => ({ finishes: [{ racerId: "Ann", ...a }, { racerId: "Bob", ...b }].map((f) => ({ place: null, through: null, confidence: "CONFIRMED" as const, ...f })) });
+    const races = [
+      race({ place: 2, through: true }, { place: 1, through: true }),
+      race({ place: 2 }, { place: 3 }),
+      race({ through: true, confidence: "UNKNOWN" }, { through: false, confidence: "UNKNOWN" }),
+      race({ place: 1, confidence: "GUESS" }, { place: 2 }),
+    ];
+    expect(headToHead(races, "Ann", "Bob")).toEqual({ a: 2, b: 1, unknown: 1 });
+    expect(headToHead(races, "Bob", "Ann")).toEqual({ a: 1, b: 2, unknown: 1 });
+  });
   it("spots revenge", () => {
     const race = (through: boolean) => [{ round: "SF", through }];
     expect(say([entry("Ann", 2022, race(false)), entry("Bob", 2022, race(true)), entry("Ann", 2023, race(true)), entry("Bob", 2023, race(false))])[0])
@@ -27,7 +43,7 @@ describe("facts from past years", () => {
   it("never states a guessed or unknown place, or a knockout from a round nobody went out in", () => {
     const race = (place: number | null, confidence: Finish["confidence"], round = "HEAT") => [{ round, place, through: true, confidence }];
     expect(say([entry("Ann", 2022, race(1, "GUESS")), entry("Bob", 2022, race(2, "GUESS"))])).toEqual([]);
-    expect(say([entry("Ann", 2022, race(1, "CONFIRMED", "GROUP")), entry("Bob", 2022, race(4, "CONFIRMED", "GROUP"))])).toEqual([]);
+    expect(say([entry("Ann", 2022, race(1, "CONFIRMED", "GROUP")), entry("Bob", 2022, race(4, "CONFIRMED", "GROUP"))])).toEqual(["2022: Ann finished ahead of Bob in the group stage"]);
     expect(say([entry("Ann", 2022, [{ round: "QF" }]), entry("Bob", 2022, [{ round: "QF" }])])).toEqual([]);
   });
   it("only calls a best finish when no guessed year could beat it", () => {

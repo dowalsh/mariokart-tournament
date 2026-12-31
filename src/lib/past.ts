@@ -79,12 +79,12 @@ export type PastRaceRow = Awaited<ReturnType<typeof getRaces>>[number];
 export async function getRaces(racerIds: string[]) {
   const races = await prisma.pastRace.findMany({
     where: { finishes: { some: { pastRacer: { racerId: { in: racerIds } } } } },
-    include: { finishes: { where: { pastRacer: { racerId: { in: racerIds } } }, select: { place: true, through: true, pastRacer: { select: { racerId: true } } } } },
+    include: { finishes: { where: { pastRacer: { racerId: { in: racerIds } } }, select: { place: true, through: true, confidence: true, pastRacer: { select: { racerId: true } } } } },
   });
   return races
     .filter((r) => r.finishes.length >= Math.min(2, racerIds.length))
     .sort((a, b) => b.year - a.year || stage(a.round) - stage(b.round) || a.order - b.order)
-    .map((r) => ({ id: r.id, year: r.year, label: r.label, finishes: r.finishes.map((f) => ({ racerId: f.pastRacer.racerId!, place: f.place, through: f.through })) }));
+    .map((r) => ({ id: r.id, year: r.year, label: r.label, finishes: r.finishes.map((f) => ({ racerId: f.pastRacer.racerId!, place: f.place, through: f.through, confidence: f.confidence })) }));
 }
 const ROUNDS = ["SUDDEN_DEATH", "QUALIFIER", "GROUP", "HEAT", "ELIMINATION", "QF", "SF", "FINAL"];
 const stage = (round: string) => ROUNDS.indexOf(round);
