@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Btn, Loading } from "@/components/Btn";
 import { AddRacer } from "@/components/admin/People";
@@ -91,6 +92,8 @@ export default function RacersPage() {
           {rows.map((r) => (
             <li key={r.id} className={`${COLS} border-b py-2.5 ${post || r.racing || ticked ? "border-line" : "border-dashed border-line2 opacity-45"} ${ticked?.includes(r) ? "rounded-xl bg-cardhi" : ""} relative`}>
                 {ticked && <button type="button" aria-pressed={ticked.includes(r)} aria-label={`Compare ${r.name}`} disabled={!ticked.includes(r) && ticked.length === 2} onClick={() => tick(r.id)} className={`absolute inset-0 z-10 rounded-xl ${ticked.includes(r) ? "ring-2 ring-inset ring-cyan" : ""}`} />}
+              {/* The whole row opens their profile. The name inside is the link for keyboards and screen readers. */}
+              {post && !ticked && <Link href={`/racer/${r.id}`} aria-hidden tabIndex={-1} className="absolute inset-0 z-10 rounded-xl hover:bg-ink/5 active:bg-ink/10" />}
               <span className={`flex min-w-0 items-center ${post ? "gap-1.5" : "gap-2.5"}`}>
                 {ranks && <span className={`${post ? "w-5" : "w-6"} shrink-0 text-center text-sm font-extrabold tabular-nums text-muted`}>{ranks.get(r.id) ?? <span aria-label="No rank yet">–</span>}</span>}
                 <span className={`shrink-0 ${post ? "" : "rounded-xl border-2 border-dashed p-0.5"} ${post || r.racing || ticked ? "border-transparent" : "border-ink"}`}><AvatarLink user={r} size={34} /></span>
