@@ -57,7 +57,7 @@ export function Compare({ racers, path, onClose }: { racers: RacerRow[]; path: s
   const share = async () => {
     const url = window.location.origin + path;
     try {
-      if (navigator.share) await navigator.share({ text: `${racers.map((r) => r.name).join(" v ")} Who wins?`, url });
+      if (navigator.share) await navigator.share({ text: racers.map((r) => r.name).join(" v "), url });
       else {
         await navigator.clipboard.writeText(url);
         toast.ok("Link copied");
