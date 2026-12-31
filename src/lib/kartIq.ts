@@ -12,7 +12,7 @@ export type Placing = { racerId: string; year: number; place: number };
 export const weights = (tournaments: number) =>
   Array.from({ length: tournaments }, (_, i) => 0.5 ** Math.min(i + 1, Math.max(1, tournaments - 1)));
 
-export const LEVELS = ["Rookie", "N-Plates", "Regular", "Pro", "Veteran", "Legend"] as const;
+export const LEVELS = ["Rookie", "N-Plates", "Regular", "Pro", "Veteran", "Elite", "Legend"] as const;
 export type Level = (typeof LEVELS)[number];
 
 export type Badge =

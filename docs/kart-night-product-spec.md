@@ -340,7 +340,7 @@ Realtime: odds and +€/−€ per heat, heat state, results, balances (own), ch
 - **No racer list upload (24/12):** new racers add themselves by joining, past racers find their own name. An admin can still type in someone with no phone from a draw or custom race.
 - **Profile:** photo or initials, experience, Kart IQ, last year, badges, past results. A missed year is *Off Grid*. Someone who has never raced shows "Here for the betting".
 - **Racing this year or not** shows in the Racers table (not racing = faded, dashed) and on the profile ("Not racing this year"), and drives the "Racing this year" filter. Once Round 1 is published: whether they're in it. Before that: whether they're in the draw.
-- **Experience:** 0 past tournaments Rookie, 1 N-Plates, 2 Regular, 3 Pro, 4 Veteran, 5 or more Legend.
+- **Experience:** 0 past tournaments Rookie, 1 N-Plates, 2 Regular, 3 Pro, 4 Veteran, 5 Elite, 6 or more Legend.
 - **Badges:** Crown (won last year), Champion (won), Finalist (top 4), Most Improved and Most Unimproved (biggest Kart IQ change from last year's tournament, among people who had raced before).
 
 ### 7.7 Time trials (added 24/12)

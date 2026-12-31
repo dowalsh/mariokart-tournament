@@ -94,7 +94,11 @@ export function BadgeIcon({ kind, size = 40 }: { kind: Badge["kind"]; size?: num
 }
 
 const MEDAL: Partial<Record<Level, string>> = { Regular: "#D08A4E", Pro: "#CFD8E6", Veteran: "#FFC83D" };
-const RAINBOW = ["#FF5A4F", "#FFB02E", "#FFE94A", "#4FDC7C", "#3DA5FF", "#C06BFF"];
+/** The top two medals blend colours: ice blue for Elite, a rainbow for Legend. */
+const BLEND: Partial<Record<Level, string[]>> = {
+  Elite: ["#B8F6FF", "#45D8FF", "#2F8BFF"],
+  Legend: ["#FF5A4F", "#FFB02E", "#FFE94A", "#4FDC7C", "#3DA5FF", "#C06BFF"],
+};
 
 /** A white plate with a red letter, like a learner driver's. */
 const plate = (letter: string) => (
@@ -112,12 +116,13 @@ export function LevelIcon({ level, size = 24 }: { level: Level; size?: number })
         {plate(level[0] === "R" ? "L" : "N")}
       </svg>
     );
-  if (level === "Legend")
+  const blend = BLEND[level];
+  if (blend)
     return (
       <Glyph name="medal" fill={`url(#${id})`} size={size}>
         <defs>
           <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="60" y1="40" x2="450" y2="470">
-            {RAINBOW.map((c, i) => <stop key={c} offset={i / (RAINBOW.length - 1)} stopColor={c} />)}
+            {blend.map((c, i) => <stop key={c} offset={i / (blend.length - 1)} stopColor={c} />)}
           </linearGradient>
         </defs>
       </Glyph>

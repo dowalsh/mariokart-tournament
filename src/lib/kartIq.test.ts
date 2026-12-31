@@ -46,6 +46,12 @@ describe("past stats", () => {
     expect(kinds("c")).toEqual([]);
     expect(kinds("d")).toEqual(["finalist", "unimproved"]);
   });
+  it("makes 5 tournaments Elite, and 6 or more Legend", () => {
+    const years = [2027, 2026, 2025, 2024, 2023, 2022, 2021];
+    const level = (n: number) =>
+      pastStats(years.map((year) => ({ year, racers: 10, estimated: false })), years.slice(0, n).map((y) => P("z", y, 5))).get("z")!.level;
+    expect([4, 5, 6, 7].map(level)).toEqual(["Veteran", "Elite", "Legend", "Legend"]);
+  });
   it("counts appearances and marks missed years", () => {
     expect(s.get("a")!.level).toBe("Regular");
     expect(s.get("c")).toMatchObject({ level: "N-Plates", lastYear: null, appearances: 1 });
